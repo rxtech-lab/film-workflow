@@ -14,7 +14,7 @@ public enum RecordingRenderer {
         if p.role == .cursor {
             image = cursor(p, time: t, size: size)?.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(clip.opacity))])
         }
-        else if p.role == .camera, let source {
+        else if p.role == .camera, !p.cameraFillsFrame, let source {
             let rect = cameraRect(p, size: size)
             var result = source.transformed(by: cameraTransform(p, clip: clip, size: size)).cropped(to: rect)
             if p.shape != .rectangle, let mask = mask(p.shape, rect: rect, frame: frame) {
@@ -22,7 +22,7 @@ public enum RecordingRenderer {
             }
             image = result
         } else { image = source }
-        if p.role != .camera || p.cameraFollowsZoom { image = image?.transformed(by: zoomTransform(p, time: t, size: size)) }
+        if p.role != .camera || p.cameraFollowsZoom || p.cameraFillsFrame { image = image?.transformed(by: zoomTransform(p, time: t, size: size)) }
         return image?.cropped(to: frame)
     }
     public static func cameraRect(_ p: RecordingClipPresentation, size: CGSize) -> CGRect {

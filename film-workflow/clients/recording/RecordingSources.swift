@@ -1,5 +1,6 @@
 import AppKit
 @preconcurrency import AVFoundation
+import CoreAudio
 import CoreMediaIO
 @preconcurrency import ScreenCaptureKit
 import SwiftData
@@ -35,6 +36,12 @@ nonisolated struct RecordingSource: Identifiable, Hashable, Codable, Sendable {
     var bundleID: String = ""
     var windowID: UInt32?
     var frame: CGRect = .zero
+    var deviceTypeLabel: String?
+    var isVirtualCamera: Bool?
+    var modelID: String?
+    var manufacturer: String?
+    var transportType: Int32?
+    var supportedFormats: [CameraCaptureFormat]?
 }
 
 @MainActor @Observable final class RecordingSources {
@@ -73,16 +80,48 @@ nonisolated struct RecordingSource: Identifiable, Hashable, Codable, Sendable {
             RecordingSource(id: id, name: NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == id }?.localizedName ?? values[0].name, kind: "application", bundleID: id)
         }.sorted { $0.name < $1.name }
     }
-    func refresh() async throws {
+
+    /// Discovers cameras, microphones, and external devices using AVFoundation only.
+    /// Does not touch ScreenCaptureKit, so Webcam mode works without Screen Recording permission.
+    func refreshDevices() {
         var allow: UInt32 = 1
         var address = CMIOObjectPropertyAddress(mSelector: UInt32(kCMIOHardwarePropertyAllowScreenCaptureDevices), mScope: UInt32(kCMIOObjectPropertyScopeGlobal), mElement: UInt32(kCMIOObjectPropertyElementMain))
         _ = CMIOObjectSetPropertyData(CMIOObjectID(kCMIOObjectSystemObject), &address, 0, nil, UInt32(MemoryLayout<UInt32>.size), &allow)
-        cameras = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .external, .continuityCamera], mediaType: .video, position: .unspecified).devices.map {
-            RecordingSource(id: $0.uniqueID, name: $0.localizedName, kind: "camera")
+        cameras = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .external, .continuityCamera], mediaType: .video, position: .unspecified).devices.map { device in
+            let classification = Self.classifyCamera(device)
+            return RecordingSource(
+                id: device.uniqueID,
+                name: device.localizedName,
+                kind: "camera",
+                deviceTypeLabel: classification.label,
+                isVirtualCamera: classification.isVirtual,
+                modelID: device.modelID,
+                manufacturer: device.manufacturer,
+                transportType: device.transportType,
+                supportedFormats: Self.supportedFormats(for: device)
+            )
         }
-        deviceScreens = AVCaptureDevice.DiscoverySession(deviceTypes: [.external], mediaType: .muxed, position: .unspecified).devices.map { RecordingSource(id: $0.uniqueID, name: $0.localizedName, kind: "device") }
-        microphones = AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified).devices.map {
-            RecordingSource(id: $0.uniqueID, name: $0.localizedName, kind: "microphone")
+        deviceScreens = AVCaptureDevice.DiscoverySession(deviceTypes: [.external], mediaType: .muxed, position: .unspecified).devices.map {
+            RecordingSource(id: $0.uniqueID, name: $0.localizedName, kind: "device", modelID: $0.modelID, manufacturer: $0.manufacturer, transportType: $0.transportType)
+        }
+        microphones = AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external], mediaType: .audio, position: .unspecified).devices.map { device in
+            RecordingSource(
+                id: device.uniqueID,
+                name: device.localizedName,
+                kind: "microphone",
+                deviceTypeLabel: Self.classifyMicrophone(device),
+                modelID: device.modelID,
+                manufacturer: device.manufacturer,
+                transportType: device.transportType
+            )
+        }
+    }
+
+    func refresh(includeScreenSources: Bool = true) async throws {
+        refreshDevices()
+        guard includeScreenSources else {
+            error = nil
+            return
         }
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
         self.content = content
@@ -92,6 +131,80 @@ nonisolated struct RecordingSource: Identifiable, Hashable, Codable, Sendable {
         }.sorted { $0.name < $1.name }
         error = nil
     }
+
+    func formats(forCameraID id: String) -> [CameraCaptureFormat] {
+        if let cached = cameras.first(where: { $0.id == id })?.supportedFormats, !cached.isEmpty {
+            return cached
+        }
+        guard let device = AVCaptureDevice(uniqueID: id) else { return [] }
+        return Self.supportedFormats(for: device)
+    }
+
+    nonisolated static func classifyCamera(_ device: AVCaptureDevice) -> (label: String, isVirtual: Bool) {
+        let lowerName = device.localizedName.lowercased()
+        let lowerModel = device.modelID.lowercased()
+        let transport = UInt32(bitPattern: device.transportType)
+        let isVirtualTransport = transport == kAudioDeviceTransportTypeVirtual || transport == kAudioDeviceTransportTypeAggregate
+        let isVirtualName = lowerName.contains("virtual") || lowerModel.contains("virtual") || lowerName.contains("obs ") || lowerName.contains("camo")
+        if isVirtualTransport || isVirtualName {
+            return ("Virtual camera", true)
+        }
+        if device.deviceType == .builtInWideAngleCamera || transport == kAudioDeviceTransportTypeBuiltIn {
+            return ("Built-in camera", false)
+        }
+        if device.deviceType == .continuityCamera {
+            return ("Continuity camera", false)
+        }
+        if transport == kAudioDeviceTransportTypeUSB || lowerModel.contains("usb") || lowerModel.contains("uvc") || lowerModel.contains("vendorid_") {
+            return ("Physical USB camera", false)
+        }
+        return ("External camera", false)
+    }
+
+    nonisolated static func classifyMicrophone(_ device: AVCaptureDevice) -> String {
+        let lowerName = device.localizedName.lowercased()
+        let transport = UInt32(bitPattern: device.transportType)
+        if lowerName.contains("link 2") || lowerName.contains("webcam") || lowerName.contains("camera") {
+            return "Camera audio"
+        }
+        switch transport {
+        case kAudioDeviceTransportTypeUSB: return "USB audio"
+        case kAudioDeviceTransportTypeBuiltIn: return "Built-in microphone"
+        case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return "Bluetooth audio"
+        case kAudioDeviceTransportTypeVirtual, kAudioDeviceTransportTypeAggregate: return "Virtual audio"
+        default: return "External audio"
+        }
+    }
+
+    nonisolated static func supportedFormats(for device: AVCaptureDevice, candidateFPS: [Int] = [30, 60]) -> [CameraCaptureFormat] {
+        var seen = Set<CameraCaptureFormat>()
+        var results: [CameraCaptureFormat] = []
+        for format in device.formats {
+            let dims = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+            let width = Int(dims.width), height = Int(dims.height)
+            guard width >= 320, height >= 240 else { continue }
+            var matchedAnyCandidate = false
+            for fps in candidateFPS {
+                let target = Double(fps)
+                if format.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate - 0.1 <= target && target <= $0.maxFrameRate + 0.1 }) {
+                    let entry = CameraCaptureFormat(width: width, height: height, fps: fps)
+                    if seen.insert(entry).inserted { results.append(entry) }
+                    matchedAnyCandidate = true
+                }
+            }
+            if !matchedAnyCandidate, let bestRange = format.videoSupportedFrameRateRanges.max(by: { $0.maxFrameRate < $1.maxFrameRate }) {
+                let rounded = max(1, Int(bestRange.maxFrameRate.rounded()))
+                let entry = CameraCaptureFormat(width: width, height: height, fps: rounded)
+                if seen.insert(entry).inserted { results.append(entry) }
+            }
+        }
+        return results.sorted { lhs, rhs in
+            if lhs.pixelCount != rhs.pixelCount { return lhs.pixelCount > rhs.pixelCount }
+            if lhs.width != rhs.width { return lhs.width > rhs.width }
+            return lhs.fps > rhs.fps
+        }
+    }
+
     func filter(for settings: RecordingSettings) throws -> (SCContentFilter, CGRect) {
         guard let content else { throw RecordingError.message("Refresh recording sources first.") }
         if settings.sourceKind == .window {

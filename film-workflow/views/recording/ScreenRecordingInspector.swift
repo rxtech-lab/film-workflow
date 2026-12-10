@@ -10,7 +10,7 @@ struct ScreenRecordingInspector: View {
     @State private var sources = RecordingSources.shared
     @State private var session = RecordingSession.shared
     @State private var permissions = RecordingPermissions.shared
-    @State private var showingPermissions = !RecordingPermissions.shared.granted.isSuperset(of: RecordingPermission.allCases)
+    @State private var showingPermissions = false
     @State private var error: String?
     @State private var pendingTakeRemoval: RecordingTake?
     @State private var screenshotApp = false
@@ -18,16 +18,28 @@ struct ScreenRecordingInspector: View {
     @State private var screenshotCursor = false
     @Environment(\.undoManager) private var undoManager
     private var settings: Binding<RecordingSettings> { Binding(get: { project.settings }, set: { project.settings = $0 }) }
+    private var needsScreenPermissionGate: Bool { !project.settings.isWebcam && !permissions.baseGranted }
+
     var body: some View {
         Group {
-            if !permissions.baseGranted || showingPermissions {
+            if needsScreenPermissionGate || showingPermissions {
                 ScrollView {
                     RecordingPermissionGuide(showsAllPermissions: true)
-                    if permissions.baseGranted {
-                        Button("Back to Recording", systemImage: "arrow.left") { showingPermissions = false }
-                            .accessibilityIdentifier("recording.permissions.done")
-                            .padding(.bottom, 20)
+                    HStack(spacing: 10) {
+                        if !permissions.baseGranted {
+                            Button("Record Webcam", systemImage: "web.camera") {
+                                showingPermissions = false
+                                RecordingSetup.shared.open(project: project, document: context.document, initialKind: .webcam)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("recording.permissions.webcam")
+                        }
+                        if permissions.baseGranted || project.settings.isWebcam {
+                            Button("Back to Recording", systemImage: "arrow.left") { showingPermissions = false }
+                                .accessibilityIdentifier("recording.permissions.done")
+                        }
                     }
+                    .padding(.bottom, 20)
                 }
             } else {
                 Form {
@@ -44,10 +56,18 @@ struct ScreenRecordingInspector: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(alignment: .top) {
                                     Text(take.name).font(.headline)
+                                    if take.isWebcamTake {
+                                        Text("Webcam")
+                                            .font(.caption2.weight(.medium))
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(.blue.opacity(0.14), in: Capsule())
+                                            .foregroundStyle(.blue)
+                                    }
                                     Spacer(minLength: 8)
                                     RecordingTakeRemoveButton(take: take, selection: $pendingTakeRemoval).labelStyle(.iconOnly).buttonStyle(.borderless)
                                 }
-                                Text("\(take.duration, specifier: "%.1f")s · \(take.components.count) tracks\(take.isInterrupted ? " · Interrupted" : "")").font(.caption)
+                                Text(takeMetadataLine(take)).font(.caption).foregroundStyle(.secondary)
                                 Button("Add to Timeline", systemImage: "plus.rectangle.on.rectangle") {
                                     do {
                                         guard let sequence = context.sequence else { throw RecordingError.message("Create or select a sequence first.") }
@@ -92,8 +112,29 @@ struct ScreenRecordingInspector: View {
         .modifier(RecordingTakeRemovalConfirmation(take: $pendingTakeRemoval))
         .task(id: permissions.baseGranted) {
             permissions.refresh()
-            if permissions.baseGranted { do { try await sources.refresh() } catch { sources.error = error.localizedDescription } }
+            if permissions.baseGranted {
+                do { try await sources.refresh() } catch { sources.error = error.localizedDescription }
+            } else {
+                sources.refreshDevices()
+            }
         }
+    }
+
+    private func takeMetadataLine(_ take: RecordingTake) -> String {
+        var parts = [String(format: "%.1fs", take.duration)]
+        if let format = take.formatSummary { parts.append(format) }
+        if take.isWebcamTake {
+            parts.append("Full frame")
+            if let mic = take.microphoneComponent {
+                parts.append(mic.name)
+            } else {
+                parts.append("Silent")
+            }
+        } else {
+            parts.append("\(take.components.count) tracks")
+        }
+        if take.isInterrupted { parts.append("Interrupted") }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -116,9 +157,11 @@ struct RecordingInspectorFooter: View {
                     Button {
                         RecordingSetup.shared.open(project: project, document: context.document)
                     } label: {
-                        Label(permissions.baseGranted ? "Record" : "Set Up Recording", systemImage: "record.circle").frame(maxWidth: .infinity)
+                        Label(primaryButtonTitle, systemImage: project.settings.isWebcam ? "web.camera" : "record.circle").frame(maxWidth: .infinity)
                     }.buttonStyle(.borderedProminent).controlSize(.large).accessibilityIdentifier("recording.setup")
                     Menu {
+                        Button("Record Webcam") { RecordingSetup.shared.open(project: project, document: context.document, initialKind: .webcam) }
+                        Divider()
                         Button("Record Content") { open(mode: .content) }
                         Button("Record Actions") { open(mode: .actions) }
                         Button("Replay and Record") { RecordingSetup.shared.open(project: project, document: context.document, replay: true) }.disabled(project.actions.isEmpty)
@@ -127,6 +170,12 @@ struct RecordingInspectorFooter: View {
             }
         }.padding(10)
     }
+
+    private var primaryButtonTitle: String {
+        if project.settings.isWebcam { return "Record Webcam" }
+        return permissions.baseGranted ? "Record" : "Set Up Recording"
+    }
+
     private func open(mode: ScreenRecordingMode) {
         RecordingSetup.shared.open(project: project, document: context.document)
         if RecordingSetup.shared.project?.id == project.id { RecordingSetup.shared.pending.mode = mode }
@@ -138,21 +187,56 @@ struct RecordingSourcePicker: View {
     @State private var sources = RecordingSources.shared
     var body: some View {
         Picker("Source", selection: $settings.sourceKind) { ForEach(RecordingSourceKind.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) } }
-        Picker(settings.sourceKind == .device ? "Device screen" : "Target", selection: Binding(get: { settings.sourceID }, set: { settings.sourceID = $0; if settings.sourceKind == .window { settings.selectedWindowIDs = $0.isEmpty ? [] : [$0] } })) {
-            Text("Choose a source").tag("")
-            ForEach(settings.sourceKind == .window ? sources.windows : settings.sourceKind == .device ? sources.deviceScreens : sources.displays) { Text($0.name).tag($0.id) }
-        }
-        if settings.sourceKind == .window {
-            ForEach(sources.windows) { source in
-                Toggle(source.name, isOn: Binding(get: { settings.selectedWindowIDs.contains(source.id) }, set: { enabled in
-                    var ids = settings.selectedWindowIDs; ids.removeAll { $0 == source.id }; if enabled { ids.append(source.id) }; settings.selectedWindowIDs = ids
-                }))
+        if settings.sourceKind == .webcam {
+            Picker("Camera", selection: Binding(
+                get: { settings.webcamCameraID ?? "" },
+                set: { id in
+                    settings.webcamCameraID = id.isEmpty ? nil : id
+                    settings.webcamCameraName = sources.cameras.first { $0.id == id }?.name
+                }
+            )) {
+                Text("Choose a camera").tag("")
+                ForEach(sources.cameras) { Text($0.name).tag($0.id) }
             }
-        }
-        if settings.sourceKind == .area {
-            HStack { TextField("X", value: Binding(get: { Double(settings.area.origin.x) }, set: { settings.area.origin.x = CGFloat($0) }), format: .number); TextField("Y", value: Binding(get: { Double(settings.area.origin.y) }, set: { settings.area.origin.y = CGFloat($0) }), format: .number) }
-            HStack { TextField("Width", value: Binding(get: { Double(settings.area.size.width) }, set: { settings.area.size.width = CGFloat($0) }), format: .number); TextField("Height", value: Binding(get: { Double(settings.area.size.height) }, set: { settings.area.size.height = CGFloat($0) }), format: .number) }
-            Button("Select Area…") { RecordingWindows.shared.selectArea { rect in settings.area = rect; if let display = sources.displays.first(where: { $0.frame.contains(rect) }) { settings.sourceID = display.id } } }
+            Picker("Microphone", selection: Binding(
+                get: { settings.webcamMicrophoneID ?? "" },
+                set: { id in
+                    settings.webcamMicrophoneID = id.isEmpty ? nil : id
+                    settings.webcamMicrophoneName = sources.microphones.first { $0.id == id }?.name
+                }
+            )) {
+                Text("None — silent").tag("")
+                ForEach(sources.microphones) { Text($0.name).tag($0.id) }
+            }
+            let formats = sources.formats(forCameraID: settings.effectiveWebcamCameraID)
+            if !formats.isEmpty {
+                let fallback = formats.first ?? CameraCaptureFormat(width: 1920, height: 1080, fps: 30)
+                Picker("Resolution", selection: Binding(
+                    get: { settings.webcamFormat ?? fallback },
+                    set: { settings.webcamFormat = $0 }
+                )) {
+                    ForEach(formats) { format in
+                        Text(format.displayLabel).tag(format)
+                    }
+                }
+            }
+        } else {
+            Picker(settings.sourceKind == .device ? "Device screen" : "Target", selection: Binding(get: { settings.sourceID }, set: { settings.sourceID = $0; if settings.sourceKind == .window { settings.selectedWindowIDs = $0.isEmpty ? [] : [$0] } })) {
+                Text("Choose a source").tag("")
+                ForEach(settings.sourceKind == .window ? sources.windows : settings.sourceKind == .device ? sources.deviceScreens : sources.displays) { Text($0.name).tag($0.id) }
+            }
+            if settings.sourceKind == .window {
+                ForEach(sources.windows) { source in
+                    Toggle(source.name, isOn: Binding(get: { settings.selectedWindowIDs.contains(source.id) }, set: { enabled in
+                        var ids = settings.selectedWindowIDs; ids.removeAll { $0 == source.id }; if enabled { ids.append(source.id) }; settings.selectedWindowIDs = ids
+                    }))
+                }
+            }
+            if settings.sourceKind == .area {
+                HStack { TextField("X", value: Binding(get: { Double(settings.area.origin.x) }, set: { settings.area.origin.x = CGFloat($0) }), format: .number); TextField("Y", value: Binding(get: { Double(settings.area.origin.y) }, set: { settings.area.origin.y = CGFloat($0) }), format: .number) }
+                HStack { TextField("Width", value: Binding(get: { Double(settings.area.size.width) }, set: { settings.area.size.width = CGFloat($0) }), format: .number); TextField("Height", value: Binding(get: { Double(settings.area.size.height) }, set: { settings.area.size.height = CGFloat($0) }), format: .number) }
+                Button("Select Area…") { RecordingWindows.shared.selectArea { rect in settings.area = rect; if let display = sources.displays.first(where: { $0.frame.contains(rect) }) { settings.sourceID = display.id } } }
+            }
         }
     }
 }

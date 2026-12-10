@@ -89,4 +89,29 @@ import Testing
         p.pointer = [.init(time: 0, x: 1.1, y: 0.5)]
         #expect(RecordingRenderer.cursor(p, time: 1, size: size) == nil)
     }
+
+    @Test func webcamCameraFillsFrameWhileLegacyOverlayDecodesFalse() throws {
+        let size = CGSize(width: 640, height: 360)
+        // Legacy presentation JSON without cameraFillsFrame decodes as overlay (false).
+        var legacy = RecordingClipPresentation()
+        legacy.role = .camera
+        legacy.shape = .circle
+        var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(legacy)) as? [String: Any])
+        json.removeValue(forKey: "cameraFillsFrame")
+        let decodedLegacy = try JSONDecoder().decode(RecordingClipPresentation.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decodedLegacy.cameraFillsFrame == false)
+
+        // Full-frame webcam camera presentation fills the frame without PiP cropping.
+        var fullFrame = RecordingClipPresentation()
+        fullFrame.role = .camera
+        fullFrame.cameraFillsFrame = true
+        fullFrame.shape = .circle // ignored when cameraFillsFrame == true
+        let clip = Clip(source: .init(id: "webcam", kind: .video, displayName: "Link 2 Pro"), start: 0, duration: 3, recording: fullFrame)
+        let source = CIImage(color: .blue).cropped(to: CGRect(origin: .zero, size: size))
+        let rendered = try #require(RecordingRenderer.render(source, clip: clip, time: 1, size: size))
+        let context = CIContext()
+        var topLeft = [UInt8](repeating: 0, count: 4)
+        context.render(rendered, toBitmap: &topLeft, rowBytes: 4, bounds: CGRect(x: 4, y: 4, width: 1, height: 1), format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
+        #expect(topLeft[3] == 255, "Full-frame webcam render must cover frame corners without PiP masking")
+    }
 }

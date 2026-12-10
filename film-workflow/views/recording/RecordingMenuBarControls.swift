@@ -21,10 +21,15 @@ struct RecordingMenuBarControls: View {
                 Text(document.displayName).font(.headline)
             }
             Button("Quick Recording…", systemImage: "record.circle") {
-                Task { await quickRecord() }
+                Task { await quickRecord(initialKind: nil) }
             }
             .disabled(choosingFilm)
             .accessibilityIdentifier("recording.quickStart")
+            Button("Quick Webcam Recording…", systemImage: "web.camera") {
+                Task { await quickRecord(initialKind: .webcam) }
+            }
+            .disabled(choosingFilm)
+            .accessibilityIdentifier("recording.quickWebcam")
             if let document = documents.activeDocument {
                 Button("Show Film", systemImage: "film") {
                     openWindow(id: EditorWindowID.value, value: document.packageURL)
@@ -35,7 +40,7 @@ struct RecordingMenuBarControls: View {
         }
     }
 
-    private func quickRecord() async {
+    private func quickRecord(initialKind: RecordingSourceKind?) async {
         guard !choosingFilm else { return }
         choosingFilm = true; error = nil
         defer { choosingFilm = false }
@@ -45,11 +50,12 @@ struct RecordingMenuBarControls: View {
                 document = active
             } else {
                 NSApp.activate()
-                guard let url = await documents.presentNewPanel(name: String(localized: "Screen Recordings")) else { return }
+                let defaultName = initialKind == .webcam ? String(localized: "Webcam Recordings") : String(localized: "Screen Recordings")
+                guard let url = await documents.presentNewPanel(name: defaultName) else { return }
                 document = try documents.createDocument(at: url)
                 openWindow(id: EditorWindowID.value, value: url)
             }
-            try setup.openQuickRecording(in: document)
+            try setup.openQuickRecording(in: document, initialKind: initialKind)
         } catch {
             self.error = error.localizedDescription
         }

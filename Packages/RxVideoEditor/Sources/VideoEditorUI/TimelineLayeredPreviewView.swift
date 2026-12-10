@@ -151,13 +151,13 @@ private struct RecordingPreviewPresentation<Content: View>: View {
             let t = clip.sourceTime(at: time) + settings.timeOffset
             let p = settings.evaluated(at: t)
             let transform = RecordingRenderer.zoomTransform(p, time: t, size: size)
-            let follows = p.role != .camera || p.cameraFollowsZoom
+            let follows = p.role != .camera || p.cameraFollowsZoom || p.cameraFillsFrame
             Group {
                 if p.role == .cursor {
                     if let raster = RecordingRenderer.cursor(p, time: t, size: size), let image = RecordingPreviewImages.context.createCGImage(raster, from: CGRect(origin: .zero, size: size)) {
                         Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height).opacity(Double(clip.opacity))
                     }
-                } else if p.role == .camera {
+                } else if p.role == .camera, !p.cameraFillsFrame {
                     let rect = RecordingRenderer.cameraRect(p, size: size)
                     let camera = RecordingRenderer.cameraTransform(p, clip: clip, size: size)
                     content().scaleEffect(camera.a, anchor: .topLeading)

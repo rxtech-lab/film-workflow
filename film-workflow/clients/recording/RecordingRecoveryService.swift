@@ -37,13 +37,18 @@ nonisolated struct RecordingCheckpoint: Codable {
                     try JSONEncoder().encode(checkpoint.actions).write(to: destination, options: .atomic)
                     if project.actions.isEmpty { project.actions = checkpoint.actions }
                 } else {
+                    let isWebcam = checkpoint.settings.isWebcam || !checkpoint.components.contains { $0.role == .screen }
                     var components: [RecordingComponent] = []
                     for var component in checkpoint.components {
                         let media = AVURLAsset(url: document.storage.absoluteURL(for: component.filePath))
                         guard let duration = try? await media.load(.duration), duration.seconds.isFinite, duration.seconds > 0 else { continue }
                         component.duration = duration.seconds
                         var presentation = project.presentation; presentation.pointer = component.role == .screen ? checkpoint.pointersBySource?[component.sourceID] ?? checkpoint.pointer : checkpoint.pointer; presentation.timeOffset = component.start; presentation.sourceAspectRatio = Double(component.width) / Double(max(1, component.height))
-                        if component.role == .camera { presentation.role = .camera; component.presentation = presentation }
+                        if component.role == .camera {
+                            presentation.role = .camera
+                            presentation.cameraFillsFrame = isWebcam
+                            component.presentation = presentation
+                        }
                         if component.role == .screen { presentation.role = .screen; component.presentation = presentation }
                         components.append(component)
                     }
@@ -51,10 +56,12 @@ nonisolated struct RecordingCheckpoint: Codable {
                     let take = RecordingTake(name: project.name + " · Recovered Take")
                     take.operationID = checkpoint.operationID
                     take.duration = components.map { $0.start + $0.duration }.max() ?? checkpoint.elapsed
-                    if let path = try RecordingTimelineService.writeTransparentPixel(directory: url.deletingLastPathComponent(), storage: document.storage) {
-                        components += RecordingComponentBuilder.cursors(for: components, path: path, defaults: project.presentation)
+                    if !isWebcam {
+                        if let path = try RecordingTimelineService.writeTransparentPixel(directory: url.deletingLastPathComponent(), storage: document.storage) {
+                            components += RecordingComponentBuilder.cursors(for: components, path: path, defaults: project.presentation)
+                        }
+                        components.append(.init(role: .shortcuts, name: "Shortcuts", filePath: "", duration: take.duration, cues: checkpoint.shortcuts))
                     }
-                    components.append(.init(role: .shortcuts, name: "Shortcuts", filePath: "", duration: take.duration, cues: checkpoint.shortcuts))
                     take.components = components; take.isInterrupted = true; take.project = project; take.actionsData = try JSONEncoder().encode(checkpoint.actions)
                     document.container.mainContext.insert(take); checkpoint.takeID = take.id
                 }

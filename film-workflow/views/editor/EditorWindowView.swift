@@ -221,8 +221,21 @@ struct EditorWindowView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             Menu {
-                ForEach(FootageKind.creatable) { kind in
+                ForEach(FootageKind.creatable.filter { $0 != .screenRecording }) { kind in
                     Button { FilmFeatureTip.newFootage.didPerform(); create(kind, nil) } label: { Label(kind.displayName, systemImage: kind.systemImage) }
+                }
+                Divider()
+                Button {
+                    FilmFeatureTip.newFootage.didPerform()
+                    createRecording(initialKind: .display)
+                } label: {
+                    Label("Screen Recording…", systemImage: "record.circle")
+                }
+                Button {
+                    FilmFeatureTip.newFootage.didPerform()
+                    createRecording(initialKind: .webcam)
+                } label: {
+                    Label("Webcam Recording…", systemImage: "web.camera")
                 }
                 Divider()
                 Button { beginCreatingGroup() } label: { Label("New Folder…", systemImage: "folder.badge.plus") }
@@ -288,9 +301,32 @@ struct EditorWindowView: View {
     // MARK: - Library actions
 
     private func create(_ kind: FootageKind, _ groupID: UUID?) {
+        if kind == .screenRecording {
+            createRecording(initialKind: .display, groupID: groupID)
+            return
+        }
         if let item = ProjectLifecycleService.create(kind: kind, groupID: groupID, context: modelContext) {
             try? modelContext.save()
             state.select(item, updateViewer: kind == .sequence)
+        }
+    }
+
+    private func createRecording(initialKind: RecordingSourceKind, groupID: UUID? = nil) {
+        let project = ScreenRecordingProject(
+            name: initialKind == .webcam ? String(localized: "Webcam Recording") : String(localized: "Screen Recording")
+        )
+        project.groupID = groupID
+        var settings = project.settings
+        settings.sourceKind = initialKind
+        if initialKind == .webcam {
+            settings.mode = .content
+        }
+        project.settings = settings
+        modelContext.insert(project)
+        try? modelContext.save()
+        state.select(LibraryItemID(kind: .screenRecording, id: project.id), updateViewer: false)
+        if !RecordingSession.shared.isActive {
+            RecordingSetup.shared.open(project: project, document: document, initialKind: initialKind)
         }
     }
 

@@ -158,16 +158,6 @@
         }
       }
     },
-    "%.1fs · %lld tracks%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$.1fs · %2$lld tracks%3$@"
-          }
-        }
-      }
-    },
     "%@\n%@" : {
       "localizations" : {
         "en" : {
@@ -311,6 +301,9 @@
         }
       }
     },
+    "%@ (Disconnected)" : {
+
+    },
     "%@ are installed globally and do not need adding to a film." : {
       "localizations" : {
         "zh-Hans" : {
@@ -371,6 +364,9 @@
           }
         }
       }
+    },
+    "%@ disconnected — recording paused" : {
+
     },
     "%@ doesn't detect speakers. You can select captions in the editor and assign speakers in bulk." : {
       "localizations" : {
@@ -1905,6 +1901,12 @@
         }
       }
     },
+    "Allow Camera Access" : {
+
+    },
+    "Allow Mic" : {
+
+    },
     "Almost there" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2276,6 +2278,9 @@
           }
         }
       }
+    },
+    "Arrows micro-adjust framing" : {
+
     },
     "Ask for a change…" : {
       "extractionState" : "stale",
@@ -3017,6 +3022,15 @@
         }
       }
     },
+    "Camera" : {
+
+    },
+    "Camera access is required for Webcam recording." : {
+
+    },
+    "Camera controls" : {
+
+    },
     "Can't Open the Composition" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3302,6 +3316,12 @@
         }
       }
     },
+    "Center" : {
+
+    },
+    "Center camera" : {
+
+    },
     "Change Audio…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3462,6 +3482,9 @@
           }
         }
       }
+    },
+    "Choose a camera" : {
+
     },
     "Choose a caption project from the sidebar or create a new one." : {
       "extractionState" : "stale",
@@ -4332,6 +4355,9 @@
           }
         }
       }
+    },
+    "Confirm Off" : {
+
     },
     "Connect a configured Appium device to control and record its actions." : {
 
@@ -5799,6 +5825,9 @@
         }
       }
     },
+    "Drag a box on the video to track" : {
+
+    },
     "Drag an effect onto this clip to get started." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6850,6 +6879,9 @@
       }
     },
     "Filter by name and use the kind picker to narrow the list. Clear the filter to show everything again." : {
+
+    },
+    "Finalize Take" : {
 
     },
     "Finalizing" : {
@@ -8273,6 +8305,9 @@
         }
       }
     },
+    "Inputs and resolution stay locked during a healthy take" : {
+
+    },
     "Insert" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9534,6 +9569,12 @@
         }
       }
     },
+    "Microphone" : {
+
+    },
+    "Microphone access is not granted. Enable access to record audio, or switch to silent recording." : {
+
+    },
     "Minimum zoom: %lld" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9545,7 +9586,16 @@
         }
       }
     },
+    "Mirror preview" : {
+
+    },
+    "Mirror preview (recorded video is not flipped)" : {
+
+    },
     "Mixing audio" : {
+
+    },
+    "Mode" : {
 
     },
     "Model" : {
@@ -10173,6 +10223,9 @@
     "No audio preview available" : {
 
     },
+    "No cameras detected" : {
+
+    },
     "No Caption Project" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10616,6 +10669,9 @@
           }
         }
       }
+    },
+    "None — silent" : {
+
     },
     "None (Audio Only)" : {
       "localizations" : {
@@ -11800,6 +11856,9 @@
     "Prepare changed compositions" : {
 
     },
+    "Preparing" : {
+
+    },
     "Preparing audio…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11809,6 +11868,9 @@
           }
         }
       }
+    },
+    "Preparing capture…" : {
+
     },
     "Preparing installation…" : {
       "localizations" : {
@@ -12159,7 +12221,13 @@
     "Queue" : {
 
     },
+    "Quick Recording" : {
+
+    },
     "Quick Recording…" : {
+
+    },
+    "Quick Webcam Recording…" : {
 
     },
     "R&B" : {
@@ -12347,6 +12415,18 @@
         }
       }
     },
+    "Reconnect %@ to resume, or finalize to return." : {
+
+    },
+    "Reconnect Input" : {
+
+    },
+    "Reconnect it or choose another camera below." : {
+
+    },
+    "Reconnecting…" : {
+
+    },
     "Record" : {
 
     },
@@ -12360,6 +12440,15 @@
 
     },
     "Record Screen" : {
+
+    },
+    "Record Silent" : {
+
+    },
+    "Record Webcam" : {
+
+    },
+    "Recorded footage is preserved. Reconnect %@ to resume, or finalize the take." : {
 
     },
     "Recording" : {
@@ -13215,6 +13304,9 @@
         }
       }
     },
+    "Reset Framing" : {
+
+    },
     "Reset parameters" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13835,6 +13927,9 @@
         }
       }
     },
+    "Saved camera \"%@\" is disconnected" : {
+
+    },
     "Saved under public/generated/. Reference them in the composition via staticFile(\"generated/<name>\")." : {
       "localizations" : {
         "zh-Hans" : {
@@ -13912,6 +14007,9 @@
       }
     },
     "Screen Recording" : {
+
+    },
+    "Screen Recording…" : {
 
     },
     "Screen Recordings" : {
@@ -14074,6 +14172,9 @@
           }
         }
       }
+    },
+    "Select a camera to preview" : {
+
     },
     "Select a Caption Project" : {
       "extractionState" : "stale",
@@ -15437,6 +15538,9 @@
         }
       }
     },
+    "Starting camera preview…" : {
+
+    },
     "Starting Remotion Studio…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15710,6 +15814,9 @@
       }
     },
     "Switch to Marketplace to browse your downloads alongside this film's library. Add an item to the film before editing it." : {
+
+    },
+    "Switch to Webcam" : {
 
     },
     "Synthesizer" : {
@@ -16857,6 +16964,9 @@
         }
       }
     },
+    "Tracking" : {
+
+    },
     "Transcribe" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17212,6 +17322,9 @@
           }
         }
       }
+    },
+    "Turn off AI Tracking in Insta360 Link Controller before starting On-Device Person Follow." : {
+
     },
     "Turn on Apple Intelligence in System Settings to use it here." : {
       "localizations" : {
@@ -18207,6 +18320,18 @@
         }
       }
     },
+    "Webcam" : {
+
+    },
+    "Webcam Recording" : {
+
+    },
+    "Webcam Recording…" : {
+
+    },
+    "Webcam Recordings" : {
+
+    },
     "WebVTT" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -18809,6 +18934,9 @@
           }
         }
       }
+    },
+    "Zoom" : {
+
     }
   },
   "version" : "1.1"

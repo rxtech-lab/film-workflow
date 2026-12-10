@@ -15,6 +15,10 @@ import AppKit
     }
 
     func showSetup(settings: RecordingSettings) {
+        if settings.sourceKind == .webcam {
+            dismiss()
+            return
+        }
         ensureWindows()
         if settings.sourceKind == .window {
             windowSelectionSettings = settings
@@ -33,8 +37,8 @@ import AppKit
             guard let view = window.contentView as? RecordingSelectionSurface else { continue }
             window.setFrame(frame, display: false)
             view.settings = settings; view.targets = []; view.needsDisplay = true
-            // Device setup uses only the toolbar.
-            if settings.sourceKind == .device { window.orderOut(nil) } else { window.orderFrontRegardless() }
+            // Device and webcam setup use only the toolbar.
+            if settings.sourceKind == .device || settings.sourceKind == .webcam { window.orderOut(nil) } else { window.orderFrontRegardless() }
         }
     }
     private func updateWindowSelection() {
