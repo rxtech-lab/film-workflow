@@ -16,9 +16,7 @@ enum BackendImageClient {
 
     private struct Response: Decodable {
         struct Image: Decodable { let b64Json: String; let mimeType: String }
-        struct Usage: Decodable { let chargedPoints: Int; let availablePoints: Int }
         let images: [Image]
-        let usage: Usage
     }
 
     // MARK: - Choosing the model
@@ -35,9 +33,15 @@ enum BackendImageClient {
     ///
     /// Returns the id unchanged when the catalog cannot be reached, so an
     /// offline picker's choice is still attempted rather than blanked.
-    static func resolvedModel(preferred: String, forceRefresh: Bool = false) async -> String {
+    static func resolvedModel(preferred: String, forceRefresh: Bool = false) async throws -> String {
         let saved = preferred.trimmingCharacters(in: .whitespacesAndNewlines)
-        let catalog = await catalog(forceRefresh: forceRefresh)
+        let catalog: [PickableModel]
+        do {
+            catalog = try await BackendModelCatalog.shared.models(capability: .image, forceRefresh: forceRefresh)
+        } catch {
+            if saved.isEmpty { throw error }
+            return saved
+        }
         if catalog.isEmpty { return saved }
         if catalog.contains(where: { $0.id == saved }) { return saved }
         return (catalog.first(where: \.isPreferred) ?? catalog.first)?.id ?? saved
@@ -122,7 +126,7 @@ enum BackendImageClient {
         preferred: String,
         _ makeRequest: @escaping (_ model: String, _ googleStyle: Bool) -> Request
     ) async throws -> ImageGenResult {
-        let model = await resolvedModel(preferred: preferred)
+        let model = try await resolvedModel(preferred: preferred)
         guard !model.isEmpty else { throw Self.noModelAvailable }
         do {
             return try await send(makeRequest(model, await isGoogleStyle(model)))
@@ -131,7 +135,7 @@ enum BackendImageClient {
             case .badRequest, .priceUnavailable, .modelUnavailable: break
             default: throw error
             }
-            let refreshed = await resolvedModel(preferred: preferred, forceRefresh: true)
+            let refreshed = try await resolvedModel(preferred: preferred, forceRefresh: true)
             guard !refreshed.isEmpty, refreshed != model else { throw await explained(error, model: model) }
             do {
                 return try await send(makeRequest(refreshed, await isGoogleStyle(refreshed)))
@@ -142,7 +146,7 @@ enum BackendImageClient {
     }
 
     private static func send(_ request: Request) async throws -> ImageGenResult {
-        let response: Response = try await BackendClient.shared.post(
+        let response: Response = try await BackendClient.flowcy.post(
             "api/v1/ai/images",
             body: request,
             idempotencyKey: "image:\(UUID().uuidString)"
@@ -177,7 +181,6 @@ enum BackendImageClient {
         guard let image = response.images.first,
               let data = Data(base64Encoded: image.b64Json)
         else { throw BackendError.decoding(ImageGenError.noImageInResponse) }
-        CreditBalanceStore.shared.apply(available: response.usage.availablePoints)
         let fileExtension: String
         switch image.mimeType.lowercased() {
         case let value where value.contains("jpeg"): fileExtension = "jpg"

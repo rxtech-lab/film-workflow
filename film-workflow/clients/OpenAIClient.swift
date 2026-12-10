@@ -287,22 +287,11 @@ struct OpenAIClient {
         let requestData = try JSONSerialization.data(withJSONObject: body)
         let data: Data
         do {
-            data = try await BackendClient.shared.data(
-                "api/v1/ai/chat",
-                method: "POST",
-                body: requestData,
-                contentType: "application/json",
-                idempotencyKey: "chat:\(UUID().uuidString)"
-            )
+            data = try await FlowcyChatTransport.complete(requestData)
         } catch let error as BackendError {
             // The server's refusal names neither the model nor the capability;
             // this is the only layer that knows both.
             throw error.namingModel(trimmedModel, capability: .chat)
-        }
-        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let usage = json["rxlab_usage"] as? [String: Any],
-           let available = usage["availablePoints"] as? Int {
-            CreditBalanceStore.shared.apply(available: available)
         }
         return try parseAssistantResponse(data)
     }

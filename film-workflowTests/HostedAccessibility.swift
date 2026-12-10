@@ -14,8 +14,13 @@ struct HostedAccessibilityElement {
         modern?.accessibilityIdentifier() ?? property("accessibilityIdentifier") as? String ?? object.accessibilityAttributeValue(.init(rawValue: "AXIdentifier")) as? String
     }
     func accessibilityLabel() -> String? {
-        modern?.accessibilityLabel() ?? property("accessibilityLabel") as? String ?? object.accessibilityAttributeValue(.description) as? String
-            ?? object.accessibilityAttributeValue(.title) as? String
+        if let label = modern?.accessibilityLabel() ?? property("accessibilityLabel") as? String
+            ?? object.accessibilityAttributeValue(.description) as? String {
+            return label
+        }
+        // Native SwiftUI menus can expose their spoken label as an attributed AX title.
+        let title = property("accessibilityTitle") ?? object.accessibilityAttributeValue(.title)
+        return (title as? NSAttributedString)?.string ?? title as? String
     }
     func accessibilityValue() -> Any? { modern?.accessibilityValue() ?? property("accessibilityValue") ?? object.accessibilityAttributeValue(.value) }
     func accessibilityRole() -> NSAccessibility.Role? {

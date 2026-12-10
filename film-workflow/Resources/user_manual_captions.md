@@ -23,11 +23,8 @@ from **Settings › Captions**.
 
 - **Whisper (on device)** — runs entirely on this device with no network. Returns word timings.
   Does **not** detect speakers. Requires a downloaded model.
-- **OpenAI-compatible** — uses the endpoint and key from **Settings › AI Provider**. Returns word
-  timings with most models. Does not detect speakers.
-- **Azure Speech** — detects speakers and returns word timings. The most capable option overall.
-- **Gemini** — detects speakers but returns **no** word timings, and its timestamps sometimes need
-  the timing fallback.
+- **OpenAI** and **Flowcy Gateway** return timed captions using the selected Flowcy transcription model.
+- **Azure Speech** also supports speaker detection. Hosted models use Flowcy’s metered billing. Azure Speech, OpenAI Whisper and on-device Whisper support individual word timings. Older Flowcy results may contain only cue times.
 
 Under the picker, three badges show at a glance whether the selected provider supports **Speakers**,
 **Word timings**, and working **Offline**.

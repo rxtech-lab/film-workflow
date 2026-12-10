@@ -1,7 +1,6 @@
 import Foundation
 
 enum GeminiTTSError: LocalizedError {
-    case noAPIKey
     case noSpeakers
     case invalidResponse
     case apiError(String)
@@ -10,8 +9,6 @@ enum GeminiTTSError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noAPIKey:
-            return "No Google AI API key configured. Please set it in Settings."
         case .noSpeakers:
             return "Add at least one speaker before generating."
         case .invalidResponse:

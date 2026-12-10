@@ -154,6 +154,7 @@ export async function createItem(user: AppUser, input: ItemInput): Promise<Actio
         return { ok: true, id: existing.id };
       }
     }
+    if ((parsed.data.pricePoints ?? 0) > 0) return reject("authoring.paidItemsUnavailable");
     const item = await insertItem({ ...parsed.data, metadata: { tags: parsed.data.metadata.tags, fontFamily: parsed.data.metadata.fontFamily,
       ...(parsed.data.kind === "audio" ? { lyricTracks: parsed.data.metadata.lyricTracks } : {}) } }, user.id);
     return { ok: true, id: item.id };
@@ -168,11 +169,13 @@ export async function updateItem(user: AppUser, id: string, input: ItemInput): P
   if (!parsed.success) return parsed.error.issues[0]?.message ? { ok: false, error: parsed.error.issues[0].message } : reject("authoring.invalidItem");
   try {
     const item = await requireItem(id);
+    const { pricePoints, ...fields } = parsed.data;
+    if (pricePoints !== undefined && pricePoints !== item.pricePoints) return reject("authoring.paidItemsUnavailable");
     // Content already uploaded for one kind is not valid for another.
     const kindChanged = item.kind !== parsed.data.kind && item.contentKey !== null;
     if (kindChanged) return reject("authoring.kindLocked");
     await requireCategoryForKind(parsed.data);
-    await updateItemRow(id, { ...parsed.data, metadata: { ...item.metadata, tags: parsed.data.metadata.tags, fontFamily: parsed.data.metadata.fontFamily,
+    await updateItemRow(id, { ...fields, metadata: { ...item.metadata, tags: parsed.data.metadata.tags, fontFamily: parsed.data.metadata.fontFamily,
       ...(parsed.data.kind === "audio" && parsed.data.metadata.lyricTracks !== undefined ? { lyricTracks: parsed.data.metadata.lyricTracks } : {}) } });
     return { ok: true };
   } catch (cause) {

@@ -3,6 +3,8 @@ import SwiftData
 
 @Model
 final class MusicProject: GroupableProject {
+    static let maximumReferenceImages = 4
+
     /// Stable identity for MCP, agent targets and timeline references.
     /// A `PersistentIdentifier` is neither stable across launches nor
     /// representable in a scene payload.

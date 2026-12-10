@@ -1,42 +1,73 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ reserve: vi.fn(), insert: vi.fn(), delegate: vi.fn() }));
-vi.mock("server-only", () => ({}));
-vi.mock("@/lib/auth/bearer", () => ({ requireApiUser: async () => ({ id: "user-a" }) }));
-vi.mock("@/lib/ai/flowcy-media", () => ({ sharedMediaModel: async (_request: Request, id: string) => ({ id, provider: "google" }), sharedMediaRate: () => 100000000, flowcyMedia: mocks.delegate, mediaPayload: async (response: Response) => { if (!response.ok) throw new Error("SHARED_MEDIA_FAILURE"); return response.json(); } }));
-vi.mock("@/lib/ai/video-jobs", () => ({ VIDEO_FEATURE: "Video · Google" }));
-vi.mock("@/lib/ai/http", () => ({ noStoreHeaders: () => ({}), aiRouteError: (cause: Error) => Response.json({ error: cause.message }, { status: cause.message.startsWith("VIDEO_OPTIONS_INVALID") ? 400 : 502 }) }));
-vi.mock("@/lib/billing/config", () => ({ billingConfig: { videoReservationPoints: 1 }, reserveWithMargin: (n: number) => n }));
-vi.mock("@/lib/billing/unit-pricing", () => ({ pointsForNanoUsd: () => 1000 }));
-vi.mock("@/lib/billing/repository", () => ({ reserveCredits: mocks.reserve }));
-vi.mock("@/lib/db", () => ({ db: { insert: () => ({ values: (value: unknown) => { mocks.insert(value); return { onConflictDoNothing: async () => undefined }; } }) } }));
+
+const { delegate, lookup, downloadURL } = vi.hoisted(() => ({
+  delegate: vi.fn(), lookup: vi.fn(), downloadURL: vi.fn(),
+}));
+vi.mock("@/lib/auth/bearer", () => ({ requireApiUser: async () => ({ id: "user" }) }));
+vi.mock("@/lib/db", () => ({
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: lookup }) }) }) },
+}));
 vi.mock("@/lib/db/schema", () => ({ aiJobs: {} }));
+vi.mock("drizzle-orm", () => ({ eq: vi.fn(), and: vi.fn() }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/ai/video-jobs", () => ({ pollVideoJob: vi.fn() }));
+vi.mock("@/lib/storage/s3", () => ({ objectDownloadURL: downloadURL }));
+vi.mock("@/lib/ai/flowcy-media", () => ({ flowcyMedia: delegate }));
+vi.mock("@/lib/ai/http", () => ({
+  aiRouteError: () => new Response(null, { status: 502 }),
+  noStoreHeaders: () => ({ "Cache-Control": "private, no-store" }),
+}));
+
+import { GET } from "@/app/api/v1/jobs/[jobId]/route";
 import { POST } from "@/app/api/v1/ai/videos/route";
-const input = { model: "gemini-omni-1.2-flash", prompt: "Sunset", aspect_ratio: "16:9", resolution: "720p", duration_seconds: 15, person_generation: "allow_adult" };
-const request = (patch = {}) => new Request("https://www.rxfilm.app/api/v1/ai/videos", { method: "POST", headers: { authorization: "Bearer token", "idempotency-key": "same" }, body: JSON.stringify({ ...input, ...patch }) });
-beforeEach(() => { vi.clearAllMocks(); mocks.reserve.mockResolvedValue({ id: "reservation" }); mocks.delegate.mockImplementation(async () => Response.json({ job_id: "flowcy-one" })); });
-describe("shared video submission retains Film Studio credits", () => {
-  it("reserves credits before delegating and persists the remote handle", async () => {
-    expect((await POST(request())).status).toBe(202);
-    expect(mocks.reserve).toHaveBeenCalledWith(expect.objectContaining({ operationKey: "same", points: 1000 }));
-    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ id: "flowcy-one", reservationId: "reservation", requestJson: expect.objectContaining({ remoteJobId: "flowcy-one", durationSeconds: 15 }) }));
-    expect(mocks.reserve.mock.invocationCallOrder[0]).toBeLessThan(mocks.delegate.mock.invocationCallOrder[0]);
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("video submission compatibility", () => {
+  it("forwards the original request and returns the Flowcy job handle", async () => {
+    const request = new Request("https://www.rxfilm.app/api/v1/ai/videos", {
+      method: "POST",
+      headers: { authorization: "Bearer token", "idempotency-key": "same" },
+      body: JSON.stringify({ model: "bytedance/seedance-2.5", first_frame: { object_key: "input" } }),
+    });
+    const accepted = Response.json({ job_id: "flowcy-one" }, { status: 202 });
+    delegate.mockResolvedValueOnce(accepted);
+    expect(await POST(request)).toBe(accepted);
+    expect(delegate).toHaveBeenCalledWith(request, "/api/v1/ai/videos");
   });
-  it("forwards owned presigned inputs without downloading through the app server", async () => {
-    const frame = { mime_type: "image/png", object_key: "ai-media/video-inputs/user-a/frame" };
-    expect((await POST(request({ first_frame: frame }))).status).toBe(202);
-    const delegated = mocks.delegate.mock.calls[0][0] as Request;
-    expect((await delegated.json()).first_frame).toEqual(frame);
+
+  it("preserves Flowcy's subscription response for older apps", async () => {
+    const denied = Response.json({ code: "flowcy_subscription_required" }, { status: 402 });
+    delegate.mockResolvedValueOnce(denied);
+    const request = new Request("https://www.rxfilm.app/api/v1/ai/videos", { method: "POST" });
+    expect(await POST(request)).toBe(denied);
   });
-  it("rejects another account's object before billing or delegation", async () => {
-    expect((await POST(request({ first_frame: { mime_type: "image/png", object_key: "ai-media/video-inputs/user-b/frame" } }))).status).toBe(400);
-    expect(mocks.reserve).not.toHaveBeenCalled(); expect(mocks.delegate).not.toHaveBeenCalled();
+});
+
+describe("video polling compatibility", () => {
+  const jobId = "flowcy-job";
+  const request = new Request(`https://www.rxfilm.app/api/v1/jobs/${jobId}`);
+  const context = { params: Promise.resolve({ jobId }) };
+
+  it("polls Flowcy jobs without consulting Film job records", async () => {
+    const response = Response.json({ id: jobId, status: "running" });
+    delegate.mockResolvedValueOnce(response);
+    expect(await GET(request, context)).toBe(response);
+    expect(delegate).toHaveBeenCalledWith(request, `/api/v1/jobs/${jobId}`);
+    expect(lookup).not.toHaveBeenCalled();
   });
-  it("rejects invalid interpolation before billing", async () => {
-    const frame = { mime_type: "image/png", object_key: "ai-media/video-inputs/user-a/frame" };
-    expect((await POST(request({ first_frame: frame, last_frame: frame }))).status).toBe(400); expect(mocks.reserve).not.toHaveBeenCalled();
-  });
-  it("retains the reservation when remote submission is uncertain", async () => {
-    mocks.delegate.mockResolvedValue(new Response("unavailable", { status: 503 }));
-    expect((await POST(request())).status).toBe(502); expect(mocks.insert).not.toHaveBeenCalled();
+
+  it("returns a stored result for a completed pre-migration Film job", async () => {
+    const localId = "local-job";
+    const key = "videos/user/local-job.mp4";
+    const url = "https://cdn.example/clip.mp4";
+    lookup.mockResolvedValueOnce([{ id: localId, status: "succeeded", progressPercent: 100, resultObjectKey: key }]);
+    downloadURL.mockResolvedValueOnce(url);
+    const response = await GET(new Request(`https://www.rxfilm.app/api/v1/jobs/${localId}`), {
+      params: Promise.resolve({ jobId: localId }),
+    });
+    expect(await response.json()).toMatchObject({ id: localId, status: "succeeded", result_url: url });
+    expect(downloadURL).toHaveBeenCalledWith(key);
+    expect(delegate).not.toHaveBeenCalled();
   });
 });

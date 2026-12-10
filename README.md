@@ -47,7 +47,7 @@ generated media. See `docs/document-package.md`.
 
 - Apple Silicon Mac (ARM64); Debug builds and Release archives target ARM64.
 - macOS 26.2 or later with Xcode 26
-- An RxLab account with credits; optionally your own OpenAI-compatible endpoint for chat
+- An RxLab account with an active Flowcy subscription for image, video, music and narration generation. Film Studio opens Flowcy billing when a plan is needed. Flowcy meters hosted chat and transcription, and Settings › Account shows the percentage of each rolling allowance used.
 
 ## Getting Started
 

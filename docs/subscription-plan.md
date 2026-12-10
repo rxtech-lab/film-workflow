@@ -1,13 +1,8 @@
 # Accounts + Credits Subscription — Design Plan
 
-> **Update (2026-09): bring-your-own-key has been removed.** Everything below
-> describes the two-mode design as originally shipped. There is no longer a
-> `CredentialMode` toggle: image, speech, music, transcription and video all run
-> on the RxFilm server, and the only credential left on the device is an
-> *optional* OpenAI-compatible endpoint that adds a second chat engine
-> (`AgentBackend.openAICompatible`) for the agent window and the caption AI
-> tasks. On-device Whisper transcription is unaffected. Keep this document for
-> the billing, metering and auth design, which is unchanged.
+> This historical plan describes the original Film Studio credit system. Flowcy
+> now owns the hosted model catalog, generation, and billing. See
+> [Video Generation](video-generation.md) for the current flow.
 
 ## Context
 

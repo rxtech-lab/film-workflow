@@ -19,7 +19,7 @@ export function MarketplaceCard({
   imageUrl,
   videoUrl,
   symbol,
-  price,
+  availability,
   children,
 }: {
   href: string;
@@ -27,7 +27,7 @@ export function MarketplaceCard({
   /** Null for items without a clip, and for music and sound effects, whose preview is audio. */
   videoUrl: string | null;
   symbol: string;
-  price: string;
+  availability: string;
   children: ReactNode;
 }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -95,7 +95,7 @@ export function MarketplaceCard({
           </span>
         ) : null}
         <span className="absolute top-3 right-3 rounded-full bg-ink/80 px-2.5 py-0.5 font-mono text-[11px] tracking-[0.08em] backdrop-blur">
-          {price}
+          {availability}
         </span>
       </div>
       {children}

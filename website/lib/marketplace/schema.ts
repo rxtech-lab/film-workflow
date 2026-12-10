@@ -244,7 +244,8 @@ export const itemInput = z.object({
   categoryId: z.string().uuid("Pick a category."),
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(4000).default(""),
-  pricePoints: z.number().int().min(0).max(1_000_000),
+  // Older admin clients still send the item's saved price.
+  pricePoints: z.number().int().min(0).max(1_000_000).optional(),
   metadata: itemMetadata.default({}),
   /** `title` and `description` in the other locales the app ships. */
   translations: translationsInput(translatableFields.item),

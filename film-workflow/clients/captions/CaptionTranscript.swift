@@ -39,6 +39,9 @@ nonisolated struct CaptionPhrase: Sendable, Hashable {
     /// prompted transcription does not, and cue building falls back to
     /// proportional splitting when empty.
     var words: [CaptionWordTiming] = []
+    /// Present for a prebuilt Flowcy cue, whose punctuated display text and
+    /// cue boundaries are independent of the optional word timeline.
+    var measuredCueTiming: Bool?
 
     var endMs: Int { offsetMs + durationMs }
 
@@ -48,7 +51,8 @@ nonisolated struct CaptionPhrase: Sendable, Hashable {
         durationMs: Int,
         text: String,
         locale: String = "",
-        words: [CaptionWordTiming] = []
+        words: [CaptionWordTiming] = [],
+        measuredCueTiming: Bool? = nil
     ) {
         self.speaker = speaker
         self.offsetMs = offsetMs
@@ -56,6 +60,7 @@ nonisolated struct CaptionPhrase: Sendable, Hashable {
         self.text = text
         self.locale = locale
         self.words = words
+        self.measuredCueTiming = measuredCueTiming
     }
 }
 

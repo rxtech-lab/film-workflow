@@ -42,7 +42,7 @@ struct AuthSessionRestorationTests {
         let settings = URLSessionConfiguration.ephemeral
         settings.protocolClasses = [AuthSessionURLProtocol.self]
         return AuthManager(configuration: configuration, tokenStorage: storage,
-                           session: URLSession(configuration: settings), refreshCredits: {})
+                           session: URLSession(configuration: settings), refreshUsage: {})
     }
 
     private func savedSession(expired: Bool = false) throws -> InMemoryTokenStorage {
@@ -283,6 +283,60 @@ struct AuthSessionRestorationTests {
         #expect(payload["status"] as? String == "already_signed_in")
         #expect(payload["isAuthenticated"] as? Bool == true)
         #expect(AppNavigation.shared.signInRequestCount == requests)
+    }
+
+    @Test("Account settings show usage progress for the signed-in user")
+    func signedInAccountShowsFlowcyUsage() async throws {
+        AuthSessionURLProtocol.handler = successfulResponse
+        let manager = makeManager(storage: try savedSession())
+        await manager.checkExistingAuth()
+        let payload = """
+            {"unit":"micro_usd","meters":[
+              {"key":"agent_cost_5h","used":820000,"limit":2000000,"resetsAt":"2026-12-10T10:00:00.000Z"},
+              {"key":"agent_cost_7d","used":6750000,"limit":20000000,"resetsAt":"2026-12-14T00:00:00.000Z"},
+              {"key":"agent_cost_30d","used":12250000,"limit":null,"resetsAt":null}
+            ]}
+            """
+        let usage = FlowcyUsageStore(currentAccount: { manager.currentUser?.id }) {
+            try JSONDecoder().decode(FlowcyUsageResponse.self, from: Data(payload.utf8))
+        }
+        let host = NSHostingView(rootView: AccountDetailContent(auth: manager, usage: usage)
+            .frame(width: 560, height: 590))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 590),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderBack(nil)
+        defer { window.close() }
+        NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        func labels() -> String {
+            hostedAccessibilityDescendants(host).flatMap {
+                [$0.accessibilityLabel(), $0.accessibilityValue() as? String].compactMap { $0 }
+            }.joined(separator: "\n")
+        }
+        for _ in 0..<30 {
+            host.layoutSubtreeIfNeeded()
+            if labels().contains(String(localized: "30 days")) { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let content = labels()
+        let percentUsed = [0.41, 0.338].map { value in
+            let percentage = value.formatted(.percent.precision(.fractionLength(0...1)))
+            return String(localized: "\(percentage) used")
+        }
+        for expected in [String(localized: "5 hours"), String(localized: "7 days"),
+                         String(localized: "30 days"), String(localized: "Unlimited"),
+                         String(localized: "Manage Flowcy billing"), "Test Account"] + percentUsed {
+            #expect(content.contains(expected), "Accessibility text: \(content)")
+        }
+        #expect(!content.contains("$"))
+        #expect(!content.localizedCaseInsensitiveContains("USD"))
+        #expect(!content.contains(String(localized: "Available credits")))
+        #expect(!content.contains(String(localized: "Add Credits")))
+        let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        let data = try #require(bitmap.representation(using: .png, properties: [:]))
+        Attachment.record(data, named: "Flowcy-Account-Usage.png")
     }
 
     @Test("The account control displays restoration, then the restored account")

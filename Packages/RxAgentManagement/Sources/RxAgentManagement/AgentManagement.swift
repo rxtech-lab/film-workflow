@@ -72,7 +72,9 @@ public struct AgentRegistryEntry: Decodable, Identifiable, Sendable {
 public actor AgentManagementService {
     public static let registryURL = URL(string: "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json")!
     public let root: URL
-    private let session: URLSession
+    let session: URLSession
+    var installingRuntimes = Set<CLIAccountProvider>()
+    private var installingClients = Set<String>()
 
     public init(root: URL, session: URLSession = .shared) {
         self.root = root; self.session = session
@@ -80,18 +82,6 @@ public actor AgentManagementService {
 
     public nonisolated func runtimePath(_ provider: CLIAccountProvider) -> String {
         root.appendingPathComponent("runtimes/\(provider.rawValue)/node_modules/.bin/\(provider.rawValue)").path
-    }
-
-    public func installRuntime(_ provider: CLIAccountProvider, path: String) async throws -> String {
-        let directory = root.appendingPathComponent("runtimes/\(provider.rawValue)")
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let package = provider == .codex ? "@openai/codex" : "@anthropic-ai/claude-code"
-        _ = try await AgentCommand.run("/usr/bin/env", arguments: ["npm", "install", "--prefix", directory.path, "--", package], path: path, timeout: 300)
-        let binary = runtimePath(provider)
-        guard FileManager.default.isExecutableFile(atPath: binary) else {
-            throw AgentManagementError.invalid("The runtime was downloaded but its executable is missing.")
-        }
-        return binary
     }
 
     public func load() throws -> [ManagedACPClient] {
@@ -103,6 +93,44 @@ public actor AgentManagementService {
     public func save(_ clients: [ManagedACPClient]) throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try JSONEncoder().encode(clients).write(to: root.appendingPathComponent("clients.json"), options: .atomic)
+    }
+
+    public func saveClient(_ client: ManagedACPClient) throws {
+        var clients = try load()
+        if let index = clients.firstIndex(where: { $0.id == client.id }) {
+            clients[index] = client
+        } else {
+            clients.append(client)
+        }
+        try save(clients)
+    }
+
+    /// Keep earlier releases on disk for conversations pinned to their launch paths.
+    public func installClient(_ entry: AgentRegistryEntry, path: String) async throws {
+        guard installingClients.insert(entry.id).inserted else {
+            throw AgentManagementError.invalid("An installation for this client is already running.")
+        }
+        defer { installingClients.remove(entry.id) }
+        var client = try await install(entry, path: path)
+        do {
+            try Task.checkCancellation()
+            if let previous = try load().first(where: { $0.registryID == entry.id }) {
+                client.id = previous.id
+                client.enabled = previous.enabled
+            }
+            try saveClient(client)
+        } catch {
+            try? removeFiles(for: client)
+            throw error
+        }
+    }
+
+    public func removeClient(_ client: ManagedACPClient) throws {
+        if let id = client.registryID, installingClients.contains(id) {
+            throw AgentManagementError.invalid("Wait for this client’s installation to finish before removing it.")
+        }
+        try save(load().filter { $0.id != client.id })
+        try removeFiles(for: client, includingPreviousVersions: true)
     }
 
     public func registry() async throws -> [AgentRegistryEntry] {

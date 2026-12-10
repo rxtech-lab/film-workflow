@@ -48,33 +48,11 @@ Application Support 目录内。除非你自己导出，否则不会往「文稿
 
 ## 开始之前
 
-托管式 AI 功能既可以使用 **RxFilm 点数**，也可以使用您自己的服务商凭据。请在
-**设置 › AI Provider › 凭据模式**中选择。
+在**设置 › 账户**中登录 RxLab 账户。生成图像、视频、音乐和旁白需要有效的 Flowcy 订阅。需要订阅时，Film Studio 会打开 Flowcy 账单页面。订阅后，返回应用并再次生成。也可以在**设置 › AI Provider** 中打开 **Manage Flowcy subscription**。
 
-### 使用 RxFilm 点数
+云端聊天和转写由 Flowcy 按使用量计费。可在**账户**中查看过去 5 小时、7 天和 30 天各自的额度使用百分比。没有限额的时段会显示为**无上限**。聊天也可以使用在 **AI Provider** 中配置的 OpenAI 兼容端点，密钥保存在系统钥匙串中。
 
-1. 打开**设置 › 账户**，登录 RxLab 账户。
-2. 在**设置 › AI Provider** 中选择 **RxFilm 点数**，然后选择默认模型。
-3. 在 macOS 上，需要充值时使用**账户 › 添加点数**。iPhone 和 iPad 可以使用账户中已有的点数，
-   但不会提供跳转到外部购买流程的链接。
-
-在此模式下，应用使用服务器管理的服务商凭据。托管式生成任务会按实际计量用量从账户扣除点数；账户页面会
-显示可用余额、进行中任务预留的点数和最近用量。余额不足时，当前操作会显示点数不足提示，不会悄悄切换到
-您自己的密钥。
-
-### 使用自己的密钥
-
-选择**使用自己的密钥**，然后按需填写：
-
-- **Google AI API 密钥**——音乐生成、Gemini 语音、Gemini 转写、Google 图像模型。
-- **Azure Speech**——Azure 语音与 Azure 转写。填入你的区域（例如 `eastus`），或门户中的任意端点 URL。
-- **OpenAI 兼容端点与密钥**——智能体、字幕 AI 任务、OpenAI 转写和 OpenAI 图像模型。适用于 OpenAI 本身，
-  也适用于任何兼容同一套 API 的服务，例如 Azure OpenAI、OpenRouter、Ollama 或 LM Studio。
-
-密钥保存在系统钥匙串中，不会以明文写入文件。
-
-设备端 Whisper、Apple Intelligence、Claude Code 和 Codex 仍使用各自的本地或命令行运行环境，不会消耗
-RxFilm 点数。设备端 Whisper 的详情见「字幕」一节。
+设备端 Whisper、Apple Intelligence、Claude Code 和 Codex 仍使用各自的本地或命令行运行环境。设备端 Whisper 的详情见「字幕」一节。
 
 ## 获取帮助
 

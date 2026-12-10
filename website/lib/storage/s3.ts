@@ -72,14 +72,6 @@ function safeFilename(filename: string) {
   return normalized.replace(/^\.+/, "").slice(-120) || "upload";
 }
 
-export function transcriptionPrefix(userId: string) {
-  return `transcriptions/${userId}/`;
-}
-
-export function ownsTranscriptionObject(userId: string, key: string) {
-  return key.startsWith(transcriptionPrefix(userId)) && !key.includes("..") && !key.includes("\\");
-}
-
 export function publicObjectURL(key: string) {
   const publicURL = config().publicURL;
   if (!publicURL) return null;
@@ -131,19 +123,6 @@ export async function createPresignedUpload(input: {
     },
     expiresAt: new Date(Date.now() + storage.presignTTLSeconds * 1000),
   };
-}
-
-export async function createTranscriptionUpload(input: {
-  userId: string;
-  filename: string;
-  contentType: string;
-  sizeBytes: number;
-}) {
-  return createPresignedUpload({
-    key: `${transcriptionPrefix(input.userId)}${crypto.randomUUID()}-${safeFilename(input.filename)}`,
-    contentType: input.contentType,
-    sizeBytes: input.sizeBytes,
-  });
 }
 
 // MARK: - Marketplace objects
@@ -208,8 +187,6 @@ export async function objectDownloadURL(key: string) {
     { expiresIn: storage.presignTTLSeconds },
   );
 }
-
-export const storageLimits = { maximumUploadBytes: MAX_UPLOAD_BYTES } as const;
 
 /** Bounded inspection used before attaching a marketplace upload. */
 export async function inspectObject(key: string) {

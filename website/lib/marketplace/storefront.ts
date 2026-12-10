@@ -2,8 +2,7 @@ import { fileExtension, listQuery, resolutionLabel, type ListQuery, type Marketp
 
 /**
  * The public `/marketplace` pages: browsing what the app can install, without
- * signing in. Buying and installing still happen inside the app, so nothing
- * here touches purchases or the content file.
+ * signing in. The app handles installs and checks ownership of paid assets.
  */
 
 /** What the storefront reads out of its URL; anything malformed is dropped rather than erroring the page. */
@@ -37,8 +36,8 @@ export function storefrontHref(query: Partial<StorefrontQuery>) {
   return search ? `/marketplace?${search}` : "/marketplace";
 }
 
-export function priceLabel(pricePoints: number) {
-  return pricePoints === 0 ? "Free" : `${pricePoints.toLocaleString("en-US")} credits`;
+export function availabilityLabel(pricePoints: number) {
+  return pricePoints > 0 ? "Existing owners only" : "Free";
 }
 
 /** 7 → "0:07", 245 → "4:05", 3725 → "1:02:05". */

@@ -19,14 +19,8 @@ enum BackendSpeechClient {
     }
 
     private struct Response: Decodable {
-        struct Usage: Decodable {
-            let chargedPoints: Int
-            let availablePoints: Int
-        }
         let audioBase64: String
         let mimeType: String
-        let characters: Int
-        let usage: Usage
     }
 
     static func generateAzure(
@@ -44,7 +38,7 @@ enum BackendSpeechClient {
         var chunks: [Data] = []
         for (index, ssml) in batches.enumerated() {
             await onProgress?(.synthesizing(completed: index, total: batches.count, inFlight: 1))
-            let response: Response = try await BackendClient.shared.post(
+            let response: Response = try await BackendClient.flowcy.post(
                 "api/v1/ai/speech",
                 body: AzureRequest(ssml: ssml, format: format.header),
                 idempotencyKey: "speech:azure:\(UUID().uuidString)"
@@ -53,7 +47,6 @@ enum BackendSpeechClient {
                 throw AzureTTSError.invalidResponse
             }
             chunks.append(data)
-            CreditBalanceStore.shared.apply(available: response.usage.availablePoints)
             onProgress?(.synthesizing(completed: index + 1, total: batches.count, inFlight: 0))
         }
 
@@ -75,7 +68,7 @@ enum BackendSpeechClient {
         let payload = speakers.prefix(2).map {
             Speaker(name: $0.displayName, voice: $0.voiceEnum.rawValue)
         }
-        let response: Response = try await BackendClient.shared.post(
+        let response: Response = try await BackendClient.flowcy.post(
             "api/v1/ai/speech",
             body: GeminiRequest(transcript: transcript, speakers: payload),
             idempotencyKey: "speech:gemini:\(UUID().uuidString)"
@@ -83,7 +76,6 @@ enum BackendSpeechClient {
         guard let data = Data(base64Encoded: response.audioBase64) else {
             throw GeminiTTSError.invalidResponse
         }
-        CreditBalanceStore.shared.apply(available: response.usage.availablePoints)
         return GeminiTTSResponse(audioData: data, mimeType: response.mimeType)
     }
 
@@ -96,7 +88,7 @@ enum BackendSpeechClient {
             <speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>\
             <voice name='\(voiceName)'>\(escaped)</voice></speak>
             """
-        let response: Response = try await BackendClient.shared.post(
+        let response: Response = try await BackendClient.flowcy.post(
             "api/v1/ai/speech",
             body: AzureRequest(ssml: ssml, format: AzureAudioFormat.mp3.header),
             idempotencyKey: "speech-preview:azure:\(UUID().uuidString)"
@@ -104,12 +96,11 @@ enum BackendSpeechClient {
         guard let data = Data(base64Encoded: response.audioBase64) else {
             throw AzureTTSError.invalidResponse
         }
-        CreditBalanceStore.shared.apply(available: response.usage.availablePoints)
         return data
     }
 
     static func generateGeminiSample(voiceName: String, text: String) async throws -> Data {
-        let response: Response = try await BackendClient.shared.post(
+        let response: Response = try await BackendClient.flowcy.post(
             "api/v1/ai/speech",
             body: GeminiRequest(
                 transcript: text,
@@ -120,7 +111,6 @@ enum BackendSpeechClient {
         guard let data = Data(base64Encoded: response.audioBase64) else {
             throw GeminiTTSError.invalidResponse
         }
-        CreditBalanceStore.shared.apply(available: response.usage.availablePoints)
         return data
     }
 }

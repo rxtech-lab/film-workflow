@@ -122,7 +122,7 @@ struct MCPSettingsView: View {
             } footer: {
                 Text(settings.requiresToken
                      ? "Required on every request, including localhost. Changes apply immediately."
-                     : "Token authentication is off. Any client that can reach this server can control your films and spend your account's credits.")
+                     : "Token authentication is off. Any client that can reach this server can control your films and run billable AI operations.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

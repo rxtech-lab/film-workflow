@@ -51,7 +51,7 @@ struct SubscriptionModelPicker: View {
                 }
             }
             ForEach(models) { model in
-                Text(model.pickerLabel).tag(model.id)
+                Text(model.displayName).tag(model.id)
             }
         }
     }
@@ -68,7 +68,7 @@ struct UnavailableModelWarning: View {
 
     var body: some View {
         Label {
-            Text("“\(model)” is no longer offered for \(capability.activityLabel) on your plan. Pick a replacement above — generations using it will be refused.")
+            Text("The Flowcy catalog no longer lists “\(model)” for \(capability.activityLabel). Choose another model above.")
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill")
         }

@@ -31,20 +31,22 @@ final class AgentManagementStore {
         catch { loadError = error.localizedDescription }
     }
     func save(_ client: ManagedACPClient) async throws {
-        var updated = clients
-        if let index = updated.firstIndex(where: { $0.id == client.id }) { updated[index] = client }
-        else { updated.append(client) }
-        try await service.save(updated)
-        clients = updated
-        if selectedID.isEmpty { selectedID = client.id }
+        try await service.saveClient(client)
+        await load()
+    }
+    func install(_ entry: AgentRegistryEntry) async throws {
+        let path = await ShellEnvironment.shared.resolvedPath()
+        try await service.installClient(entry, path: path)
+        await load()
     }
     func remove(_ client: ManagedACPClient) async throws {
-        // Persist removal before deleting downloads, so a failure never leaves a dangling launch path.
-        let updated = clients.filter { $0.id != client.id }
-        try await service.save(updated)
-        clients = updated
-        if selectedID == client.id { selectedID = updated.first(where: \.enabled)?.id ?? "" }
-        try await service.removeFiles(for: client, includingPreviousVersions: true)
+        do {
+            try await service.removeClient(client)
+        } catch {
+            await load()
+            throw error
+        }
+        await load()
     }
 }
 #endif

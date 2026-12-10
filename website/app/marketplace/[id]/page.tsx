@@ -8,7 +8,7 @@ import { requestLocale } from "@/lib/i18n/request";
 import { toWireItem } from "@/lib/marketplace/presenter";
 import { getItem } from "@/lib/marketplace/repository";
 import { marketplaceKindDefaults, resolutionLabel } from "@/lib/marketplace/schema";
-import { durationLabel, previewMediaKind, priceLabel, sizeLabel, storefrontHref } from "@/lib/marketplace/storefront";
+import { availabilityLabel, durationLabel, previewMediaKind, sizeLabel, storefrontHref } from "@/lib/marketplace/storefront";
 import { getLatestRelease } from "../../lib/release";
 
 /** A published item in the visitor's language, or nothing. Drafts are never shown here, admin or not. */
@@ -70,13 +70,15 @@ export default async function MarketplaceItemPage({ params }: PageProps<"/market
         <div>
           <p className="font-mono text-xs tracking-[.2em] text-accent uppercase">{item.category_name}</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{item.title}</h1>
-          <p className="mt-4 text-2xl font-medium tabular-nums">{priceLabel(item.price_points)}</p>
+          <p className="mt-4 text-lg font-medium">{availabilityLabel(item.price_points)}</p>
 
           <a href={release.dmgUrl} className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-ink transition-transform hover:scale-[1.03]">
-            <Download size={16} /> Get RxFilmStudio to use it
+            <Download size={16} /> Get RxFilmStudio
           </a>
           <p className="mt-3 text-xs text-muted">
-            Open the Marketplace inside the app to {item.price_points === 0 ? "install it for free" : "buy it with your credits"} and drop it onto your timeline.
+            {item.price_points > 0
+              ? "If you already own this item, install it from your Marketplace library."
+              : "Open Marketplace in the app to install this item and add it to your timeline."}
           </p>
 
           {item.description ? <p className="mt-8 whitespace-pre-line text-muted">{item.description}</p> : null}

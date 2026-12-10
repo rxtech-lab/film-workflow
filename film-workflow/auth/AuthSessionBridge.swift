@@ -10,7 +10,11 @@ enum AuthSessionBridge {
               url.host == "credits" || url.host == "subscription",
               url.path == "/refresh" else { return }
         Task {
-            await CreditBalanceStore.shared.refresh()
+            if url.host == "credits" {
+                await CreditBalanceStore.shared.refresh() // Marketplace top-up callback.
+            } else {
+                await FlowcyUsageStore.shared.refresh()
+            }
             await SubscriptionStore.shared.refresh()
         }
     }

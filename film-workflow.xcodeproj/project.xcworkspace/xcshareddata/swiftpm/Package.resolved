@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rxtech-lab/MotionSwift.git",
       "state" : {
-        "revision" : "d5cd21c80f3b8ec435ae350f6f8a80b495ebbb38",
-        "version" : "1.2.0"
+        "revision" : "8b2d9e125a000b8634c8e04e1b617cd5be6942a6",
+        "version" : "1.4.0"
       }
     },
     {

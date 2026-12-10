@@ -3,30 +3,27 @@ import TipKit
 
 /// Settings for the agent window.
 struct AgentSettingsView: View {
+    var body: some View {
+        #if os(macOS)
+        AgentManagementView(inSettings: true)
+        #else
+        AgentPreferencesView()
+        #endif
+    }
+}
+
+struct AgentPreferencesView: View {
     @State private var settings = AgentSettings.shared
     @State private var availability = AgentBackendAvailability.shared
     @State private var config: AppConfig?
 
-    #if os(macOS)
-    @State private var managingClients = false
-    #endif
-
     var body: some View {
         Form {
-            #if os(macOS)
-            Section("Clients & Accounts") {
-                Button("Manage ACP Clients & GPT / Claude Accounts…") { managingClients = true }
-            }
-            #endif
             backendSection
             policySection
             limitsSection
         }
         .formStyle(.grouped)
-        #if os(macOS)
-        .sheet(isPresented: $managingClients) { AgentManagementView() }
-        .task { await AgentManagementStore.shared.load() }
-        #endif
         .onAppear {
             config = try? AppConfig.loadFromKeychain()
             availability.refresh()

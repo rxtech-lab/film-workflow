@@ -37,7 +37,7 @@ struct ImageGenProjectParametersView: View {
                             Text(project.subscriptionModel).tag(project.subscriptionModel)
                         }
                         ForEach(subscriptionModels) { model in
-                            Text(model.pickerLabel).tag(model.id)
+                            Text(model.displayName).tag(model.id)
                         }
                     }
                     Button {

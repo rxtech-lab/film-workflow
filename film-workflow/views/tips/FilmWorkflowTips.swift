@@ -5,7 +5,7 @@ enum FilmWorkflowTips {
     struct AIProviderTip: Tip {
         var title: Text { Text("Add your own chat model") }
         var message: Text? {
-            Text("Optional. An OpenAI-compatible endpoint adds a second engine for the agent, caption review and translation, billed by that provider instead of your credits.")
+            Text("An OpenAI-compatible endpoint lets you use your own provider for agent chat, caption review and translation.")
         }
         var image: Image? { Image(systemName: "sparkles") }
         var options: [any TipOption] { Tips.MaxDisplayCount(1) }
@@ -14,7 +14,7 @@ enum FilmWorkflowTips {
     struct AgentBackendTip: Tip {
         var title: Text { Text("Choose where AI work runs") }
         var message: Text? {
-            Text("Apple Intelligence stays on device. The others use your RxFilm subscription, your own OpenAI-compatible endpoint, or a CLI you already have installed.")
+            Text("Apple Intelligence stays on device. You can also use Flowcy, your own OpenAI-compatible endpoint, or an installed CLI.")
         }
         var image: Image? { Image(systemName: "cpu") }
         var options: [any TipOption] { Tips.MaxDisplayCount(1) }
@@ -84,15 +84,6 @@ enum FilmWorkflowTips {
             Text("Remotion previews run in the native WebView. Source edits refresh the preview automatically.")
         }
         var image: Image? { Image(systemName: "play.rectangle") }
-        var options: [any TipOption] { Tips.MaxDisplayCount(1) }
-    }
-
-    struct SubscriptionCreditsTip: Tip {
-        var title: Text { Text("Use RxFilm credits") }
-        var message: Text? {
-            Text("Sign in on the Account tab and add credits when needed. Images, speech, music, transcription and video all run on the RxFilm server, and each generation deducts its actual usage.")
-        }
-        var image: Image? { Image(systemName: "creditcard") }
         var options: [any TipOption] { Tips.MaxDisplayCount(1) }
     }
 

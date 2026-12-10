@@ -1,7 +1,5 @@
 import { localizedNoStoreHeaders } from "@/lib/ai/http";
 import { ForbiddenError, forbiddenResponse, UnauthorizedError, unauthorizedResponse } from "@/lib/auth/bearer";
-import { InsufficientCreditsError, insufficientCreditsResponse } from "@/lib/billing/errors";
-import { SubscriptionApiError } from "@/lib/billing/subscription";
 import { type Locale } from "@/lib/i18n/locale";
 import { requestLocale } from "@/lib/i18n/request";
 import { t } from "@/lib/i18n/messages";
@@ -9,17 +7,13 @@ import { t } from "@/lib/i18n/messages";
 export async function marketplaceRouteError(cause: unknown) {
   if (cause instanceof UnauthorizedError) return unauthorizedResponse();
   if (cause instanceof ForbiddenError) return forbiddenResponse();
-  if (cause instanceof InsufficientCreditsError) return insufficientCreditsResponse(cause);
   const locale = await requestLocale();
   const headers = localizedNoStoreHeaders(locale);
   const code = cause instanceof Error ? cause.message : "MARKETPLACE_REQUEST_FAILED";
   if (code === "NOT_FOUND") return Response.json({ code: "not_found", error: t(locale, "error.marketplace.notFound") }, { status: 404, headers });
-  if (code === "NOT_PURCHASED") return Response.json({ code: "not_purchased", error: t(locale, "error.marketplace.notPurchased") }, { status: 403, headers });
+  if (code === "NOT_PURCHASED") return Response.json({ code: "not_purchased", error: t(locale, "error.marketplace.ownersOnly") }, { status: 403, headers });
   if (code === "NO_CONTENT") return Response.json({ code: "no_content", error: t(locale, "error.marketplace.noContent") }, { status: 409, headers });
-  if (cause instanceof SubscriptionApiError) {
-    console.error("Marketplace purchase failed at rx-subscription", { code: cause.code, status: cause.status });
-    return Response.json({ code: "billing_unavailable", error: t(locale, "error.marketplace.billingUnavailable") }, { status: 502, headers });
-  }
+  if (code === "PURCHASE_UNAVAILABLE") return Response.json({ code: "purchase_unavailable", error: t(locale, "error.marketplace.ownersOnly") }, { status: 409, headers });
   if (code.startsWith("STORAGE_NOT_CONFIGURED:")) {
     return Response.json({ code: "storage_unavailable", error: t(locale, "error.marketplace.storageUnavailable") }, { status: 503, headers });
   }

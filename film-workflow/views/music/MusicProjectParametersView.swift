@@ -6,7 +6,7 @@ import PhotosUI
 
 struct MusicProjectParametersView: View {
     @Environment(\.projectStorage) private var storage
-    private let maxReferenceImages = 10
+    private let maxReferenceImages = MusicProject.maximumReferenceImages
     @Bindable var project: MusicProject
     @State private var selectedInstruments: Set<MusicInstrument> = []
     @State private var showImagePicker = false
@@ -238,7 +238,7 @@ struct MusicProjectParametersView: View {
             #endif
 
             if project.referenceImagePaths.count >= maxReferenceImages {
-                Text("Maximum 10 images reached.")
+                Text("Flowcy accepts up to four reference images per track.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -251,7 +251,7 @@ struct MusicProjectParametersView: View {
         switch result {
         case .success(let urls):
             let remaining = maxReferenceImages - project.referenceImagePaths.count
-            for url in urls.prefix(remaining) {
+            for url in urls.prefix(max(0, remaining)) {
                 guard url.startAccessingSecurityScopedResource() else { continue }
                 defer { url.stopAccessingSecurityScopedResource() }
                 if let relativePath = try? storage.copyImage(from: url) {

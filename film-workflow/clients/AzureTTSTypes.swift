@@ -1,8 +1,6 @@
 import Foundation
 
 enum AzureTTSError: LocalizedError {
-    case noAPIKey
-    case noEndpoint
     case noSpeakers
     case invalidResponse
     case apiError(String)
@@ -13,10 +11,6 @@ enum AzureTTSError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noAPIKey:
-            return "No Azure Speech API key configured. Please set it in Settings."
-        case .noEndpoint:
-            return "No Azure Speech endpoint configured. Please set the region URL in Settings."
         case .noSpeakers:
             return "Add at least one speaker before generating."
         case .invalidResponse:

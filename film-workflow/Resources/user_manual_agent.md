@@ -29,8 +29,8 @@ New threads are seeded with whatever you are currently looking at, which is usua
 
 ## Engines
 
-**Settings › Agent › Engine** sets the default engine, and each thread can override it from the
-picker in its composer.
+Choose the default engine in **Settings › Agent**. On macOS, open **Agent Preferences** first.
+Each thread can override the default from its composer.
 
 - **Apple Intelligence** — runs entirely on device. It **cannot call tools**, so it can answer
   questions but not change your film. Caption edits are the exception: it can still propose those.
@@ -49,7 +49,7 @@ you turning anything on.
 
 ## Permissions
 
-**Settings › Agent › Permissions › Caption edits** controls how caption changes are applied:
+In Agent preferences, **Permissions › Caption edits** controls how caption changes are applied:
 
 - **Review before applying** (the default) — the agent proposes caption edits and you approve them.
 - **Apply immediately** — caption edits take effect as soon as the agent makes them.
@@ -63,7 +63,7 @@ ones and **Discard** throws them all away.
 
 ## Limits
 
-**Settings › Agent › Limits › Tool rounds per turn** caps how many times the agent may call tools
+In Agent preferences, **Limits › Tool rounds per turn** caps how many times the agent may call tools
 before it has to answer. Raise it for long jobs; lower it to cut a looping model short sooner.
 
 ## Composing
@@ -99,32 +99,16 @@ section.
 
 ## Manage CLI accounts and ACP clients (macOS)
 
-Open **Settings → Agent → Manage ACP Clients & GPT / Claude Accounts**.
+Open **Settings › Agent** to see installed agents and their management menus.
 
-- Codex, Claude Code and installed ACP clients appear in one runtime list with
-  their installation state, version and executable path. Each row has a **Manage**
-  dropdown for its account and management actions.
-- For Codex and Claude Code, choose **Manage → Sign In** to connect or switch
-  accounts in Terminal, then **Refresh Status**. **Sign Out** requires confirmation
-  and affects other apps using the same CLI. **Download & Install** or **Update
-  Runtime** installs the official npm package into Film Studio’s storage.
-- ACP **Sign In** uses the methods advertised by the client. **Sign Out** is
-  available when the client advertises the ACP logout capability. Otherwise,
-  manage credentials in its provider’s CLI.
-- **Add Client → Download from ACP Registry** opens the official agent catalogue. Choose an
-  agent and confirm installation. Binary archives are checked against their
-  registry checksum when provided. npm and Python distributions require npm or
-  uv respectively.
-- **Add Custom Client** opens an editor for an existing executable, arguments
-  (one per line), and its enabled state. The client menu provides edit, remove,
-  and default-selection actions.
-- Open **ACP Clients** in the conversation engine menu and choose an enabled
-  client by name. **Manage ACP Clients** opens the management sheet. Each
-  conversation keeps its own client selection.
-  Each conversation retains its launch configuration. Default changes and
-  updates apply to new conversations. Removing or disabling a client prevents
-  further turns in conversations that use it. ACP is available in the agent
-  window; caption batch tasks use the other engines.
+- Choose **Install Client…** in Settings or in the chat engine dropdown. Search for Codex,
+  Claude Code, or an ACP registry client, open its install sheet, and confirm.
+- For Codex and Claude Code, use **Manage…** to update the runtime or sign in and out.
+  Complete sign-in in Terminal and your browser. Signing out affects other apps that use the same CLI account.
+- For an ACP client, **Manage…** offers its account actions, configuration, and default selection.
+  Registry clients can also be updated here. Available sign-in and sign-out methods depend on the client.
+- To use a client in a conversation, open the engine dropdown, then **ACP Clients**, and choose
+  the client and model. Selecting the default model lets the client choose.
 
 Downloads and client preferences are stored under
 `~/Library/Application Support/RxFilm/agents`. Removing a registry client removes

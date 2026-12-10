@@ -1,17 +1,27 @@
 # Video Generation
 
-The Video tab generates clips from a prompt, optionally starting from an image.
-It follows the same vertical slice as every other tab — `VideoGenProject` /
-`GeneratedVideo` → `VideoGenEnums` → `VideoGenClient` → `VideoGenerationService`
-→ `views/videogen/*` — with three differences forced by the provider APIs:
+Film Studio uses the signed-in RxLab account to submit video jobs to Flowcy.
+The video inspector and the MCP `video_generate` tool both call
+`VideoGenerationService`. Available models come from the Flowcy catalog.
+Accounts that need a Flowcy subscription are directed to Flowcy plans.
 
-1. Generation is **asynchronous**: submit → poll → download, not one request.
-2. The provider's job handle is **persisted** on the project, so quitting or
-   cancelling never loses a generation that has already been billed.
-3. Option availability is **gated per model**, because Veo's parameter support
-   differs between families and the API rejects invalid combinations.
+`BackendVideoClient` uploads optional frames and reference images to
+presigned S3 URLs, then sends their object keys and the chosen model options
+to `POST /api/v1/ai/videos` on github-pm. The app saves the returned job ID
+and its source on the project before polling `GET /api/v1/jobs/{id}`.
+On success it downloads the signed result into the project and creates a take.
 
-## Current Google models (November 15, 2026)
+Film Studio can resume jobs submitted by previous versions through the Film
+website. That endpoint polls Flowcy jobs upstream and retrieves local results
+for jobs previously submitted directly to Google. The Film video submission
+endpoint forwards requests from older clients to Flowcy.
+An operation created by an early build using a personal Google key must be
+generated again.
+
+## Historical Google integration (November 15, 2026)
+
+The following notes describe provider and billing behavior before the migration
+to Flowcy. For new jobs, github-pm owns provider calls and metering.
 
 Google shut down the Veo 3.1 Gemini API previews on October 22, 2026.
 Film Studio now supports `gemini-omni-1.2-flash` and `gemini-omni-1.1-flash`
@@ -70,12 +80,12 @@ Sources: [Google video migration](https://aistudio.google.com/docs/video),
 
 ## Legacy Veo integration
 
-The following sections document the earlier Veo implementation. The current
-Google models above use the Interactions API instead.
+The following sections document the earlier Veo implementation. The Omni
+models above use the Interactions API instead.
 
 ## Provider: Google Veo (Gemini API)
 
-The only provider wired today. Uses the Google AI key from
+Early desktop builds used the Google AI key from
 Settings → AI Provider.
 
 ### Submit
@@ -288,26 +298,7 @@ memory. Deleting a project or a clip removes the mp4 and its thumbnail.
 - `video_generate`, `video_job_status`, `video_resume` under
   `MCPGenerateHandlers`.
 
-## On the server
+## Server and billing
 
-Generation runs on the RxFilm backend; the app holds no Google key.
-
-- `POST api/v1/ai/videos` validates the request, reserves credits, submits
-  `predictLongRunning` to Veo and returns `202` with a job id. It never waits —
-  a Veo run outlives any one function invocation.
-- `GET api/v1/jobs/{id}` is where the job actually finishes. A poll that finds
-  the operation still running only advances the progress estimate. The poll that
-  finds it done takes an optimistic lock (progress jumps to 90) so exactly one
-  of several concurrent clients downloads the clip, stores it, and settles the
-  hold; the others see 90% until it lands. A transient failure hands the lock
-  back for the next poll to retry.
-- `lib/ai/veo.ts` mirrors `VeoModelFamily`: every parameter the selected family
-  rejects is omitted rather than defaulted, on both sides of the wire.
-- Pricing is per second of output (`video_seconds`), tiered by resolution for
-  the Veo 3.1 family. An unpriced id is dropped from the catalog rather than
-  billed at a sibling's rate.
-
-On the app side `BackendVideoClient` replaces the direct Veo client;
-`VideoGenProject.pendingJobID` now holds the backend job id, so a quit mid-run
-still resumes. A pending id left over from a bring-your-own-key build is a
-Google operation name (`models/…`) and is discarded with an explanation.
+Flowcy owns billing for new generations and uses the model and price selected
+from its registry.

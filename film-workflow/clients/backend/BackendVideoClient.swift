@@ -1,6 +1,6 @@
 import Foundation
 
-/// Video generation through the RxFilm server.
+/// Flowcy video submission and resumable job polling.
 ///
 /// The server submits the Veo job and hands back its own job id; the app only
 /// ever polls `api/v1/jobs/{id}`, and the server finishes the job (download,
@@ -13,51 +13,11 @@ enum BackendVideoClient {
     /// and tell the user the job can be resumed rather than hanging forever.
     static let defaultWaitTimeout: TimeInterval = 20 * 60
 
-    private struct Image: Encodable {
-        let mimeType: String
-        let objectKey: String
-    }
-
-    private struct UploadRequest: Encodable {
-        let filename: String
-        let contentType: String
-        let sizeBytes: Int
-    }
-
-    private struct UploadAuthorization: Decodable {
-        let uploadUrl: String
-        let objectKey: String
-        let headers: [String: String]
-    }
-
-    nonisolated private final class UploadProgress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-        let handler: VideoProgressHandler?
-        init(_ handler: VideoProgressHandler?) { self.handler = handler }
-        func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
-            let handler = handler
-            Task { @MainActor in handler?(.uploading(sent: totalBytesSent, total: totalBytesExpectedToSend)) }
-        }
-    }
-
-    private static func uploadImage(_ image: VideoInputImage?, onProgress: VideoProgressHandler?) async throws -> Image? {
+    private static func uploadImage(_ image: VideoInputImage?, onProgress: VideoProgressHandler?) async throws -> BackendMediaUpload.Image? {
         guard let image else { return nil }
-        let authorization: UploadAuthorization = try await BackendClient.shared.post(
-            "api/v1/uploads", body: UploadRequest(filename: "video-input", contentType: image.mimeType, sizeBytes: image.data.count)
-        )
-        guard let url = URL(string: authorization.uploadUrl), url.scheme == "https" else { throw VideoGenError.invalidResponse }
-        var request = URLRequest(url: url)
-        request.httpMethod = "PUT"
-        request.timeoutInterval = 300
-        for (name, value) in authorization.headers { request.setValue(value, forHTTPHeaderField: name) }
-        await report(onProgress, .uploading(sent: 0, total: Int64(image.data.count)))
-        let delegate = UploadProgress(onProgress)
-        let session = URLSession(configuration: .default, delegate: delegate, delegateQueue: nil)
-        defer { session.finishTasksAndInvalidate() }
-        let (_, response) = try await session.upload(for: request, from: image.data)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw VideoGenError.httpError((response as? HTTPURLResponse)?.statusCode ?? 0, "Image upload failed.")
+        return try await BackendMediaUpload.image(image.data, mimeType: image.mimeType) { sent, total in
+            onProgress?(.uploading(sent: sent, total: total))
         }
-        return Image(mimeType: image.mimeType, objectKey: authorization.objectKey)
     }
 
     private struct Request: Encodable {
@@ -67,13 +27,13 @@ enum BackendVideoClient {
         let aspectRatio: String
         let resolution: String?
         let durationSeconds: Int
-        let personGeneration: String
+        let personGeneration: String?
         let numberOfVideos: Int?
         let generateAudio: Bool?
         let seed: Int?
-        let firstFrame: Image?
-        let lastFrame: Image?
-        let referenceImages: [Image]?
+        let firstFrame: BackendMediaUpload.Image?
+        let lastFrame: BackendMediaUpload.Image?
+        let referenceImages: [BackendMediaUpload.Image]?
     }
 
     private struct Started: Decodable {
@@ -129,7 +89,7 @@ enum BackendVideoClient {
         // the user chose.
         let uploadedFirst = try await uploadImage(firstFrame, onProgress: onProgress)
         let uploadedLast = try await uploadImage(lastFrame, onProgress: onProgress)
-        var uploadedReferences: [Image] = []
+        var uploadedReferences: [BackendMediaUpload.Image] = []
         if family.supportsReferenceImages {
             for reference in referenceImages.prefix(family.maxReferenceImages) {
                 if let image = try await uploadImage(reference, onProgress: onProgress) { uploadedReferences.append(image) }
@@ -139,11 +99,11 @@ enum BackendVideoClient {
         let request = Request(
             model: trimmedModel,
             prompt: trimmedPrompt,
-            negativePrompt: trimmedNegative.isEmpty ? nil : trimmedNegative,
+            negativePrompt: family == .gateway || trimmedNegative.isEmpty ? nil : trimmedNegative,
             aspectRatio: aspectRatio.rawValue,
             resolution: family.resolutions.contains(resolution) ? resolution.rawValue : nil,
             durationSeconds: duration.seconds,
-            personGeneration: personGeneration.rawValue,
+            personGeneration: family == .gateway ? nil : personGeneration.rawValue,
             numberOfVideos: family.supportsNumberOfVideos ? max(1, min(numberOfVideos, family.maxVideos)) : nil,
             generateAudio: family.supportsAudio ? generateAudio : nil,
             seed: family.supportsSeed ? seed : nil,
@@ -154,7 +114,7 @@ enum BackendVideoClient {
 
         let started: Started
         do {
-            started = try await BackendClient.shared.post(
+            started = try await BackendClient.flowcy.post(
                 "api/v1/ai/videos",
                 body: request,
                 idempotencyKey: idempotencyKey
@@ -165,7 +125,7 @@ enum BackendVideoClient {
             throw error.namingModel(trimmedModel, capability: .video)
         }
         guard !started.jobId.isEmpty else { throw VideoGenError.invalidResponse }
-        return VideoGenJob(id: started.jobId, provider: .google)
+        return VideoGenJob(id: started.jobId, provider: .flowcy)
     }
 
     /// Polls until the job finishes, then downloads the clip into `tempDir`.
@@ -173,23 +133,23 @@ enum BackendVideoClient {
     /// Safe to call on a job submitted by a previous app launch: nothing here
     /// depends on state held in memory, only on the job id.
     static func awaitCompletion(
-        jobID: String,
+        handle: VideoGenJob,
         startedAt: Date = Date(),
         timeout: TimeInterval = defaultWaitTimeout,
         onProgress: VideoProgressHandler?
     ) async throws -> VideoGenResult {
+        let client = handle.provider == .flowcy ? BackendClient.flowcy : BackendClient.shared
         let job = try await waitForJob(
-            jobID: jobID, startedAt: startedAt, timeout: timeout, onProgress: onProgress
+            jobID: handle.id, startedAt: startedAt, timeout: timeout, onProgress: onProgress,
+            fetchJob: { try await client.get("api/v1/jobs/\($0)") }
         )
         guard let rawURL = job.resultUrl, let url = URL(string: rawURL) else {
             throw VideoGenError.noVideoInResponse
         }
-        let result = try await download(
+        return try await download(
             url: url, mimeType: job.resultMeta?.mimeType,
             startedAt: startedAt, onProgress: onProgress
         )
-        await CreditBalanceStore.shared.refresh()
-        return result
     }
 
     /// A failed status request says nothing about the provider's job. Retry
@@ -199,7 +159,7 @@ enum BackendVideoClient {
         startedAt: Date,
         timeout: TimeInterval = defaultWaitTimeout,
         onProgress: VideoProgressHandler? = nil,
-        fetchJob: (String) async throws -> Job = { try await BackendClient.shared.get("api/v1/jobs/\($0)") },
+        fetchJob: (String) async throws -> Job,
         sleep: (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }
     ) async throws -> Job {
         let deadline = Date().addingTimeInterval(timeout)

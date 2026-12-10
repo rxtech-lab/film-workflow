@@ -8,21 +8,21 @@ struct AccountControl: View {
     let placement: Placement
     @Environment(\.openSettings) private var openSettings
     @State var auth = AuthManager.shared
-    @State private var balance = CreditBalanceStore.shared
     @State private var navigation = AppNavigation.shared
+
+    private var accountName: String {
+        auth.currentUser?.email ?? auth.currentUser?.name ?? String(localized: "RxLab account")
+    }
 
     var body: some View {
         if auth.isAuthenticated {
             Menu {
                 if placement == .toolbar {
-                    Text(auth.currentUser?.email ?? auth.currentUser?.name ?? "RxLab account")
-                    Text("\(balance.availablePoints.formatted()) credits")
+                    Text(accountName)
                     Divider()
                 }
                 Button("Account…") { navigation.showAccountSettings(); openSettings() }
-                #if os(macOS)
-                Button("Add Credits…") { SubscriptionCheckout.presentTopUp() }
-                #endif
+                Link("Manage Flowcy billing", destination: BackendConfig.flowcyBillingURL)
                 Divider()
                 Button("Sign Out", role: .destructive) {
                     Task { await auth.signOut() }
@@ -35,13 +35,8 @@ struct AccountControl: View {
                     HStack(spacing: 10) {
                         Image(systemName: "person.crop.circle.fill")
                             .font(.title3)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(auth.currentUser?.email ?? auth.currentUser?.name ?? "RxLab account")
-                                .lineLimit(1)
-                            Text("\(balance.availablePoints.formatted()) credits")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        Text(accountName)
+                            .lineLimit(1)
                         Spacer()
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.caption2)
@@ -50,6 +45,7 @@ struct AccountControl: View {
                     .contentShape(Rectangle())
                 }
             }
+            .accessibilityLabel(Text("Account, \(accountName)"))
             .help("Account")
         } else if auth.isRestoring {
             HStack(spacing: 8) {
@@ -85,7 +81,6 @@ struct AccountControl: View {
 struct AccountCommands: Commands {
     @Environment(\.openSettings) private var openSettings
     @State private var auth = AuthManager.shared
-    @State private var balance = CreditBalanceStore.shared
     @State private var navigation = AppNavigation.shared
 
     var body: some Commands {
@@ -93,12 +88,10 @@ struct AccountCommands: Commands {
             if auth.isAuthenticated {
                 Button(auth.currentUser?.email ?? auth.currentUser?.name ?? "RxLab account") {}
                     .disabled(true)
-                Button("\(balance.availablePoints.formatted()) credits") {}
-                    .disabled(true)
                 Divider()
                 Button("Account…") { navigation.showAccountSettings(); openSettings() }
                     .keyboardShortcut("a", modifiers: [.command, .shift])
-                Button("Add Credits…") { SubscriptionCheckout.presentTopUp() }
+                Link("Manage Flowcy billing", destination: BackendConfig.flowcyBillingURL)
                 Divider()
                 Button("Sign Out") { Task { await auth.signOut() } }
             } else if auth.isRestoring {

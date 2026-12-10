@@ -20,67 +20,67 @@ nonisolated struct PickableModel: Codable, Identifiable, Hashable, Sendable {
     /// The catalog's own recommendation, for code choosing a model with
     /// nothing saved to go on.
     var isPreferred: Bool { isDefault == true }
-
-    var pickerLabel: String {
-        guard let estimate else { return displayName }
-        let unit = estimate.unit
-            .replacingOccurrences(of: "audio_", with: "")
-            .replacingOccurrences(of: "_", with: " ")
-        return "\(displayName) · ≈\(estimate.pointsPerUnit) credits/\(unit)"
-    }
 }
 
 nonisolated private struct ModelCatalogResponse: Codable { let models: [PickableModel] }
 nonisolated private struct ModelCatalogCache: Codable { let fetchedAt: Date; let models: [PickableModel] }
 
 actor BackendModelCatalog {
-    static let shared = BackendModelCatalog()
+    static let shared = BackendModelCatalog(
+        cacheKey: "flowcy.modelCatalog.\(BackendConfig.flowcyBaseURL.absoluteString)"
+    ) {
+        let response: ModelCatalogResponse = try await BackendClient.flowcy.get("api/v1/models")
+        return response.models
+    }
 
-    private let key = "subscription.modelCatalog"
-    /// The server catalog tracks the live gateway list, so a day-old snapshot
-    /// hides models that already exist. Short enough to pick new ones up on the
-    /// next visit, long enough that reopening a picker isn't a round trip.
+    private let cacheKey: String
+    private let fetch: @Sendable () async throws -> [PickableModel]
     private let ttl: TimeInterval = 60 * 60
-    private var memory: ModelCatalogCache?
     private var inFlight: Task<[PickableModel], Error>?
 
-    func models(capability: AICapability, forceRefresh: Bool = false) async throws -> [PickableModel] {
-        let cache = currentCache()
-        if !forceRefresh, let cache, Date().timeIntervalSince(cache.fetchedAt) < ttl {
-            return cache.models.filter { $0.capability == capability.rawValue }
+    init(cacheKey: String, fetch: @escaping @Sendable () async throws -> [PickableModel]) {
+        self.cacheKey = cacheKey
+        self.fetch = fetch
+    }
+
+    func models(forceRefresh: Bool = false) async throws -> [PickableModel] {
+        let cache = UserDefaults.standard.data(forKey: cacheKey).flatMap {
+            try? JSONDecoder().decode(ModelCatalogCache.self, from: $0)
+        }
+        if inFlight == nil, !forceRefresh, let cache, Date().timeIntervalSince(cache.fetchedAt) < ttl {
+            return cache.models
         }
         do {
-            return try await fetch().filter { $0.capability == capability.rawValue }
+            return try await refresh()
         } catch {
-            // A failed refresh must not empty a picker that already has a list.
-            guard let cache else { throw error }
-            return cache.models.filter { $0.capability == capability.rawValue }
+            guard !forceRefresh, let cache else { throw error }
+            switch error {
+            case let failure as URLError where failure.code != .cancelled:
+                return cache.models
+            case BackendError.server(let status, _) where status >= 500 || status == 408 || status == 429:
+                return cache.models
+            default:
+                throw error
+            }
         }
     }
 
-    /// One request however many capabilities ask at once — the settings pane
-    /// loads chat, image and transcription in parallel off a single catalog.
-    private func fetch() async throws -> [PickableModel] {
+    private func refresh() async throws -> [PickableModel] {
         if let inFlight { return try await inFlight.value }
         let task = Task {
-            let response: ModelCatalogResponse = try await BackendClient.shared.get("api/v1/models")
-            return response.models
+            let models = try await fetch()
+            let snapshot = ModelCatalogCache(fetchedAt: Date(), models: models)
+            if let data = try? JSONEncoder().encode(snapshot) {
+                UserDefaults.standard.set(data, forKey: cacheKey)
+            }
+            return models
         }
         inFlight = task
         defer { inFlight = nil }
-        let models = try await task.value
-        let cache = ModelCatalogCache(fetchedAt: Date(), models: models)
-        memory = cache
-        if let data = try? JSONEncoder().encode(cache) { UserDefaults.standard.set(data, forKey: key) }
-        return models
+        return try await task.value
     }
 
-    private func currentCache() -> ModelCatalogCache? {
-        if let memory { return memory }
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let value = try? JSONDecoder().decode(ModelCatalogCache.self, from: data)
-        else { return nil }
-        memory = value
-        return value
+    func models(capability: AICapability, forceRefresh: Bool = false) async throws -> [PickableModel] {
+        try await models(forceRefresh: forceRefresh).filter { $0.capability == capability.rawValue }
     }
 }

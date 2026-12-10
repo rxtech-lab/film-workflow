@@ -27,22 +27,6 @@ struct VideoGenProjectParametersView: View {
 
     var body: some View {
         Form {
-            if VideoProvider.allCases.count > 1 {
-                Section {
-                    Picker("Provider", selection: Binding(
-                        get: { project.providerEnum },
-                        set: { project.providerEnum = $0; project.updatedAt = Date() }
-                    )) {
-                        ForEach(VideoProvider.allCases) { provider in
-                            Text(provider.displayName).tag(provider)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text("Provider")
-                }
-            }
-
             Section {
                 TextEditor(text: $project.prompt)
                     .frame(minHeight: 80)
@@ -51,16 +35,18 @@ struct VideoGenProjectParametersView: View {
                 Text("Prompt")
             }
 
-            Section {
-                TextEditor(text: $project.negativePrompt)
-                    .frame(minHeight: 44)
-                    .font(.body)
-            } header: {
-                Text("Negative Prompt")
-            } footer: {
-                Text("What to keep out of the shot. Optional.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            if family != .gateway {
+                Section {
+                    TextEditor(text: $project.negativePrompt)
+                        .frame(minHeight: 44)
+                        .font(.body)
+                } header: {
+                    Text("Negative Prompt")
+                } footer: {
+                    Text("What to keep out of the shot. Optional.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             modelSection
@@ -124,7 +110,7 @@ struct VideoGenProjectParametersView: View {
                         Text(project.googleModel).tag(project.googleModel)
                     }
                     ForEach(veoModels) { model in
-                        Text(model.pickerLabel).tag(model.id)
+                        Text(model.displayName).tag(model.id)
                     }
                 }
 
@@ -182,7 +168,7 @@ struct VideoGenProjectParametersView: View {
             }
             .disabled(availableDurations.count <= 1)
 
-            if !family.isOmni {
+            if !family.isOmni && family != .gateway {
                 Picker("People", selection: Binding(
                     get: { project.googlePersonGenerationEnum },
                     set: { project.googlePersonGenerationEnum = $0; project.updatedAt = Date() }
@@ -232,6 +218,7 @@ struct VideoGenProjectParametersView: View {
     }
 
     private var constraintFooter: LocalizedStringKey {
+        if family == .gateway { return "Options follow what the selected model supports." }
         if family.isOmni { return "Native audio is included. Describe sound and people in the prompt. Frames and reference images are separate generation modes." }
         if !project.googleReferenceImagePaths.isEmpty {
             return "Reference images render 8-second clips only."
@@ -264,7 +251,7 @@ struct VideoGenProjectParametersView: View {
                     project.updatedAt = Date()
                 }
             )
-            .disabled(family.isOmni && project.googleFirstFrameImagePath == nil)
+            .disabled((family.isOmni || family == .gateway) && project.googleFirstFrameImagePath == nil)
         } header: {
             Text("Frames")
         } footer: {

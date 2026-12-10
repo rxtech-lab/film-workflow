@@ -2,20 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, Gauge, ReceiptText, Sparkles, SlidersHorizontal, Store } from "lucide-react";
+import { Gauge, Store } from "lucide-react";
 
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: Gauge },
-  { href: "/credits", label: "Credits", icon: CreditCard },
-  { href: "/usage", label: "Usage", icon: Sparkles },
-  { href: "/invoices", label: "Invoices", icon: ReceiptText },
-  { href: "/models", label: "Models", icon: Sparkles },
 ] as const;
 
 const adminLinks = [
   { href: "/admin/marketplace", label: "Marketplace", icon: Store },
-  // "Model catalog" rather than "Models": /models is already above, and two rows reading the same word is not a menu.
-  { href: "/admin/models", label: "Model catalog", icon: SlidersHorizontal },
 ] as const;
 
 type NavLink = { href: string; label: string; icon: typeof Gauge };

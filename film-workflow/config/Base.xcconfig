@@ -16,3 +16,6 @@ APP_SUBSCRIPTION_URL = https:/$()/subscription.rxlab.app
 // key's allow-list. Left empty here — while it is empty the subscription gate
 // stays open and credits are bought on the web, exactly as before.
 APP_SUBSCRIPTION_PUBLISHABLE_KEY =
+
+// Hosted AI and account usage use Flowcy cloud in every configuration.
+APP_FLOWCY_BASE_URL = https:/$()/flowcy.dev

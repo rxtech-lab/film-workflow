@@ -1,6 +1,4 @@
 import { requireApiUser, unauthorizedResponse, UnauthorizedError } from "@/lib/auth/bearer";
-import { billingConfig } from "@/lib/billing/config";
-import { getBalance } from "@/lib/billing/subscription";
 import { db } from "@/lib/db";
 import { deviceSessions } from "@/lib/db/schema";
 
@@ -35,18 +33,18 @@ export async function GET(request: Request) {
         set: { platform: clientPlatform, appVersion: request.headers.get("x-client-version")?.slice(0, 80) ?? null, deviceName: request.headers.get("x-client-device-name")?.slice(0, 160) ?? null, lastSeenAt: now },
       });
     }
-    const balance = await getBalance(user);
-    const origin = new URL(request.url).origin;
+    const flowcyBilling = "https://flowcy.dev/dashboard/settings/billing";
     return Response.json({
       user,
+      // Released desktop versions require these fields to decode the user's identity.
       billing: {
-        enabled: billingConfig.enabled,
-        balancePoints: balance.amount,
-        reservedPoints: balance.amount - balance.available,
-        availablePoints: balance.available,
-        pointsPerUsd: billingConfig.pointsPerProviderUsd,
+        enabled: false,
+        balancePoints: 0,
+        reservedPoints: 0,
+        availablePoints: 0,
+        pointsPerUsd: 1000,
       },
-      urls: { credits: `${origin}/credits?app=1`, usage: `${origin}/usage` },
+      urls: { credits: flowcyBilling, usage: flowcyBilling },
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (cause) {
     if (cause instanceof UnauthorizedError) return unauthorizedResponse();

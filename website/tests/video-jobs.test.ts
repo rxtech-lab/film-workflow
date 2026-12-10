@@ -45,8 +45,6 @@ function job(overrides: Partial<Job> = {}): Job {
 function setup(options: { lockWins?: boolean } = {}) {
   const updates: Array<Record<string, unknown>> = [];
   const stored: Array<{ key: string; contentType: string; bytes: number }> = [];
-  const usage: Array<Record<string, unknown>> = [];
-  const reservations: Array<{ success: boolean }> = [];
 
   const builder = () => {
     const chain: Record<string, unknown> = {};
@@ -62,20 +60,13 @@ function setup(options: { lockWins?: boolean } = {}) {
   vi.doMock("@/lib/db", () => ({ db: { update: () => builder() } }));
   vi.doMock("@/lib/db/schema", () => ({ aiJobs: { id: "id", userId: "user_id", status: "status", progressPercent: "progress_percent" } }));
   vi.doMock("drizzle-orm", () => ({ and: (...a: unknown[]) => a, eq: (...a: unknown[]) => a, lt: (...a: unknown[]) => a }));
-  vi.doMock("@/lib/ai/google-models", () => ({ googleApiKey: () => "test-key" }));
-  vi.doMock("@/lib/billing/repository", () => ({
-    closeReservation: async ({ success }: { success: boolean }) => { reservations.push({ success }); },
-  }));
-  vi.doMock("@/lib/billing/usage", () => ({
-    recordUnitUsage: async (input: Record<string, unknown>) => { usage.push(input); return { chargedPoints: 4200 }; },
-  }));
   vi.doMock("@/lib/storage/s3", () => ({
     putObject: async ({ key, body, contentType }: { key: string; body: Buffer; contentType: string }) => {
       stored.push({ key, contentType, bytes: body.length });
       return { key };
     },
   }));
-  return { updates, stored, usage, reservations };
+  return { updates, stored };
 }
 
 const RUNNING = new Response(JSON.stringify({ done: false }), { status: 200 });
@@ -84,8 +75,14 @@ function doneOperation(uri = "https://generativelanguage.googleapis.com/v1beta/f
   return { done: true, response: { generateVideoResponse: { generatedSamples: [{ video: { uri, mimeType: "video/mp4" } }] } } };
 }
 
-beforeEach(() => vi.resetModules());
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe("pollVideoJob", () => {
   it("leaves a live finalizer alone without polling Google", async () => {
@@ -119,8 +116,8 @@ describe("pollVideoJob", () => {
     expect(updates[0]).toMatchObject({ progressPercent: 20 });
   });
 
-  it("downloads, stores and bills the clip when it wins the lock", async () => {
-    const { updates, stored, usage, reservations } = setup({ lockWins: true });
+  it("downloads and stores a previously submitted clip when it wins the lock", async () => {
+    const { updates, stored } = setup({ lockWins: true });
     const fetchMock = vi.fn(async (url: string) => {
       if (url.includes("/operations/")) return new Response(JSON.stringify(doneOperation()), { status: 200 });
       return new Response(new Uint8Array([1, 2, 3, 4]), { status: 200, headers: { "content-type": "video/mp4" } });
@@ -135,9 +132,10 @@ describe("pollVideoJob", () => {
 
     await result.finalize!();
     expect(stored[0]).toMatchObject({ key: "videos/user-a/job-1.mp4", contentType: "video/mp4", bytes: 4 });
-    expect(usage[0]).toMatchObject({ provider: "google", model: "veo-3.1-generate", capability: "video", unit: "video_seconds", units: 8 });
-    expect(reservations).toEqual([{ success: true }]);
-    expect(updates.at(-1)).toMatchObject({ status: "succeeded", progressPercent: 100, resultObjectKey: "videos/user-a/job-1.mp4" });
+    expect(updates.at(-1)).toMatchObject({
+      status: "succeeded", progressPercent: 100, resultObjectKey: "videos/user-a/job-1.mp4",
+      resultMeta: { model: "veo-3.1-generate-001", durationSeconds: 8, mimeType: "video/mp4" },
+    });
   });
 
   it("does not finalize twice when a second poll loses the lock", async () => {
@@ -150,8 +148,8 @@ describe("pollVideoJob", () => {
     expect(result.job.progressPercent).toBe(90);
   });
 
-  it("fails the job and releases the hold when the operation reports an error", async () => {
-    const { updates, reservations } = setup();
+  it("fails the job when the operation reports an error", async () => {
+    const { updates } = setup();
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ done: true, error: { code: 400, message: "prompt rejected" } }), { status: 200 })));
     const { pollVideoJob } = await import("@/lib/ai/video-jobs");
 
@@ -159,22 +157,20 @@ describe("pollVideoJob", () => {
     expect(result.job.status).toBe("failed");
     expect(result.job.errorMessage).toBe("prompt rejected");
     expect(updates[0]).toMatchObject({ status: "failed" });
-    expect(reservations).toEqual([{ success: false }]);
   });
 
   it("keeps the job running when Google itself has a bad minute", async () => {
-    const { updates, reservations } = setup();
+    const { updates } = setup();
     vi.stubGlobal("fetch", vi.fn(async () => new Response("upstream", { status: 503 })));
     const { pollVideoJob } = await import("@/lib/ai/video-jobs");
 
     const result = await pollVideoJob(job());
     expect(result.job.status).toBe("running");
     expect(updates).toEqual([]);
-    expect(reservations).toEqual([]);
   });
 
   it("hands the lock back so the next poll retries a transient download failure", async () => {
-    const { updates, reservations } = setup({ lockWins: true });
+    const { updates } = setup({ lockWins: true });
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       if (url.includes("/operations/")) return new Response(JSON.stringify(doneOperation()), { status: 200 });
       return new Response("busy", { status: 503 });
@@ -183,9 +179,8 @@ describe("pollVideoJob", () => {
 
     const result = await pollVideoJob(job());
     await result.finalize!();
-    // Back below the lock value, and the hold is left open for the retry.
+    // Reset progress below the lock value so the next poll can retry.
     expect(updates.at(-1)).toMatchObject({ progressPercent: 50 });
-    expect(reservations).toEqual([]);
   });
 });
 
@@ -207,7 +202,7 @@ describe("Omni interaction jobs", () => {
     return job({ requestJson: { operationName: "interactions/omni-job", model: "gemini-omni-1.2-flash", priceModel: "gemini-omni-1.2-flash:720p", durationSeconds: 15 } });
   }
   it("waits for the generated file to become ACTIVE without taking the lock", async () => {
-    const { updates, stored, reservations } = setup();
+    const { updates, stored } = setup();
     vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.includes("/interactions/")
       ? completedInteraction()
       : { state: "PROCESSING" }))));
@@ -217,10 +212,9 @@ describe("Omni interaction jobs", () => {
     expect(result.job.status).toBe("running");
     expect(updates).not.toContainEqual(expect.objectContaining({ progressPercent: 90 }));
     expect(stored).toEqual([]);
-    expect(reservations).toEqual([]);
   });
-  it("downloads and bills a completed interaction after file processing", async () => {
-    const { stored, usage, reservations } = setup();
+  it("downloads a completed interaction after file processing", async () => {
+    const { stored, updates } = setup();
     vi.stubGlobal("fetch", vi.fn(async (url: string) => {
       if (url.includes("/interactions/")) return Response.json(completedInteraction());
       expect(url).toContain("/files/omni123");
@@ -231,11 +225,10 @@ describe("Omni interaction jobs", () => {
     const result = await pollVideoJob(omniJob());
     await result.finalize!();
     expect(stored).toHaveLength(1);
-    expect(usage[0]).toMatchObject({ model: "gemini-omni-1.2-flash:720p", units: 15 });
-    expect(reservations).toEqual([{ success: true }]);
+    expect(updates.at(-1)).toMatchObject({ resultMeta: { model: "gemini-omni-1.2-flash", durationSeconds: 15 } });
   });
   it("does not use an input video when model output has no video URI", async () => {
-    const { stored, usage, reservations } = setup();
+    const { stored } = setup();
     const interaction = completedInteraction();
     interaction.steps.pop();
     const fetchMock = vi.fn(async () => Response.json(interaction));
@@ -246,24 +239,21 @@ describe("Omni interaction jobs", () => {
     expect(result.finalize).toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(stored).toEqual([]);
-    expect(usage).toEqual([]);
-    expect(reservations).toEqual([{ success: false }]);
   });
   it.each(["not-a-url", "http://generativelanguage.googleapis.com/v1beta/files/x", "https://example.com/files/x"])("rejects invalid output URI %s without downloading", async (uri) => {
-    const { reservations } = setup();
+    setup();
     const fetchMock = vi.fn(async () => Response.json(completedInteraction(uri)));
     vi.stubGlobal("fetch", fetchMock);
     const { pollVideoJob } = await import("@/lib/ai/video-jobs");
     const result = await pollVideoJob(omniJob());
     expect(result.job.errorMessage).toBe("The provider returned an invalid file URI.");
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(reservations).toEqual([{ success: false }]);
   });
-  it("releases the reservation on interaction failure", async () => {
-    const { reservations } = setup();
+  it("records a failed interaction", async () => {
+    const { updates } = setup();
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ status: "failed", error: { message: "Filtered" } })));
     const { pollVideoJob } = await import("@/lib/ai/video-jobs");
     expect((await pollVideoJob(omniJob())).job.status).toBe("failed");
-    expect(reservations).toEqual([{ success: false }]);
+    expect(updates.at(-1)).toMatchObject({ status: "failed", errorCode: "VIDEO_INTERACTION_FAILED" });
   });
 });

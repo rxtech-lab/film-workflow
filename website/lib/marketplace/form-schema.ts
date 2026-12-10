@@ -87,7 +87,6 @@ function detailFields(locale: Locale): FormField[] {
     { id: "categoryId", title: t(locale, "form.field.category"), type: "select", required: true, optionsSource: "categories" },
     { id: "title", title: t(locale, "form.field.title"), type: "text", required: true, maxLength: 160 },
     { id: "description", title: t(locale, "form.field.description"), type: "multiline", maxLength: 4000, help: t(locale, "form.field.description.help") },
-    { id: "pricePoints", title: t(locale, "form.field.price"), type: "number", min: 0, max: 1_000_000, help: t(locale, "form.field.price.help") },
     { id: "metadata.tags", title: t(locale, "form.field.tags"), type: "tags", help: t(locale, "form.field.tags.help") },
     {
       id: "metadata.fontFamily",

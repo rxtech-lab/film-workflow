@@ -1,7 +1,6 @@
 import Foundation
 
 enum LyriaError: LocalizedError {
-    case noAPIKey
     case invalidResponse
     case apiError(String)
     case noAudioInResponse
@@ -10,8 +9,6 @@ enum LyriaError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noAPIKey:
-            return "No Google AI API key configured. Please set it in Settings."
         case .invalidResponse:
             return "Invalid response from the API."
         case .apiError(let message):

@@ -317,7 +317,6 @@ export async function insertItem(input: ItemInput, createdBy: string) {
     categoryId: input.categoryId,
     title: input.title,
     description: input.description,
-    pricePoints: input.pricePoints,
     metadata: input.metadata,
     translations: input.translations,
     status: "draft",
@@ -332,7 +331,7 @@ export async function insertItem(input: ItemInput, createdBy: string) {
   return existing;
 }
 
-export async function updateItem(id: string, patch: Partial<ItemInput>) {
+export async function updateItem(id: string, patch: Partial<Omit<ItemInput, "pricePoints">>) {
   const { draftId: _draftId, ...columns } = patch;
   void _draftId;
   return (await db.update(marketplaceItems)
@@ -376,13 +375,12 @@ export async function findPurchase(userId: string, itemId: string) {
 export async function insertPurchase(row: {
   userId: string;
   itemId: string;
-  pointsCharged: number;
-  reservationId: string | null;
   idempotencyKey: string;
 }) {
   const inserted = (await db.insert(marketplacePurchases).values({
     id: crypto.randomUUID(),
     ...row,
+    pointsCharged: 0,
     createdAt: new Date(),
   }).onConflictDoNothing().returning())[0];
   // A concurrent purchase of the same item won the race; its row is the entitlement either way.

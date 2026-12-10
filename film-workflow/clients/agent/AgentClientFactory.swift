@@ -162,16 +162,7 @@ enum AgentClientFactory {
         )
     }
 
-    /// The RxFilm gateway, reached through `BackendClient`.
-    ///
-    /// A hosted transport rather than a URL because this endpoint is not just an
-    /// address: `BackendClient` holds the account's token and refreshes it, the
-    /// call carries an idempotency key, and the reply carries the account's
-    /// remaining credits, which have to land in `CreditBalanceStore` or the
-    /// balance the user sees goes stale after every turn.
-    ///
-    /// The cost is streaming — `BackendClient` returns `Data`, so a subscription
-    /// turn arrives in one block. Everything else behaves identically.
+    /// The signed-in account is metered by Flowcy for each model turn.
     private static func subscriptionConfiguration(
         config: AppConfig?,
         acpConfiguration: String? = nil,
@@ -183,15 +174,7 @@ enum AgentClientFactory {
             extraBody: gatewayCaching
         ) { body in
             do {
-                let data = try await BackendClient.shared.data(
-                    "api/v1/ai/chat",
-                    method: "POST",
-                    body: body,
-                    contentType: "application/json",
-                    idempotencyKey: "chat:\(UUID().uuidString)"
-                )
-                await applyCreditBalance(from: data)
-                return data
+                return try await FlowcyChatTransport.complete(body)
             } catch let error as BackendError {
                 // Read off the body rather than off `configured`: a thread can
                 // pin its own model in the engine menu, and it is that id —
@@ -229,16 +212,6 @@ enum AgentClientFactory {
             "gateway": .object(["caching": .string("auto")]),
         ]),
     ]
-
-    private static func applyCreditBalance(from data: Data) async {
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let usage = json["rxlab_usage"] as? [String: Any],
-              let available = usage["availablePoints"] as? Int
-        else { return }
-        await MainActor.run {
-            CreditBalanceStore.shared.apply(available: available)
-        }
-    }
 
     /// Accepts the three shapes users actually paste: a bare host, a `/v1` base,
     /// or the full completions URL.

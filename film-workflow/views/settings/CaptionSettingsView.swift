@@ -1,3 +1,4 @@
+import RxAuthSwift
 import SwiftUI
 import TipKit
 
@@ -16,7 +17,7 @@ struct CaptionSettingsView: View {
     /// can actually run.
     @State private var subscriptionTranscriptionModel: String = ""
 
-    @State private var transcriptionModels: [PickableModel] = []
+    @State private var transcriptionModels: [PickableModel]?
     @State private var isLoadingModels = false
     @State private var modelsError: String?
 
@@ -71,7 +72,9 @@ struct CaptionSettingsView: View {
             // app is open — re-check rather than trusting a launch-time answer.
             availability.refresh()
             Task { await modelStore.fetchIfNeeded() }
-            Task { await loadTranscriptionModels(forceRefresh: false) }
+        }
+        .task(id: AuthManager.shared.isAuthenticated) {
+            await loadTranscriptionModels(forceRefresh: false)
         }
         .alert("Error", isPresented: $showError) {
             Button("OK") {}
@@ -137,12 +140,8 @@ struct CaptionSettingsView: View {
                     Narrative captions take only the timings from the speech service — the caption \
                     text always stays exactly as you wrote it.
                     """)
-                if !settings.narrativeProvider.supportsWordTimings {
-                    Label("""
-                        \(settings.narrativeProvider.displayName) doesn't return word timings, so \
-                        narrative timings will be estimated. Azure or on-device Whisper give much \
-                        better results.
-                        """, systemImage: "exclamationmark.triangle")
+                if settings.narrativeProvider.wordTimingsDependOnModel {
+                    Label("Word timings depend on the selected Gateway model.", systemImage: "info.circle")
                     .foregroundStyle(.orange)
                 }
                 Text("""
@@ -161,9 +160,11 @@ struct CaptionSettingsView: View {
             capabilityBadge(
                 "Speakers", enabled: provider.supportsDiarization
             )
-            capabilityBadge(
-                "Word timings", enabled: provider.supportsWordTimings
-            )
+            if provider.wordTimingsDependOnModel {
+                Label("Word timings vary", systemImage: "info.circle")
+            } else {
+                capabilityBadge("Word timings", enabled: true)
+            }
             capabilityBadge(
                 "Offline", enabled: !provider.requiresNetwork
             )
@@ -197,7 +198,7 @@ struct CaptionSettingsView: View {
         } header: {
             Text("Defaults for new projects")
         } footer: {
-            Text("Leave the language blank to auto-detect. Speaker detection needs Azure or Gemini.")
+            Text("Leave the language blank to auto-detect. Azure Speech supports speaker detection.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -229,7 +230,7 @@ struct CaptionSettingsView: View {
                             Image(systemName: "arrow.clockwise")
                         }
                     }
-                    .disabled(isLoadingModels)
+                    .disabled(isLoadingModels || !AuthManager.shared.isAuthenticated)
                     .help("Refresh model list")
                 }
 
@@ -244,7 +245,11 @@ struct CaptionSettingsView: View {
                     )
                 }
 
-                if let modelsError {
+                if !AuthManager.shared.isAuthenticated && !AuthManager.shared.isRestoring {
+                    Text("Sign in to your RxLab account to load transcription models.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if let modelsError {
                     Text(modelsError)
                         .font(.caption)
                         .foregroundStyle(.red)
@@ -253,9 +258,8 @@ struct CaptionSettingsView: View {
                 Text("Transcription model")
             } footer: {
                 Text("""
-                    Runs on the RxFilm server and is billed to your credits. Gemini detects \
-                    speakers but returns no word timings, and its timestamps sometimes need \
-                    the timing fallback.
+                    Flowcy returns timed captions, including word timings when the model supplies them. \
+                    Azure Speech supports speaker detection.
                     """)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -577,14 +581,8 @@ struct CaptionSettingsView: View {
     /// provider the server will call, which is the only reliable way to tell a
     /// Gemini id from a Whisper one.
     private var providerModels: [PickableModel] {
-        let provider: String
-        switch settings.defaultProvider {
-        case .gemini: provider = "google"
-        case .azure: provider = "azure"
-        case .openAI: provider = "openai"
-        case .whisperLocal: return []
-        }
-        return transcriptionModels.filter { $0.provider == provider }
+        guard let provider = settings.defaultProvider.flowcyProvider else { return [] }
+        return transcriptionModels?.filter { $0.provider == provider } ?? []
     }
 
     /// Whether `transcriptionModels` is a catalog the server actually answered
@@ -592,7 +590,7 @@ struct CaptionSettingsView: View {
     /// being empty *for the selected provider* is itself a stale state, so the
     /// check is on the whole catalog rather than on `providerModels`.
     private var isTranscriptionCatalogLoaded: Bool {
-        !isLoadingModels && modelsError == nil && !transcriptionModels.isEmpty
+        !isLoadingModels && modelsError == nil && transcriptionModels != nil
     }
 
     /// The picker needs a non-optional selection, and "" means "no fallback".
@@ -639,19 +637,28 @@ struct CaptionSettingsView: View {
 
     @MainActor
     private func loadTranscriptionModels(forceRefresh: Bool) async {
-        guard AuthManager.shared.isAuthenticated else {
-            modelsError = "Sign in to your RxLab account to load transcription models."
+        let auth = AuthManager.shared
+        guard auth.isAuthenticated else {
+            transcriptionModels = nil
+            modelsError = nil
+            isLoadingModels = false
             return
         }
+        let accountID = auth.currentUser?.id
         isLoadingModels = true
         modelsError = nil
-        defer { isLoadingModels = false }
+        defer {
+            if auth.currentUser?.id == accountID { isLoadingModels = false }
+        }
         do {
-            transcriptionModels = try await BackendModelCatalog.shared.models(
+            let models = try await BackendModelCatalog.shared.models(
                 capability: .transcription,
                 forceRefresh: forceRefresh
             )
+            guard !Task.isCancelled, auth.isAuthenticated, auth.currentUser?.id == accountID else { return }
+            transcriptionModels = models
         } catch {
+            guard !Task.isCancelled, auth.isAuthenticated, auth.currentUser?.id == accountID else { return }
             modelsError = error.localizedDescription
         }
     }

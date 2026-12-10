@@ -1,4 +1,4 @@
-import { sharedVideoJob } from "@/lib/ai/flowcy-video-jobs";
+import { flowcyMedia } from "@/lib/ai/flowcy-media";
 import { and, eq } from "drizzle-orm";
 import { after } from "next/server";
 import { aiRouteError, noStoreHeaders } from "@/lib/ai/http";
@@ -15,11 +15,13 @@ export const maxDuration = 300;
 
 export async function GET(request: Request, { params }: { params: Promise<{ jobId: string }> }) {
   try {
-    const user = await requireApiUser(request);
     const { jobId } = await params;
+    if (jobId.startsWith("flowcy-")) {
+      return await flowcyMedia(request, `/api/v1/jobs/${encodeURIComponent(jobId)}`);
+    }
+    const user = await requireApiUser(request);
     let job = (await db.select().from(aiJobs).where(and(eq(aiJobs.id, jobId), eq(aiJobs.userId, user.id))).limit(1))[0];
     if (!job) return Response.json({ code: "not_found", error: "Job not found." }, { status: 404, headers: noStoreHeaders() });
-    if (job.id.startsWith("flowcy-")) return await sharedVideoJob(request, job);
     if (job.capability === "video" && job.status === "running") {
       const polled = await pollVideoJob(job);
       job = polled.job;

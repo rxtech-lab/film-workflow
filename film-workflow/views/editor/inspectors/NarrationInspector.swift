@@ -13,7 +13,6 @@ struct NarrationInspectorFooter: View {
     @State private var generationTask: Task<Void, Never>?
     @State private var errorMessage: String?
     @State private var showError = false
-    @State private var insufficientCredits: InsufficientCreditsNotice?
 
     private var canGenerate: Bool {
         guard project.providerEnum.isSupported, !project.speakers.isEmpty else { return false }
@@ -24,7 +23,6 @@ struct NarrationInspectorFooter: View {
         GenerateButton(title: "Generate", isBusy: isGenerating, isEnabled: canGenerate, tip: FilmFeatureTip.generateNarration) { showPromptSheet = true }
             .padding(10)
             .alert("Error", isPresented: $showError) { Button("OK") {} } message: { Text(errorMessage ?? "An unknown error occurred.") }
-            .insufficientCreditsAlert($insufficientCredits)
             .sheet(isPresented: $showPromptSheet) {
                 NarrativePromptPreviewSheet(project: project, isGenerating: isGenerating, canGenerate: canGenerate,
                                             onCancel: { showPromptSheet = false },
@@ -49,7 +47,6 @@ struct NarrationInspectorFooter: View {
         } catch is CancellationError {
         } catch let urlError as URLError where urlError.code == .cancelled {
         } catch {
-            if let notice = InsufficientCreditsNotice(error) { insufficientCredits = notice; return }
             errorMessage = error.localizedDescription
             showError = true
         }

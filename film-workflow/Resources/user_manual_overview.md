@@ -57,36 +57,12 @@ Exports always go through a save panel, so you choose the destination.
 
 ## Before you start
 
-Hosted AI features can use **RxFilm credits** or your own provider credentials. Choose the mode in
-**Settings › AI Provider › Credential mode**.
+Sign in with your RxLab account in **Settings › Account**. Image, video, music and narration generation use your Flowcy subscription. If you need a plan, Film Studio opens Flowcy billing. After subscribing, return to the app and generate again. You can also open **Manage Flowcy subscription** in **Settings › AI Provider**.
 
-### Use RxFilm credits
-
-1. Open **Settings › Account** and sign in with your RxLab account.
-2. In **Settings › AI Provider**, choose **RxFilm credits** and select the default models.
-3. On macOS, use **Account › Add Credits** when you need to top up. iPhone and iPad can use credits
-   already on the account but do not link to an external purchase flow.
-
-The app uses server-managed provider credentials in this mode. Hosted generations deduct their
-actual metered usage from the account; the Account screen shows the available balance, reserved
-credits for work in progress, and recent usage. If the balance is too low, the current operation
-stops with an insufficient-credits alert instead of silently switching to your own keys.
-
-### Bring your own keys
-
-Choose **Bring your own keys** and fill in the credentials you need:
-
-- **Google AI API key** — music generation, Gemini voices, Gemini transcription, Google image models.
-- **Azure Speech** — Azure voices and Azure transcription. Paste your region, such as `eastus`, or
-  any endpoint URL from the portal.
-- **OpenAI-compatible endpoint and key** — the agent, caption AI tasks, OpenAI transcription and
-  OpenAI image models. Works with OpenAI itself and with anything that speaks the same API, such as
-  Azure OpenAI, OpenRouter, Ollama or LM Studio.
-
-Keys are stored in the system Keychain, never in a plain file.
+Flowcy meters hosted chat and transcription. In **Account**, see the percentage used for each 5-hour, 7-day and 30-day allowance. Windows without a cap show **Unlimited**. For chat, you can configure an OpenAI-compatible endpoint in **Settings › AI Provider**. Its key is stored in the system Keychain.
 
 On-device Whisper, Apple Intelligence, Claude Code and Codex keep using their own local or CLI
-runtime and do not spend RxFilm credits. See the Captions section for on-device Whisper.
+runtime. See the Captions section for on-device Whisper.
 
 ## Getting help
 

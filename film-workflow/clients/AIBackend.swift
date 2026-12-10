@@ -33,8 +33,7 @@ nonisolated enum AICapability: String, Sendable, CaseIterable {
     }
 }
 
-/// The RxFilm subscription is the only route for every capability except
-/// chat, where an OpenAI-compatible endpoint can also be picked per thread.
+/// RxFilm and Flowcy both accept the signed-in RxLab account.
 @MainActor
 enum AIRoute {
     /// Throws unless the user is signed in — the one precondition every
@@ -50,7 +49,7 @@ enum AIRouteError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notSignedIn: "Sign in to your RxLab account to use subscription credits."
+        case .notSignedIn: "Sign in to your RxLab account to continue."
         }
     }
 }

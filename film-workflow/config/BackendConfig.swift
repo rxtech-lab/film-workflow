@@ -8,6 +8,8 @@ nonisolated enum BackendConfig {
         return raw
     }
 
+    private static let defaultFlowcyURL = "https://flowcy.dev"
+
     #if DEBUG
     private static let defaultAPIBaseURL = "http://localhost:3000"
     private static let defaultWebBaseURL = "http://localhost:3000"
@@ -18,6 +20,14 @@ nonisolated enum BackendConfig {
 
     static var apiBaseURL: URL {
         URL(string: value("AppAPIBaseURL", fallback: defaultAPIBaseURL))!
+    }
+
+    static var flowcyBaseURL: URL {
+        URL(string: value("AppFlowcyBaseURL", fallback: defaultFlowcyURL))!
+    }
+
+    static var flowcyBillingURL: URL {
+        flowcyBaseURL.appending(path: "dashboard/settings/billing")
     }
 
     static var webBaseURL: URL {

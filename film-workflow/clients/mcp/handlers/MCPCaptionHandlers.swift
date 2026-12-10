@@ -25,9 +25,9 @@ enum MCPCaptionHandlers {
                     "name": ["type": "string", "description": "Display name. Defaults to 'Untitled Captions'."] as [String: Any],
                     "narration_id": ["type": "string", "description": "Optional id of a narration item whose newest take should be captioned."] as [String: Any],
                     "audio_path": ["type": "string", "description": "Optional absolute path to an audio file to import."] as [String: Any],
-                    "provider": ["type": "string", "enum": ["WhisperKit", "OpenAI", "Azure", "Gemini"], "description": "Optional transcription provider override. Omit to use the app default."] as [String: Any],
+                    "provider": ["type": "string", "enum": ["WhisperKit", "OpenAI", "Azure", "Gemini"], "description": "Optional transcription provider override. Gemini is the saved identifier for Flowcy Gateway. Omit to use the app default."] as [String: Any],
                     "language": ["type": "string", "description": "Optional BCP-47 language hint (e.g. 'en-US', 'zh-CN'). Omit to auto-detect."] as [String: Any],
-                    "max_speakers": ["type": "integer", "description": "Optional speaker cap for diarization (2-35). Only used by Azure and Gemini."] as [String: Any]
+                    "max_speakers": ["type": "integer", "description": "Optional speaker cap for diarization (2-35). Only used by Azure."] as [String: Any]
                 ]
             ]
         ),

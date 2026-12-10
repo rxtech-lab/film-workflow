@@ -25,7 +25,6 @@ export default async function EditMarketplaceItemPage({ params, searchParams }: 
     categoryId: item.categoryId,
     title: item.title,
     description: item.description,
-    pricePoints: item.pricePoints,
     metadata: item.metadata,
     translations: item.translations,
     status: item.status,

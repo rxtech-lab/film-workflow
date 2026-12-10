@@ -25,6 +25,8 @@
 	<string>https://update.filmstudio.rxlab.app/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>OOJs50Q9V9lpqBgeRi0ow0YBdiAlmc9uJ3B9hABDsqQ=</string>
+	<key>AppFlowcyBaseURL</key>
+	<string>$(APP_FLOWCY_BASE_URL)</string>
 	<key>AppAPIBaseURL</key>
 	<string>$(APP_API_BASE_URL)</string>
 	<key>AppWebBaseURL</key>

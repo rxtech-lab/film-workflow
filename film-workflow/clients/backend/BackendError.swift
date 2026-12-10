@@ -7,6 +7,7 @@ import Foundation
 /// name and its associated values, printed into the agent's error bar.
 enum BackendError: LocalizedError, CustomStringConvertible {
     case notSignedIn
+    case flowcySubscriptionRequired
     case insufficientCredits(available: Int, required: Int, creditsURL: URL?)
     case unauthorized
     case badRequest(String)
@@ -26,21 +27,22 @@ enum BackendError: LocalizedError, CustomStringConvertible {
 
     var errorDescription: String? {
         switch self {
-        case .notSignedIn: "Sign in to your RxLab account to use subscription credits."
+        case .notSignedIn: "Sign in to your RxLab account to continue."
+        case .flowcySubscriptionRequired: String(localized: "Choose a Flowcy plan to generate media, then try again.")
         case .insufficientCredits(let available, let required, _):
             "You need \(required) credits; \(available) are available."
         case .unauthorized: "Your RxLab session has expired. Sign in again."
         case .badRequest(let message): message
         case .modelUnavailable(let model, let capability):
             Self.modelUnavailableDescription(model: model, capability: capability)
-        case .server(let status, let message): message ?? "The RxFilm service returned HTTP \(status)."
+        case .server(let status, let message): message ?? "The service returned HTTP \(status)."
         case .priceUnavailable(let model): "Pricing is not configured for \(model)."
         case .jobFailed(let message): message
-        case .decoding(let error): "The RxFilm service response could not be read: \(error.localizedDescription)"
+        case .decoding(let error): "The service response could not be read: \(error.localizedDescription)"
         }
     }
 
-    var description: String { errorDescription ?? "The RxFilm service request failed." }
+    var description: String { errorDescription ?? "The service request failed." }
 
     /// Fills in what the server's reply leaves out.
     ///
