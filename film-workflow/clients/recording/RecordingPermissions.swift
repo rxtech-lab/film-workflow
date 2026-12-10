@@ -38,18 +38,31 @@ enum RecordingPermission: String, CaseIterable, Identifiable {
 @MainActor @Observable final class RecordingPermissions {
     static let shared = RecordingPermissions()
     private(set) var granted: Set<RecordingPermission> = []
+    private(set) var denied: Set<RecordingPermission> = []
     private(set) var requesting: RecordingPermission?
     private var observer: NSObjectProtocol?
     private let probe: (() -> Set<RecordingPermission>)?
-    init(probe: (() -> Set<RecordingPermission>)? = nil) {
+    private let deniedProbe: (() -> Set<RecordingPermission>)?
+    init(probe: (() -> Set<RecordingPermission>)? = nil, deniedProbe: (() -> Set<RecordingPermission>)? = nil) {
         self.probe = probe
+        self.deniedProbe = deniedProbe
         refresh()
         observer = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
     }
     var baseGranted: Bool { granted.isSuperset(of: [.screen, .input]) }
+    var cameraGranted: Bool { granted.contains(.camera) }
+    var microphoneGranted: Bool { granted.contains(.microphone) }
+    var isCameraDenied: Bool { denied.contains(.camera) }
+    var isMicrophoneDenied: Bool { denied.contains(.microphone) }
+
     static func required(for settings: RecordingSettings?, replay: Bool = false) -> [RecordingPermission] {
+        if let settings, settings.isWebcam {
+            var result: [RecordingPermission] = [.camera]
+            if settings.effectiveWebcamMicrophoneID != nil { result.append(.microphone) }
+            return result
+        }
         var result: [RecordingPermission] = [.screen, .input]
         if let settings {
             if !settings.cameraIDs.isEmpty || settings.sourceKind == .device { result.append(.camera) }
@@ -62,14 +75,24 @@ enum RecordingPermission: String, CaseIterable, Identifiable {
         granted.isSuperset(of: Self.required(for: settings, replay: replay))
     }
     func refresh() {
-        if let probe { granted = probe(); return }
+        if let probe {
+            granted = probe()
+            denied = deniedProbe?() ?? []
+            return
+        }
         var value = Set<RecordingPermission>()
+        var deniedValue = Set<RecordingPermission>()
         if CGPreflightScreenCaptureAccess() { value.insert(.screen) }
         if CGPreflightListenEventAccess() { value.insert(.input) }
         if AXIsProcessTrusted() { value.insert(.accessibility) }
-        if AVCaptureDevice.authorizationStatus(for: .video) == .authorized { value.insert(.camera) }
-        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { value.insert(.microphone) }
+        let camStatus = AVCaptureDevice.authorizationStatus(for: .video)
+        if camStatus == .authorized { value.insert(.camera) }
+        else if camStatus == .denied || camStatus == .restricted { deniedValue.insert(.camera) }
+        let micStatus = AVCaptureDevice.authorizationStatus(for: .audio)
+        if micStatus == .authorized { value.insert(.microphone) }
+        else if micStatus == .denied || micStatus == .restricted { deniedValue.insert(.microphone) }
         granted = value
+        denied = deniedValue
     }
     func request(_ permission: RecordingPermission) async {
         guard requesting == nil else { return }

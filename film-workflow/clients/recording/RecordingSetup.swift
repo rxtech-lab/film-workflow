@@ -1,6 +1,38 @@
 import AppKit
 import SwiftData
 
+/// Injectable operations for serialized webcam switching (live defaults target
+/// `CameraMovementController.shared` and `WebcamPreviewController.shared`).
+struct WebcamSwitchOperations {
+    var attachedCameraID: @MainActor () -> String?
+    var detachAdapter: @MainActor (MovementStopReason) async -> Void
+    var selectPreviewCamera: @MainActor (String, CameraCaptureFormat?) async -> Void
+    var stopPreviewCamera: @MainActor () async -> Void
+    var attachAdapter: @MainActor (RecordingSource?) async -> Void
+    var updateCaptureContext: @MainActor (String?, Bool) async -> Void
+
+    static let live = WebcamSwitchOperations(
+        attachedCameraID: {
+            CameraMovementController.shared.attachedDeviceID
+        },
+        detachAdapter: { reason in
+            await CameraMovementController.shared.detachCurrent(reason: reason)
+        },
+        selectPreviewCamera: { id, format in
+            await WebcamPreviewController.shared.selectCamera(id: id, requestedFormat: format)
+        },
+        stopPreviewCamera: {
+            await WebcamPreviewController.shared.stopCamera()
+        },
+        attachAdapter: { source in
+            await CameraMovementController.shared.selectCamera(source)
+        },
+        updateCaptureContext: { format, recordingActive in
+            await CameraMovementController.shared.updateCaptureContext(format: format, recordingActive: recordingActive)
+        }
+    )
+}
+
 @MainActor @Observable final class RecordingSetup {
     static let shared = RecordingSetup()
     private(set) var isPresented = false
@@ -17,10 +49,38 @@ import SwiftData
     private(set) var replay = false
     var pending = RecordingSettings()
     var error: String?
+    /// Notice displayed beside Record when switching cameras falls back to the
+    /// closest supported resolution.
+    var formatChangeNotice: String?
     private var refreshTask: Task<Void, Never>?
     private var startTask: Task<Void, Never>?
+    private var webcamSwitchTask: Task<Void, Never>?
+    private var webcamSwitchToken: UInt64 = 0
+    /// Test seam for verifying serialized camera switch ordering without physical hardware.
+    var webcamSwitchOperations: WebcamSwitchOperations = .live
 
     var hasPermissions: Bool { RecordingPermissions.shared.allows(pending, replay: replay) }
+
+    var missingSavedCameraName: String? {
+        guard pending.isWebcam else { return nil }
+        let id = pending.effectiveWebcamCameraID
+        guard !id.isEmpty, !RecordingSources.shared.cameras.contains(where: { $0.id == id }) else { return nil }
+        return pending.webcamCameraName ?? id
+    }
+
+    var missingSavedMicrophoneName: String? {
+        guard pending.isWebcam, let id = pending.effectiveWebcamMicrophoneID else { return nil }
+        guard !RecordingSources.shared.microphones.contains(where: { $0.id == id }) else { return nil }
+        return pending.webcamMicrophoneName ?? id
+    }
+
+    var availableWebcamFormats: [CameraCaptureFormat] {
+        guard pending.isWebcam else { return [] }
+        let id = pending.effectiveWebcamCameraID
+        guard !id.isEmpty else { return [] }
+        return RecordingSources.shared.formats(forCameraID: id)
+    }
+
     var selectionError: String? {
         let sources = RecordingSources.shared
         switch pending.sourceKind {
@@ -32,22 +92,44 @@ import SwiftData
             if pending.sourceKind == .area, !RecordingSelectionGeometry.validArea(pending.area, in: display.frame) { return "Drag on a display to select a recording area." }
         case .device:
             if !sources.deviceScreens.contains(where: { $0.id == pending.sourceID }) { return "Choose a connected device." }
+        case .webcam:
+            let cameraID = pending.effectiveWebcamCameraID
+            if cameraID.isEmpty { return "Choose a camera." }
+            if let missingCam = missingSavedCameraName {
+                return "Saved camera \"\(missingCam)\" is disconnected. Reconnect it or choose another camera."
+            }
+            if let missingMic = missingSavedMicrophoneName {
+                return "Saved microphone \"\(missingMic)\" is disconnected. Reconnect it, choose another microphone, or select None."
+            }
+            return nil
         }
         if pending.cameraIDs.contains(where: { id in !sources.cameras.contains { $0.id == id } }) { return "A selected camera is disconnected." }
         if pending.microphoneIDs.contains(where: { id in !sources.microphones.contains { $0.id == id } }) { return "A selected microphone is disconnected." }
         if pending.audioMode == .selectedApps, pending.applicationBundleIDs.isEmpty { return "Choose an app for audio capture." }
         return nil
     }
-    var canStart: Bool { isPresented && !isBusy && hasPermissions && selectionError == nil }
+
+    var canStart: Bool {
+        guard isPresented && !isBusy && hasPermissions && selectionError == nil else { return false }
+        if pending.isWebcam {
+            return WebcamPreviewController.shared.isReady(
+                forCameraID: pending.effectiveWebcamCameraID,
+                requestedFormat: pending.webcamFormat
+            )
+        }
+        return true
+    }
+
     /// A drag in flight keeps the record button looking armed even while the
     /// half-dragged rect is still too small to record. Starting is still gated
     /// on `canStart`; this only governs appearance.
     var startControlEnabled: Bool { canStart || isAdjustingArea }
 
     @discardableResult
-    func openQuickRecording(in document: ProjectDocument) throws -> ScreenRecordingProject {
+    func openQuickRecording(in document: ProjectDocument, initialKind: RecordingSourceKind? = nil) throws -> ScreenRecordingProject {
         guard !RecordingSession.shared.isActive, !isBusy else { throw RecordingError.message("Another recording session is active.") }
         if isPresented, let project {
+            if let initialKind { choose(initialKind) }
             RecordingWindows.shared.showSetup()
             return project
         }
@@ -62,28 +144,56 @@ import SwiftData
             context.insert(project)
             do { try context.save() } catch { context.delete(project); throw error }
         }
-        open(project: project, document: document)
+        open(project: project, document: document, initialKind: initialKind)
         pending.mode = .content
         return project
     }
 
-    func open(project: ScreenRecordingProject, document: ProjectDocument, replay: Bool = false, editing: Bool = false) {
+    func open(
+        project: ScreenRecordingProject,
+        document: ProjectDocument,
+        replay: Bool = false,
+        editing: Bool = false,
+        initialKind: RecordingSourceKind? = nil
+    ) {
         guard !isBusy else { return }
-        if isPresented { RecordingWindows.shared.showSetup(); return }
+        if isPresented {
+            if let initialKind { choose(initialKind) }
+            RecordingWindows.shared.showSetup()
+            return
+        }
         let session = RecordingSession.shared
         guard !session.isActive || (editing && session.phase == .paused && session.project?.id == project.id) else { return }
         self.project = project; self.document = document; self.replay = replay
         isEditing = editing; pending = editing ? session.settings : project.settings
-        error = nil; isPresented = true
+        if let initialKind {
+            pending.sourceKind = initialKind
+            if initialKind == .webcam { pending.mode = .content }
+        }
+        error = nil; formatChangeNotice = nil; isPresented = true
         RecordingPermissions.shared.refresh()
+        RecordingSources.shared.refreshDevices()
+        if pending.isWebcam {
+            prepareWebcamDefaultsIfNeeded()
+        }
         RecordingWindows.shared.showSetup()
+        if pending.isWebcam {
+            Task { await syncWebcamHardware() }
+        }
         refreshTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self, self.isPresented else { return }
                 RecordingPermissions.shared.refresh()
-                if RecordingPermissions.shared.baseGranted && !self.isBusy {
+                if self.pending.isWebcam {
+                    if !self.isBusy {
+                        RecordingSources.shared.refreshDevices()
+                        self.prepareWebcamDefaultsIfNeeded()
+                        await self.syncWebcamPreviewIfReconnected()
+                        self.updateSelection()
+                    }
+                } else if RecordingPermissions.shared.baseGranted && !self.isBusy {
                     do {
-                        try await RecordingSources.shared.refresh()
+                        try await RecordingSources.shared.refresh(includeScreenSources: true)
                         guard !Task.isCancelled, self.isPresented else { return }
                         if self.pending.sourceID.isEmpty, [.display, .area].contains(self.pending.sourceKind) {
                             self.pending.sourceID = RecordingSources.shared.displays.first?.id ?? ""
@@ -95,20 +205,228 @@ import SwiftData
             }
         }
     }
+
     func choose(_ kind: RecordingSourceKind) {
         guard !isBusy else { return }
+        let wasWebcam = pending.isWebcam
         isAdjustingArea = false; areaDragOriginKind = nil
         let windows = pending.selectedWindowIDs
         pending.sourceKind = kind
+        error = nil
         switch kind {
-        case .window: pending.selectedWindowIDs = windows
+        case .window:
+            pending.selectedWindowIDs = windows
         case .display, .area:
             if !RecordingSources.shared.displays.contains(where: { $0.id == pending.sourceID }) { pending.sourceID = RecordingSources.shared.displays.first?.id ?? "" }
         case .device:
             if !RecordingSources.shared.deviceScreens.contains(where: { $0.id == pending.sourceID }) { pending.sourceID = RecordingSources.shared.deviceScreens.first?.id ?? "" }
+        case .webcam:
+            pending.mode = .content
+            RecordingSources.shared.refreshDevices()
+            prepareWebcamDefaultsIfNeeded()
+            RecordingSelectionOverlays.shared.dismiss()
+            Task { await syncWebcamHardware() }
+        }
+        if wasWebcam && !pending.isWebcam {
+            formatChangeNotice = nil
+            let previousSwitch = cancelInFlightWebcamSwitch()
+            let ops = webcamSwitchOperations
+            Task {
+                await previousSwitch?.value
+                await ops.detachAdapter(.cameraChange)
+                await WebcamPreviewController.shared.stopAll()
+            }
         }
         updateSelection()
     }
+
+    func selectWebcamCamera(id: String) {
+        guard !isBusy else { return }
+        let previousFormat = pending.webcamFormat
+        let source = RecordingSources.shared.cameras.first { $0.id == id }
+        pending.setWebcamCamera(id: id, name: source?.name)
+        let supported = RecordingSources.shared.formats(forCameraID: id)
+        let negotiated = CameraCaptureFormat.closest(to: previousFormat, in: supported)
+        pending.webcamFormat = negotiated.selected
+        if let selected = negotiated.selected {
+            pending.cameraFPS = selected.fps
+        }
+        if negotiated.changed, let selected = negotiated.selected, let previousFormat {
+            formatChangeNotice = "\(previousFormat.displayLabel) isn’t supported on \(source?.name ?? "this camera") — switched to \(selected.displayLabel)."
+        } else {
+            formatChangeNotice = nil
+        }
+        error = nil
+        // Keep the microphone and its live meter running across camera switches;
+        // serialize the switch so the old adapter stops/detaches before preview switches.
+        scheduleWebcamCameraSwitch(
+            cameraID: id,
+            source: source,
+            requestedFormat: pending.webcamFormat
+        )
+        updateSelection()
+    }
+
+    func selectWebcamMicrophone(id: String?) {
+        guard !isBusy else { return }
+        let normalized = (id?.isEmpty == false) ? id : nil
+        let source = normalized.flatMap { target in RecordingSources.shared.microphones.first { $0.id == target } }
+        pending.setWebcamMicrophone(id: normalized, name: source?.name)
+        error = nil
+        Task {
+            if normalized != nil, !RecordingPermissions.shared.microphoneGranted, !RecordingPermissions.shared.isMicrophoneDenied {
+                await RecordingPermissions.shared.request(.microphone)
+            }
+            await WebcamPreviewController.shared.selectMicrophone(id: normalized)
+        }
+        updateSelection()
+    }
+
+    func selectWebcamFormat(_ format: CameraCaptureFormat) {
+        guard !isBusy else { return }
+        pending.webcamFormat = format
+        pending.cameraFPS = format.fps
+        formatChangeNotice = nil
+        error = nil
+        let cameraID = pending.effectiveWebcamCameraID
+        guard !cameraID.isEmpty else { return }
+        let source = RecordingSources.shared.cameras.first { $0.id == cameraID }
+        scheduleWebcamCameraSwitch(
+            cameraID: cameraID,
+            source: source,
+            requestedFormat: format
+        )
+    }
+
+    @discardableResult
+    private func cancelInFlightWebcamSwitch() -> Task<Void, Never>? {
+        webcamSwitchToken &+= 1
+        let previous = webcamSwitchTask
+        previous?.cancel()
+        webcamSwitchTask = nil
+        return previous
+    }
+
+    private func scheduleWebcamCameraSwitch(
+        cameraID: String,
+        source: RecordingSource?,
+        requestedFormat: CameraCaptureFormat?
+    ) {
+        let previous = cancelInFlightWebcamSwitch()
+        let token = webcamSwitchToken
+        let ops = webcamSwitchOperations
+        webcamSwitchTask = Task { [weak self] in
+            await previous?.value
+            guard let self, !Task.isCancelled, self.webcamSwitchToken == token else { return }
+
+            let targetID = (!cameraID.isEmpty && source != nil) ? cameraID : nil
+
+            // Reconcile from actual attached adapter state: always stop and detach any
+            // different camera's adapter BEFORE switching preview, even when a format change
+            // superseded an earlier camera switch mid-flight.
+            if let currentAttached = ops.attachedCameraID(), currentAttached != targetID {
+                await ops.detachAdapter(targetID == nil ? .disconnect : .cameraChange)
+                guard !Task.isCancelled, self.webcamSwitchToken == token else { return }
+            }
+
+            if let targetID, let source {
+                await ops.selectPreviewCamera(targetID, requestedFormat)
+                guard !Task.isCancelled, self.webcamSwitchToken == token else { return }
+
+                // If the final camera is not yet attached (including when a cancelled switch
+                // already detached the previous adapter), attach it now before updating context.
+                if ops.attachedCameraID() != targetID {
+                    await ops.attachAdapter(source)
+                    guard !Task.isCancelled, self.webcamSwitchToken == token else { return }
+                }
+                let formatLabel = (WebcamPreviewController.shared.actualFormat ?? requestedFormat)?.displayLabel
+                await ops.updateCaptureContext(formatLabel, false)
+            } else {
+                await ops.stopPreviewCamera()
+                guard !Task.isCancelled, self.webcamSwitchToken == token else { return }
+            }
+
+            if self.webcamSwitchToken == token {
+                self.webcamSwitchTask = nil
+            }
+        }
+    }
+
+    private func prepareWebcamDefaultsIfNeeded() {
+        let sources = RecordingSources.shared
+        // If no camera has ever been saved, default to the first connected camera.
+        // If a saved camera ID exists but is disconnected, keep it so we identify it cleanly.
+        if pending.effectiveWebcamCameraID.isEmpty, let first = sources.cameras.first {
+            pending.setWebcamCamera(id: first.id, name: first.name)
+        } else if let connected = sources.cameras.first(where: { $0.id == pending.effectiveWebcamCameraID }) {
+            pending.setWebcamCamera(id: connected.id, name: connected.name)
+            let supported = sources.formats(forCameraID: connected.id)
+            if pending.webcamFormat == nil {
+                let initial = CameraCaptureFormat.closest(to: nil, in: supported).selected
+                pending.webcamFormat = initial
+                if let initial { pending.cameraFPS = initial.fps }
+            }
+        }
+        if let micID = pending.effectiveWebcamMicrophoneID,
+           let connectedMic = sources.microphones.first(where: { $0.id == micID }) {
+            pending.setWebcamMicrophone(id: connectedMic.id, name: connectedMic.name)
+        }
+    }
+
+    private func syncWebcamHardware() async {
+        guard isPresented, pending.isWebcam else { return }
+        if !RecordingPermissions.shared.cameraGranted && !RecordingPermissions.shared.isCameraDenied {
+            await RecordingPermissions.shared.request(.camera)
+        }
+        if pending.effectiveWebcamMicrophoneID != nil,
+           !RecordingPermissions.shared.microphoneGranted,
+           !RecordingPermissions.shared.isMicrophoneDenied {
+            await RecordingPermissions.shared.request(.microphone)
+        }
+        RecordingSources.shared.refreshDevices()
+        prepareWebcamDefaultsIfNeeded()
+        let movementController = CameraMovementController.shared
+        WebcamPreviewController.shared.onVideoBuffer = { sampleBuffer, orientation in
+            movementController.submitVideoBufferFromCaptureQueue(sampleBuffer, orientation: orientation)
+        }
+        let cameraID = pending.effectiveWebcamCameraID
+        let cameraSource = cameraID.isEmpty ? nil : RecordingSources.shared.cameras.first { $0.id == cameraID }
+        scheduleWebcamCameraSwitch(
+            cameraID: cameraID,
+            source: cameraSource,
+            requestedFormat: pending.webcamFormat
+        )
+        await webcamSwitchTask?.value
+        if let micID = pending.effectiveWebcamMicrophoneID,
+           RecordingSources.shared.microphones.contains(where: { $0.id == micID }) {
+            await WebcamPreviewController.shared.selectMicrophone(id: micID)
+        } else {
+            await WebcamPreviewController.shared.stopMicrophone()
+        }
+    }
+
+    private func syncWebcamPreviewIfReconnected() async {
+        guard isPresented, pending.isWebcam, !RecordingSession.shared.isActive, webcamSwitchTask == nil else { return }
+        let cameraID = pending.effectiveWebcamCameraID
+        if !cameraID.isEmpty,
+           let source = RecordingSources.shared.cameras.first(where: { $0.id == cameraID }),
+           WebcamPreviewController.shared.activeCameraID != cameraID,
+           RecordingPermissions.shared.cameraGranted {
+            scheduleWebcamCameraSwitch(
+                cameraID: cameraID,
+                source: source,
+                requestedFormat: pending.webcamFormat
+            )
+            await webcamSwitchTask?.value
+        }
+        if let micID = pending.effectiveWebcamMicrophoneID,
+           RecordingSources.shared.microphones.contains(where: { $0.id == micID }),
+           WebcamPreviewController.shared.activeMicrophoneID != micID,
+           RecordingPermissions.shared.microphoneGranted {
+            await WebcamPreviewController.shared.selectMicrophone(id: micID)
+        }
+    }
+
     func toggleWindow(_ id: String) {
         guard !isBusy else { return }
         var ids = pending.selectedWindowIDs
@@ -145,8 +463,13 @@ import SwiftData
     }
     func updateSelection() {
         guard isPresented, !isBusy else { return }
-        if hasPermissions { RecordingSelectionOverlays.shared.showSetup(settings: pending) }
-        else { RecordingSelectionOverlays.shared.dismiss() }
+        if pending.isWebcam {
+            RecordingSelectionOverlays.shared.dismiss()
+        } else if hasPermissions {
+            RecordingSelectionOverlays.shared.showSetup(settings: pending)
+        } else {
+            RecordingSelectionOverlays.shared.dismiss()
+        }
         // Mid-drag the toolbar would chase the rect around under the cursor.
         // It settles once on mouse-up instead.
         guard !isAdjustingArea else { return }
@@ -160,7 +483,7 @@ import SwiftData
         startTask = Task {
             defer { isBusy = false; startTask = nil }
             do {
-                try await RecordingSources.shared.refresh()
+                try await RecordingSources.shared.refresh(includeScreenSources: !value.isWebcam)
                 try Task.checkCancellation()
                 guard selectionError == nil, hasPermissions else { throw RecordingError.message(selectionError ?? "Complete permission setup before recording.") }
                 if editing {
@@ -187,22 +510,65 @@ import SwiftData
         if RecordingSession.shared.phase == .preparing { Task { await RecordingSession.shared.stop() } }
         dismiss(keepToolbar: isEditing)
     }
-    func recordingStarted() { dismiss(keepToolbar: true) }
+    func recordingStarted() {
+        let keepVisible = RecordingSession.shared.settings.isWebcam
+        dismiss(keepToolbar: true, keepWebcamPipeline: keepVisible)
+    }
+    func returnFromWebcamStartupFailure(message: String) {
+        guard isPresented else { return }
+        error = message
+        RecordingWindows.shared.showSetup()
+        Task { await syncWebcamHardware() }
+    }
     func sessionEnded() {
         if isEditing, isPresented { dismiss() }
     }
-    private func dismiss(keepToolbar: Bool = false) {
+    private func dismiss(keepToolbar: Bool = false, keepWebcamPipeline: Bool = false) {
         isPresented = false
         isAdjustingArea = false; areaDragOriginKind = nil
         refreshTask?.cancel(); refreshTask = nil
-        // The toolbar stays only while preparing — it owns the countdown and the
-        // permission guide. Once recording begins the pet-side panel takes over.
-        if keepToolbar, RecordingSession.shared.isActive, RecordingSession.shared.phase == .preparing {
+        let previousSwitch = keepWebcamPipeline ? nil : cancelInFlightWebcamSwitch()
+        let session = RecordingSession.shared
+        // For webcam recordings, the recording screen stays visible from setup
+        // through Stop. For screen recordings, the toolbar stays only while
+        // preparing; once recording begins the pet-side panel takes over.
+        if keepToolbar, session.isActive, (session.settings.isWebcam || session.phase == .preparing) {
             RecordingWindows.shared.showRecordingToolbar()
+        } else {
+            RecordingWindows.shared.hideToolbar()
         }
-        else { RecordingWindows.shared.hideToolbar() }
         RecordingSelectionOverlays.shared.dismiss()
         Task { await RecordingInputPreviewStore.shared.stopAll() }
+        if !keepWebcamPipeline {
+            let ops = webcamSwitchOperations
+            Task {
+                await previousSwitch?.value
+                await ops.detachAdapter(.stop)
+                await WebcamPreviewController.shared.stopAll()
+            }
+        }
+    }
+
+    // MARK: - Test Hooks
+
+    func waitForWebcamSwitchForTesting() async {
+        await webcamSwitchTask?.value
+    }
+
+    var isRefreshActiveForTesting: Bool { refreshTask != nil }
+
+    func setPresentedForTesting(_ presented: Bool) {
+        isPresented = presented
+    }
+
+    func startRefreshLoopForTesting() {
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.isPresented else { return }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
     }
 }
 

@@ -28,6 +28,8 @@ struct RecordingToolbar: View {
                     RecordingPermissionGuide(settings: setup.pending, replay: setup.replay)
                     HStack {
                         Button("Cancel", role: .cancel) { setup.cancel() }
+                        Button("Switch to Webcam", systemImage: "web.camera") { setup.choose(.webcam) }
+                            .accessibilityIdentifier("recording.permissions.switchToWebcam")
                         if !setup.pending.cameraIDs.isEmpty { Button("Remove Camera") { setup.pending.cameraIDs = [] } }
                         if !setup.pending.microphoneIDs.isEmpty { Button("Remove Microphone") { setup.pending.microphoneIDs = [] } }
                         if setup.pending.sourceKind == .device { Button("Record Screen") { setup.choose(.display) } }
@@ -122,6 +124,8 @@ struct RecordingToolbar: View {
                 Text("Choose a device").tag("")
                 ForEach(sources.deviceScreens) { Text($0.name).tag($0.id) }
             }.frame(maxWidth: 300)
+        case .webcam:
+            EmptyView()
         }
     }
     private func inputMenu(_ title: String, symbol: String, devices: [RecordingSource], selection: Binding<[String]>) -> some View {
@@ -139,6 +143,6 @@ struct RecordingToolbar: View {
         })
     }
     private func symbol(_ kind: RecordingSourceKind) -> String {
-        switch kind { case .display: "display"; case .window: "macwindow"; case .area: "rectangle.dashed"; case .device: "iphone" }
+        switch kind { case .display: "display"; case .window: "macwindow"; case .area: "rectangle.dashed"; case .device: "iphone"; case .webcam: "web.camera" }
     }
 }

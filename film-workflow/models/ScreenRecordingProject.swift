@@ -4,8 +4,106 @@ import SwiftData
 import VideoEditorCore
 
 nonisolated enum ScreenRecordingMode: String, Codable, CaseIterable, Sendable { case content, actions }
-nonisolated enum RecordingSourceKind: String, Codable, CaseIterable, Sendable { case display, window, area, device }
+nonisolated enum RecordingSourceKind: String, Codable, CaseIterable, Sendable { case display, window, area, device, webcam }
 nonisolated enum RecordingAudioMode: String, Codable, CaseIterable, Sendable { case off, selectedApps, allApps }
+
+nonisolated struct CameraCaptureFormat: Codable, Hashable, Identifiable, Sendable {
+    var width: Int
+    var height: Int
+    var fps: Int
+    /// Optional exact fractional frame rate applied by the capture device
+    /// (e.g. `29.97003`, `30.00003`, `60.00024`), stored separately from the
+    /// integer preset `fps` for picker compatibility and Codable backward compatibility.
+    var exactFPS: Double?
+
+    init(width: Int, height: Int, fps: Int, exactFPS: Double? = nil) {
+        self.width = width
+        self.height = height
+        self.fps = fps
+        self.exactFPS = exactFPS
+    }
+
+    var id: String { "\(width)x\(height)@\(fps)" }
+
+    /// The effective frame rate in frames per second, preserving fractional UVC/NTSC rates.
+    var effectiveFPS: Double {
+        if let exactFPS, exactFPS.isFinite, exactFPS > 0 {
+            return exactFPS
+        }
+        return Double(max(1, fps))
+    }
+
+    var nominalFrameDurationSeconds: Double {
+        1.0 / effectiveFPS
+    }
+
+    var displayLabel: String {
+        "\(width) × \(height) · \(Self.formatFPSLabel(effectiveFPS))"
+    }
+
+    var pixelCount: Int { width * height }
+    var aspectRatio: Double { Double(width) / Double(max(1, height)) }
+
+    func matchesPreset(_ other: CameraCaptureFormat) -> Bool {
+        width == other.width && height == other.height && fps == other.fps
+    }
+
+    /// Default frame-rate cadence tolerance (in fps) strict enough to reject
+    /// NTSC/integer mismatches (e.g. 29.97 vs 30.0, 59.94 vs 60.0) while tolerating
+    /// minor UVC/CMTime rounding jitter (e.g. 30.00003 vs 30.0).
+    static let strictCadenceFPSTolerance: Double = 0.005
+
+    func matchesCadence(_ other: CameraCaptureFormat, tolerance: Double = CameraCaptureFormat.strictCadenceFPSTolerance) -> Bool {
+        width == other.width && height == other.height && Self.cadenceMatches(effectiveFPS, expectedFPS: other.effectiveFPS, tolerance: tolerance)
+    }
+
+    static func cadenceMatches(_ actualFPS: Double, expectedFPS: Double, tolerance: Double = strictCadenceFPSTolerance) -> Bool {
+        guard actualFPS.isFinite, actualFPS > 0, expectedFPS.isFinite, expectedFPS > 0 else { return false }
+        return abs(actualFPS - expectedFPS) <= tolerance
+    }
+
+    static func frameDurationMatches(_ actualDuration: Double, expectedDuration: Double, fpsTolerance: Double = strictCadenceFPSTolerance) -> Bool {
+        guard actualDuration.isFinite, actualDuration > 0, expectedDuration.isFinite, expectedDuration > 0 else { return false }
+        return cadenceMatches(1.0 / actualDuration, expectedFPS: 1.0 / expectedDuration, tolerance: fpsTolerance)
+    }
+
+    static func formatFPSLabel(_ rate: Double) -> String {
+        let safeRate = (rate.isFinite && rate > 0) ? rate : 30.0
+        let rounded = safeRate.rounded()
+        if abs(safeRate - rounded) >= 0.005 {
+            return String(format: "%.2f fps", safeRate)
+        }
+        return "\(max(1, Int(rounded))) fps"
+    }
+
+    static func closest(to requested: CameraCaptureFormat?, in supported: [CameraCaptureFormat]) -> (selected: CameraCaptureFormat?, changed: Bool) {
+        guard !supported.isEmpty else { return (nil, false) }
+        guard let requested else {
+            let preferred = supported.first { $0.width == 1920 && $0.height == 1080 && $0.fps == 30 }
+                ?? supported.first { $0.width == 1920 && $0.height == 1080 }
+                ?? supported.min { abs($0.pixelCount - 1920 * 1080) < abs($1.pixelCount - 1920 * 1080) }
+                ?? supported.first
+            return (preferred, false)
+        }
+        if let exact = supported.first(where: { $0.matchesPreset(requested) }) {
+            return (exact, false)
+        }
+        let best = supported.min { lhs, rhs in
+            let lhsFPSPenalty = lhs.fps == requested.fps ? 0 : 1
+            let rhsFPSPenalty = rhs.fps == requested.fps ? 0 : 1
+            if lhsFPSPenalty != rhsFPSPenalty { return lhsFPSPenalty < rhsFPSPenalty }
+            let lhsPixels = abs(lhs.pixelCount - requested.pixelCount)
+            let rhsPixels = abs(rhs.pixelCount - requested.pixelCount)
+            if lhsPixels != rhsPixels { return lhsPixels < rhsPixels }
+            let lhsRatio = abs(lhs.aspectRatio - requested.aspectRatio)
+            let rhsRatio = abs(rhs.aspectRatio - requested.aspectRatio)
+            if abs(lhsRatio - rhsRatio) > 0.001 { return lhsRatio < rhsRatio }
+            return lhs.fps > rhs.fps
+        }
+        let changed = best.map { !$0.matchesPreset(requested) } ?? true
+        return (best, changed)
+    }
+}
 
 nonisolated struct RecordingSettings: Codable, Hashable, Sendable {
     var mode: ScreenRecordingMode = .content
@@ -21,11 +119,12 @@ nonisolated struct RecordingSettings: Codable, Hashable, Sendable {
             if sourceKind == .window { sourceID = windowSelection?.first ?? "" }
         }
     }
-    var captureSourceIDs: [String] { sourceKind == .window ? selectedWindowIDs : [sourceID] }
-    private enum CodingKeys: String, CodingKey {
-        case mode, sourceKind, sourceID, windowSelection = "selectedWindowIDs", area
-        case cameraIDs, microphoneIDs, audioMode, applicationBundleIDs, fps, cameraFPS, countdown, showPet
-        case deviceAutomationURL, deviceUDID, deviceAppBundleID
+    var captureSourceIDs: [String] {
+        switch sourceKind {
+        case .window: selectedWindowIDs
+        case .webcam: effectiveWebcamCameraID.isEmpty ? [] : [effectiveWebcamCameraID]
+        default: [sourceID]
+        }
     }
     var area: CGRect = .zero
     var cameraIDs: [String] = []
@@ -39,6 +138,78 @@ nonisolated struct RecordingSettings: Codable, Hashable, Sendable {
     var deviceAutomationURL: String = "http://127.0.0.1:4723"
     var deviceUDID: String = ""
     var deviceAppBundleID: String = ""
+
+    // Webcam mode selections & requested format (optional for backward-compatible decoding).
+    var webcamCameraID: String?
+    var webcamCameraName: String?
+    var webcamMicrophoneID: String?
+    var webcamMicrophoneName: String?
+    var webcamFormat: CameraCaptureFormat?
+    var previewMirrored: Bool = false
+
+    var isWebcam: Bool { sourceKind == .webcam }
+
+    var effectiveWebcamCameraID: String {
+        if let id = webcamCameraID, !id.isEmpty { return id }
+        return cameraIDs.first ?? ""
+    }
+
+    var effectiveWebcamMicrophoneID: String? {
+        guard let id = webcamMicrophoneID, !id.isEmpty else { return nil }
+        return id
+    }
+
+    mutating func setWebcamCamera(id: String, name: String?) {
+        webcamCameraID = id.isEmpty ? nil : id
+        webcamCameraName = id.isEmpty ? nil : (name ?? webcamCameraName)
+        if sourceKind == .webcam {
+            cameraIDs = id.isEmpty ? [] : [id]
+        }
+    }
+
+    mutating func setWebcamMicrophone(id: String?, name: String?) {
+        let normalized = (id?.isEmpty == false) ? id : nil
+        webcamMicrophoneID = normalized
+        webcamMicrophoneName = normalized == nil ? nil : (name ?? webcamMicrophoneName)
+        if sourceKind == .webcam {
+            microphoneIDs = normalized.map { [$0] } ?? []
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case mode, sourceKind, sourceID, windowSelection = "selectedWindowIDs", area
+        case cameraIDs, microphoneIDs, audioMode, applicationBundleIDs, fps, cameraFPS, countdown, showPet
+        case deviceAutomationURL, deviceUDID, deviceAppBundleID
+        case webcamCameraID, webcamCameraName, webcamMicrophoneID, webcamMicrophoneName, webcamFormat, previewMirrored
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decodeIfPresent(ScreenRecordingMode.self, forKey: .mode) ?? .content
+        sourceKind = try c.decodeIfPresent(RecordingSourceKind.self, forKey: .sourceKind) ?? .display
+        sourceID = try c.decodeIfPresent(String.self, forKey: .sourceID) ?? ""
+        windowSelection = try c.decodeIfPresent([String].self, forKey: .windowSelection)
+        area = try c.decodeIfPresent(CGRect.self, forKey: .area) ?? .zero
+        cameraIDs = try c.decodeIfPresent([String].self, forKey: .cameraIDs) ?? []
+        microphoneIDs = try c.decodeIfPresent([String].self, forKey: .microphoneIDs) ?? []
+        audioMode = try c.decodeIfPresent(RecordingAudioMode.self, forKey: .audioMode) ?? .off
+        applicationBundleIDs = try c.decodeIfPresent([String].self, forKey: .applicationBundleIDs) ?? []
+        fps = try c.decodeIfPresent(Int.self, forKey: .fps) ?? 60
+        cameraFPS = try c.decodeIfPresent(Int.self, forKey: .cameraFPS) ?? 30
+        countdown = try c.decodeIfPresent(Int.self, forKey: .countdown) ?? 3
+        showPet = try c.decodeIfPresent(Bool.self, forKey: .showPet) ?? true
+        deviceAutomationURL = try c.decodeIfPresent(String.self, forKey: .deviceAutomationURL) ?? "http://127.0.0.1:4723"
+        deviceUDID = try c.decodeIfPresent(String.self, forKey: .deviceUDID) ?? ""
+        deviceAppBundleID = try c.decodeIfPresent(String.self, forKey: .deviceAppBundleID) ?? ""
+        webcamCameraID = try c.decodeIfPresent(String.self, forKey: .webcamCameraID)
+        webcamCameraName = try c.decodeIfPresent(String.self, forKey: .webcamCameraName)
+        webcamMicrophoneID = try c.decodeIfPresent(String.self, forKey: .webcamMicrophoneID)
+        webcamMicrophoneName = try c.decodeIfPresent(String.self, forKey: .webcamMicrophoneName)
+        webcamFormat = try c.decodeIfPresent(CameraCaptureFormat.self, forKey: .webcamFormat)
+        previewMirrored = try c.decodeIfPresent(Bool.self, forKey: .previewMirrored) ?? false
+    }
 }
 
 nonisolated enum RecordingEasing: String, Codable, CaseIterable, Sendable {
@@ -91,6 +262,8 @@ nonisolated struct RecordingComponent: Codable, Identifiable, Hashable, Sendable
     var duration: Double = 0
     var width: Int = 0
     var height: Int = 0
+    var fps: Double?
+    var captureFormat: CameraCaptureFormat?
     var sourceID: String = ""
     var cues: [TextCue] = []
     var presentation: RecordingClipPresentation?
@@ -155,7 +328,15 @@ nonisolated struct RecordingComponent: Codable, Identifiable, Hashable, Sendable
         get { (try? JSONDecoder().decode([RecordingComponent].self, from: componentsData)) ?? [] }
         set { if let data = try? JSONEncoder().encode(newValue) { componentsData = data } }
     }
-    var primary: RecordingComponent? { components.first { $0.role == .screen } }
+    var primary: RecordingComponent? { components.first { $0.role == .screen } ?? components.first { $0.role == .camera } }
+    var isWebcamTake: Bool { !components.contains { $0.role == .screen } && components.contains { $0.role == .camera } }
+    var microphoneComponent: RecordingComponent? { components.first { $0.role == .microphone } }
+    var formatSummary: String? {
+        guard let primary, primary.width > 0, primary.height > 0 else { return nil }
+        if let captureFormat = primary.captureFormat { return captureFormat.displayLabel }
+        if let fps = primary.fps, fps > 0 { return "\(primary.width) × \(primary.height) · \(CameraCaptureFormat.formatFPSLabel(fps))" }
+        return "\(primary.width) × \(primary.height)"
+    }
 }
 
 extension RecordingTake: TimelineDurationChangeable, TimelineCuttable, LibPreviewableProtocol {

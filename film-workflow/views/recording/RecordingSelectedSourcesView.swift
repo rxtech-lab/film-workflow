@@ -14,6 +14,7 @@ struct RecordingSelectedSourcesView: View {
         case .window: available = catalog.windows
         case .display, .area: available = catalog.displays
         case .device: available = catalog.deviceScreens
+        case .webcam: available = catalog.cameras
         }
         return settings.captureSourceIDs.filter { !$0.isEmpty }.map { id in
             var source = available.first { $0.id == id } ?? RecordingSource(id: id, name: "Unavailable \(settings.sourceKind.rawValue) (\(id))", kind: settings.sourceKind.rawValue)

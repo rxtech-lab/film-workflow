@@ -16,6 +16,7 @@ import VideoEditorCore
         guard time.isFinite, time >= 0 else { throw RecordingError.message("Invalid insertion time.") }
         var timeline = sequence.timeline
         let group = UUID(), instance = UUID()
+        let isWebcamTake = take.isWebcamTake
         let primarySource = take.primary?.sourceID ?? ""
         var instances: [String: UUID] = [primarySource: instance]
         var ids: [UUID] = [], tracks: [String: UUID] = [:]
@@ -28,10 +29,27 @@ import VideoEditorCore
         }.map(\.element)
         for original in ordered where original.duration > 0 {
             var component = original
-            let presentationSource = (component.role == .screen || component.role == .cursor) && !component.sourceID.isEmpty ? component.sourceID : primarySource
+            let presentationSource = (component.role == .screen || component.role == .cursor || (isWebcamTake && component.role == .camera)) && !component.sourceID.isEmpty ? component.sourceID : primarySource
             if instances[presentationSource] == nil { instances[presentationSource] = UUID() }
-            if let captured = original.presentation, var defaults = take.project?.presentation {
-                defaults.cameraAspectRatio = captured.role == .camera ? captured.sourceAspectRatio : nil; defaults.sourceAspectRatio = captured.sourceAspectRatio; defaults.role = captured.role; defaults.pointer = captured.pointer; defaults.timeOffset = captured.timeOffset; component.presentation = defaults
+            if let captured = original.presentation {
+                var merged = take.project?.presentation ?? captured
+                merged.cameraAspectRatio = captured.role == .camera ? captured.sourceAspectRatio : nil
+                merged.sourceAspectRatio = captured.sourceAspectRatio
+                merged.role = captured.role
+                merged.cameraFillsFrame = captured.cameraFillsFrame || (isWebcamTake && component.role == .camera)
+                merged.pointer = captured.pointer
+                merged.timeOffset = captured.timeOffset
+                component.presentation = merged
+            } else if isWebcamTake && component.role == .camera {
+                var fullFrame = RecordingClipPresentation()
+                fullFrame.role = .camera
+                fullFrame.cameraFillsFrame = true
+                fullFrame.timeOffset = component.start
+                if component.width > 0, component.height > 0 {
+                    fullFrame.sourceAspectRatio = Double(component.width) / Double(component.height)
+                    fullFrame.cameraAspectRatio = fullFrame.sourceAspectRatio
+                }
+                component.presentation = fullFrame
             }
             let key = component.role.rawValue + ":" + component.sourceID
             let range = (time + component.start)..<(time + component.start + component.duration)
@@ -90,10 +108,15 @@ import VideoEditorCore
 
     static func previewTimeline(_ take: RecordingTake) throws -> Timeline {
         let sequence = SequenceProject(name: take.name)
-        sequence.timeline = Timeline(width: max(2, take.primary?.width ?? 1920), height: max(2, take.primary?.height ?? 1080), fps: take.project?.settings.fps ?? 60, tracks: [])
+        let fps = take.primary?.captureFormat?.fps
+            ?? take.primary?.fps.map { max(1, Int($0.rounded())) }
+            ?? (take.isWebcamTake ? take.project?.settings.cameraFPS : take.project?.settings.fps)
+            ?? 60
+        sequence.timeline = Timeline(width: max(2, take.primary?.width ?? 1920), height: max(2, take.primary?.height ?? 1080), fps: fps, tracks: [])
         try insert(take: take, into: sequence, at: 0)
-        // The library preview shows the primary window and its associated overlays.
+        // The library preview shows the primary window (or full-frame camera) and its associated overlays.
         let primaryID = sequence.timeline.allClips.first { $0.recording?.role == .screen }?.recordingInstanceID
+            ?? sequence.timeline.allClips.first { $0.recording?.role == .camera }?.recordingInstanceID
         if let primaryID {
             var timeline = sequence.timeline
             for index in timeline.tracks.indices {

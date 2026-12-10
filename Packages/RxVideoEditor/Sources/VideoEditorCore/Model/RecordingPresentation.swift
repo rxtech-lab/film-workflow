@@ -56,6 +56,7 @@ public struct RecordingClipPresentation: Codable, Hashable, Sendable {
     public var cameraAspectRatio: Double?
     public var screenTransform: ClipTransform?
     public var role: Role = .screen
+    public var cameraFillsFrame: Bool = false
     public var pointer: [RecordingPointerSample] = []
     public var visibility: [RecordingVisibility] = []
     public var zooms: [RecordingZoom] = []
@@ -72,6 +73,37 @@ public struct RecordingClipPresentation: Codable, Hashable, Sendable {
     public var cameraFollowsZoom: Bool = false
     public var cameraKeyframes: [RecordingCameraKeyframe]?
     public init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case timeOffset, sourceAspectRatio, cameraAspectRatio, screenTransform, role, cameraFillsFrame
+        case pointer, visibility, zooms, autoZoom, zoomScale, smoothing, cursor, cursorSize, showClicks
+        case shape, cameraSize, cameraX, cameraY, cameraFollowsZoom, cameraKeyframes
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        timeOffset = try c.decodeIfPresent(Double.self, forKey: .timeOffset) ?? 0
+        sourceAspectRatio = try c.decodeIfPresent(Double.self, forKey: .sourceAspectRatio)
+        cameraAspectRatio = try c.decodeIfPresent(Double.self, forKey: .cameraAspectRatio)
+        screenTransform = try c.decodeIfPresent(ClipTransform.self, forKey: .screenTransform)
+        role = try c.decodeIfPresent(Role.self, forKey: .role) ?? .screen
+        cameraFillsFrame = try c.decodeIfPresent(Bool.self, forKey: .cameraFillsFrame) ?? false
+        pointer = try c.decodeIfPresent([RecordingPointerSample].self, forKey: .pointer) ?? []
+        visibility = try c.decodeIfPresent([RecordingVisibility].self, forKey: .visibility) ?? []
+        zooms = try c.decodeIfPresent([RecordingZoom].self, forKey: .zooms) ?? []
+        autoZoom = try c.decodeIfPresent(Bool.self, forKey: .autoZoom) ?? false
+        zoomScale = try c.decodeIfPresent(Double.self, forKey: .zoomScale) ?? 2
+        smoothing = try c.decodeIfPresent(Double.self, forKey: .smoothing) ?? 0.12
+        cursor = try c.decodeIfPresent(Cursor.self, forKey: .cursor) ?? .arrow
+        cursorSize = try c.decodeIfPresent(Double.self, forKey: .cursorSize) ?? 0.025
+        showClicks = try c.decodeIfPresent(Bool.self, forKey: .showClicks) ?? true
+        shape = try c.decodeIfPresent(Shape.self, forKey: .shape) ?? .roundedRectangle
+        cameraSize = try c.decodeIfPresent(Double.self, forKey: .cameraSize) ?? 0.22
+        cameraX = try c.decodeIfPresent(Double.self, forKey: .cameraX) ?? 0.85
+        cameraY = try c.decodeIfPresent(Double.self, forKey: .cameraY) ?? 0.82
+        cameraFollowsZoom = try c.decodeIfPresent(Bool.self, forKey: .cameraFollowsZoom) ?? false
+        cameraKeyframes = try c.decodeIfPresent([RecordingCameraKeyframe].self, forKey: .cameraKeyframes)
+    }
 
     public func evaluated(at time: Double) -> Self {
         guard let keyframes = cameraKeyframes, !keyframes.isEmpty else { return self }
@@ -119,7 +151,7 @@ public extension Timeline {
             if !lane.isEmpty { result.recording?.zooms = lane; result.recording?.autoZoom = false }
             return result
         }
-        guard let id = clip.recordingInstanceID, var p = clip.recording, p.role != .screen,
+        guard let id = clip.recordingInstanceID, var p = clip.recording, p.role != .screen, !p.cameraFillsFrame,
               let leaderClip = allClips.first(where: { $0.recordingInstanceID == id && $0.recording?.role == .screen && $0.end > clip.start && $0.start < clip.end })
         else { return clip }
         // Resolve the leader first, so siblings inherit its lane zooms and not

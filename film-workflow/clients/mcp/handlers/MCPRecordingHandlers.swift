@@ -9,12 +9,12 @@ import VideoEditorCore
         ("recording_focus", "Observe current focused window and last external window with timestamp, bounded accessibility content and an inspectable screenshot. Does not save footage.", []),
         ("recording_screenshot", "Capture one window_id or every capturable window of bundle_id. Returns PNG images and per-window results. save_to_library defaults false; enable only when saving footage is requested. Works idle, recording or paused.", []),
         ("recording_get", "Inspect a recording project, settings, actions, presentation defaults, takes, and active session handle.", ["project_id"]),
-        ("recording_configure", "Patch recording project settings. Discover sources first. Settings use sourceKind display/window/area/device, sourceID (legacy single source), selectedWindowIDs (ordered window IDs), cameraIDs, microphoneIDs, audioMode off/selectedApps/allApps, applicationBundleIDs, fps, countdown, showPet, and optional Appium settings.", ["project_id", "settings"]),
+        ("recording_configure", "Patch recording project settings. Discover sources first. Settings use sourceKind display/window/area/device/webcam, sourceID (legacy single source), selectedWindowIDs (ordered window IDs), cameraIDs, microphoneIDs, webcamCameraID, webcamCameraName, webcamMicrophoneID, webcamMicrophoneName, webcamFormat ({width,height,fps}), previewMirrored, audioMode off/selectedApps/allApps, applicationBundleIDs, fps, countdown, showPet, and optional Appium settings.", ["project_id", "settings"]),
         ("recording_start", "Start Record Content or Record Actions using configured settings. Set replay true to execute saved actions and create a new take. Returns an operation handle. Only one session can run across films.", ["project_id"]),
         ("recording_control", "Pause, resume or stop the session by operation_id. Stopping finalizes once; pausing replay suspends execution and media capture. Inspect state for errors and failedActionID.", ["operation_id", "command"]),
         ("recording_actions_edit", "Edit action document. operation is replace, insert, update, delete, duplicate or reorder. Supply actions for replace/insert, action_id and action patch for update, or action_ids for delete/reorder. Reordering retimes actions. Secure input text is never stored. Actual outcomes require replay.", ["project_id", "operation"]),
         ("recording_perform_action", "Perform one structured action in the active session. Requires operation_id. Uses Accessibility targets or window-relative coordinates. Missing or ambiguous targets pause execution. Text actions require explicit user intent.", ["operation_id", "action"]),
-        ("recording_presentation", "Patch project presentation defaults or one timeline clip's recording presentation. Supports cursor shape/size/smoothing/clicks, timed visibility, zoom intervals/autoZoom, camera shape/size/X/Y and cameraFollowsZoom. Instance relationships remain independent of clip links.", ["presentation"]),
+        ("recording_presentation", "Patch project presentation defaults or one timeline clip's recording presentation. Supports cursor shape/size/smoothing/clicks, timed visibility, zoom intervals/autoZoom, camera shape/size/X/Y, cameraFillsFrame, and cameraFollowsZoom. Instance relationships remain independent of clip links.", ["presentation"]),
         ("recording_shortcuts", "Inspect or edit shortcut subtitle cues and text style. Supply project_id for reusable style defaults, or sequence_id and clip_id for a timeline instance. Supply cues with start/end/text to replace timing and visibility, or text_style to patch font, colors, background and position. Ordinary typing is never included automatically.", []),
         ("recording_insert_take", "Insert a take as separate linked tracks with a new recording instance identity. Existing take references are preserved.", ["take_id", "sequence_id"]),
         ("sequence_link_clips", "Link clip_ids as a general edit group. Moving, edge trimming and splitting use atomic validated edits. Set unlink true to unlink their groups without changing presentation.", ["sequence_id", "clip_ids"]),
@@ -37,7 +37,15 @@ import VideoEditorCore
     private static func decode<T: Decodable>(_ object: Any, as type: T.Type) throws -> T { try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: object)) }
     private static func patch<T: Codable>(_ current: T, with fields: [String: Any]) throws -> T {
         guard var merged = object(current) as? [String: Any] else { throw RecordingError.message("Invalid object.") }
-        for (key, value) in fields { guard merged.keys.contains(key) || ["windowID", "accessibilityIdentifier", "settings", "referenceImagePath", "actualTime", "easing", "cameraKeyframes", "sourceAspectRatio", "cameraAspectRatio", "screenTransform"].contains(key) else { throw RecordingError.message("Unknown property: \(key)") }; merged[key] = value }
+        let extraAllowedKeys: Set<String> = [
+            "windowID", "accessibilityIdentifier", "settings", "referenceImagePath", "actualTime", "easing",
+            "cameraKeyframes", "sourceAspectRatio", "cameraAspectRatio", "screenTransform", "cameraFillsFrame",
+            "webcamCameraID", "webcamCameraName", "webcamMicrophoneID", "webcamMicrophoneName", "webcamFormat", "previewMirrored"
+        ]
+        for (key, value) in fields {
+            guard merged.keys.contains(key) || extraAllowedKeys.contains(key) else { throw RecordingError.message("Unknown property: \(key)") }
+            merged[key] = value
+        }
         return try decode(merged, as: T.self)
     }
     private static func uuid(_ args: [String: Any], _ key: String) throws -> UUID { guard let raw = args[key] as? String, let id = UUID(uuidString: raw) else { throw MCPToolError.invalidArguments("Missing or invalid \(key)") }; return id }
@@ -53,7 +61,7 @@ import VideoEditorCore
         let session = RecordingSession.shared
         switch name {
         case "recording_sources":
-            try await RecordingSources.shared.refresh(); let s = RecordingSources.shared
+            try await RecordingSources.shared.refresh(includeScreenSources: CGPreflightScreenCaptureAccess()); let s = RecordingSources.shared
             return MCPToolRegistry.jsonResult(["displays": object(s.displays), "windows": object(s.windows), "applications": object(s.applications), "cameras": object(s.cameras), "deviceScreens": object(s.deviceScreens), "microphones": object(s.microphones), "permissions": ["screen": CGPreflightScreenCaptureAccess(), "accessibility": AXIsProcessTrusted(), "inputMonitoring": CGPreflightListenEventAccess(), "camera": AVCaptureDevice.authorizationStatus(for: .video) == .authorized, "microphone": AVCaptureDevice.authorizationStatus(for: .audio) == .authorized], "physicalDeviceAutomation": RecordingDeviceAutomation.shared.setupInstructions, "session": sessionJSON()])
         case "recording_focus": return try await focusResult()
         case "recording_screenshot":
@@ -69,6 +77,11 @@ import VideoEditorCore
             }
             if settings.sourceKind == .window { settings.selectedWindowIDs = settings.selectedWindowIDs }
             guard [30, 60].contains(settings.fps), [30, 60].contains(settings.cameraFPS), (0...10).contains(settings.countdown) else { throw RecordingError.message("Invalid frame rate or countdown.") }
+            if let webcamFormat = settings.webcamFormat {
+                guard webcamFormat.width > 0, webcamFormat.height > 0, (1...120).contains(webcamFormat.fps) else {
+                    throw RecordingError.message("Invalid webcam format.")
+                }
+            }
             if session.isActive { guard session.project?.id == p.id else { throw RecordingError.message("Another project is recording.") }; try await session.changeSettings(settings) }
             p.settings = settings; p.updatedAt = Date(); try context.save()
             return MCPToolRegistry.jsonResult(object(settings))
