@@ -13,7 +13,7 @@ final class VideoGenProject: GroupableProject {
     var updatedAt: Date
     var groupID: UUID?
 
-    var provider: String = VideoProvider.google.rawValue
+    var provider: String = VideoProvider.flowcy.rawValue
     var prompt: String = ""
     /// Google only — the OpenAI-compatible video API has no equivalent field.
     var negativePrompt: String = ""
@@ -42,7 +42,7 @@ final class VideoGenProject: GroupableProject {
     // then costs nothing: the tab resumes polling the same job on reopen
     // instead of paying for a second render.
 
-    /// The provider's job handle — a Google operation name (`models/…/operations/…`).
+    /// Job ID returned by the service that accepted the submission.
     var pendingJobID: String?
     var pendingJobProvider: String?
     var pendingJobModel: String?
@@ -57,7 +57,7 @@ final class VideoGenProject: GroupableProject {
         self.createdAt = Date()
         self.updatedAt = Date()
         self.groupID = nil
-        self.provider = VideoProvider.google.rawValue
+        self.provider = VideoProvider.flowcy.rawValue
         self.prompt = ""
         self.negativePrompt = ""
         self.useSeed = false
@@ -74,11 +74,6 @@ final class VideoGenProject: GroupableProject {
     }
 
     // MARK: - Enum accessors
-
-    var providerEnum: VideoProvider {
-        get { VideoProvider(rawValue: provider) ?? .google }
-        set { provider = newValue.rawValue }
-    }
 
     var googleAspectRatioEnum: VideoAspectRatio {
         get { VideoAspectRatio(rawValue: googleAspectRatio) ?? .r16x9 }

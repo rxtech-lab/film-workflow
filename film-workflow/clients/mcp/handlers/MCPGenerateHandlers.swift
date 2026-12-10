@@ -42,7 +42,7 @@ enum MCPGenerateHandlers {
         ),
         MCPToolDescriptor(
             name: "video_generate",
-            description: "Generate a video item's clip (Veo) with its configured model and prompt, and keep it as a new take. Blocks for several minutes. If the call times out the job keeps running: check with video_job_status and collect it with video_resume rather than generating again.",
+            description: "Generate a video item's clip through Flowcy with its configured model and prompt, and keep it as a new take. Blocks for several minutes. If the call times out the job keeps running: check with video_job_status and collect it with video_resume rather than generating again.",
             inputSchema: [
                 "type": "object",
                 "properties": [

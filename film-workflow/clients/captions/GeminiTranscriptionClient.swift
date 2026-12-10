@@ -1,16 +1,6 @@
 import Foundation
 
-/// Decoder for Gemini's structured transcription reply.
-///
-/// The request itself now runs on the RxFilm server (`api/v1/ai/transcriptions`
-/// with `provider=gemini`), which holds the Google key and owns the prompt and
-/// response schema. The reply is Gemini's own `generateContent` envelope, so
-/// the parsing stays here where the caption types live.
-///
-/// Two limits are inherent to this approach and shape the rest of the feature:
-/// it returns **no word timings**, and its phrase offsets are model-estimated,
-/// so they can be non-monotonic. `CaptionTranscriptValidator.validateTiming`
-/// plus the configured timing-fallback provider exist for exactly this.
+/// Decodes phrase offsets from legacy Gemini generateContent responses.
 nonisolated enum GeminiTranscriptionClient {
     static let defaultModel = "gemini-2.5-flash"
 

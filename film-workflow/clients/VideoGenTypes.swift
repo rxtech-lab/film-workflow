@@ -45,7 +45,7 @@ enum VideoGenError: LocalizedError {
 /// Persisted on the project (`VideoGenProject.pendingJobID`) so the app can
 /// reconnect to a job it already paid for after a quit or a cancel.
 nonisolated struct VideoGenJob: Sendable, Equatable {
-    /// Google: the operation name, `models/…/operations/…`.
+    /// The opaque job ID returned by the backend.
     let id: String
     let provider: VideoProvider
 }

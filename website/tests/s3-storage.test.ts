@@ -35,13 +35,6 @@ describe("S3 storage paths", () => {
     vi.resetModules();
   });
 
-  it("accepts only transcription keys owned by the authenticated user", async () => {
-    const { ownsTranscriptionObject } = await import("@/lib/storage/s3");
-    expect(ownsTranscriptionObject("user-a", "transcriptions/user-a/clip.m4a")).toBe(true);
-    expect(ownsTranscriptionObject("user-a", "transcriptions/user-b/clip.m4a")).toBe(false);
-    expect(ownsTranscriptionObject("user-a", "transcriptions/user-a/../user-b/clip.m4a")).toBe(false);
-  });
-
   it("scopes marketplace objects to their item", async () => {
     const { isMarketplaceObject, marketplaceObjectKey } = await import("@/lib/storage/s3");
     const key = marketplaceObjectKey("item-1", "content", "Rx Serif.ttf");

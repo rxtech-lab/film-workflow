@@ -35,7 +35,7 @@ A token is generated for you the first time you enable the server.
 
 **Require bearer token** is on by default for all connections, including localhost. Turn it off
 to connect without a token; the change applies immediately. With authentication off, any client
-that can reach the server can control your films and spend your account's credits.
+that can reach the server can control your films and run billable AI operations.
 
 When enabled, send the token as a header on every request:
 

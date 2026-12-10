@@ -1,10 +1,6 @@
 import Foundation
 
-/// Decoder for Azure Speech **fast transcription** — diarized and word-timed.
-///
-/// The request runs on the RxFilm server (`api/v1/ai/transcriptions` with
-/// `provider=azure`), which holds the key; the documented per-request limits
-/// stay here because the client checks them before uploading.
+/// Decodes the native Azure Speech response format, including words and speakers.
 nonisolated enum AzureFastTranscriptionClient {
     /// Documented per-request limits for the fast transcription endpoint.
     static let maxBytes = 300 * 1024 * 1024

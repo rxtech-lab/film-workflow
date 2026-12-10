@@ -43,7 +43,6 @@ export type AdminItemView = {
   categoryId: string;
   title: string;
   description: string;
-  pricePoints: number;
   metadata: ItemMetadata;
   /** Title and description in the other languages the app ships. */
   translations: Translations;
@@ -90,7 +89,6 @@ export function MarketplaceItemForm({ item, descriptorText, categories: initialC
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? initialCategories.find((candidate) => candidate.kind === "footage")?.id ?? "");
   const [title, setTitle] = useState(item?.title ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
-  const [pricePoints, setPricePoints] = useState(item?.pricePoints ?? 0);
   const [fontFamily, setFontFamily] = useState(item?.metadata.fontFamily ?? "");
   const [tags, setTags] = useState((item?.metadata.tags ?? []).join(", "));
   const [lyricTracks, setLyricTracks] = useState(item?.metadata.lyricTracks ?? []);
@@ -121,7 +119,7 @@ export function MarketplaceItemForm({ item, descriptorText, categories: initialC
     if (kind === "font") metadata.fontFamily = fontFamily.trim() || undefined; else delete metadata.fontFamily;
     const parsedTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean);
     metadata.tags = parsedTags.length > 0 ? parsedTags : undefined;
-    return { kind, categoryId, title: title.trim(), description: description.trim(), pricePoints, metadata, translations };
+    return { kind, categoryId, title: title.trim(), description: description.trim(), metadata, translations };
   }
 
   /** Field id from the schema -> the state it edits. */
@@ -129,7 +127,6 @@ export function MarketplaceItemForm({ item, descriptorText, categories: initialC
     kind,
     title,
     description,
-    pricePoints: String(pricePoints),
     "metadata.tags": tags,
     "metadata.fontFamily": fontFamily,
     // One box per translatable field per language, matching the ids the form
@@ -147,7 +144,6 @@ export function MarketplaceItemForm({ item, descriptorText, categories: initialC
     if (id === "kind") { changeKind(next as MarketplaceKind); return; }
     if (id === "title") { setTitle(next); return; }
     if (id === "description") { setDescription(next); return; }
-    if (id === "pricePoints") { setPricePoints(Math.max(0, Math.floor(Number(next) || 0))); return; }
     if (id === "metadata.tags") { setTags(next); return; }
     if (id === "metadata.fontFamily") setFontFamily(next);
   }

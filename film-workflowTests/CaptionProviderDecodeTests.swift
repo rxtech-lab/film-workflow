@@ -314,42 +314,63 @@ struct CaptionProviderDecodeTests {
         )
     }
 
-    @Test("A configured model is only sent to the provider it belongs to")
-    func transcriptionModelResolution() {
-        let catalog = [
-            PickableModel(id: "whisper-1", provider: "openai", displayName: "Whisper", capability: "transcription", estimate: nil),
-            PickableModel(id: "gemini-2.5-flash", provider: "google", displayName: "Gemini", capability: "transcription", estimate: nil),
+    @Test("Flowcy chooses a supported model for the project's provider")
+    func transcriptionModelResolution() throws {
+        let models = [
+            BackendTranscriptionClient.Model(modelId: "whisper-1", provider: "openai",
+                                               maxBytes: 25_000_000, prompt: true, diarization: false),
+            BackendTranscriptionClient.Model(modelId: "vendor/transcriber", provider: "gateway",
+                                               maxBytes: 100_000_000, prompt: false, diarization: false),
         ]
+        #expect(try BackendTranscriptionClient.selectModel(
+            for: "gateway", configured: "vendor/transcriber", models: models
+        ).modelId == "vendor/transcriber")
+        #expect(try BackendTranscriptionClient.selectModel(
+            for: "openai", configured: "vendor/transcriber", models: models
+        ).modelId == "whisper-1")
+        #expect(throws: BackendError.self) {
+            try BackendTranscriptionClient.selectModel(for: "azure", configured: "", models: models)
+        }
+    }
 
-        // A Gemini id configured app-wide must not be sent to the Whisper route.
-        #expect(
-            BackendTranscriptionClient.resolvedModel(
-                for: "openai", configured: "gemini-2.5-flash",
-                fallback: "whisper-1", catalog: catalog
-            ) == "whisper-1"
-        )
-        // …and the matching provider keeps it.
-        #expect(
-            BackendTranscriptionClient.resolvedModel(
-                for: "google", configured: "gemini-2.5-flash",
-                fallback: "gemini-2.5-flash", catalog: catalog
-            ) == "gemini-2.5-flash"
-        )
-        // An id the catalog has never heard of falls back to the provider's
-        // first catalog entry rather than being sent blind.
-        #expect(
-            BackendTranscriptionClient.resolvedModel(
-                for: "google", configured: "made-up",
-                fallback: "gemini-2.5-flash", catalog: catalog
-            ) == "gemini-2.5-flash"
-        )
-        // With no catalog at all, an id that looks like the provider's is kept.
-        #expect(
-            BackendTranscriptionClient.resolvedModel(
-                for: "google", configured: "gemini-3-pro",
-                fallback: "gemini-2.5-flash", catalog: []
-            ) == "gemini-3-pro"
-        )
+    @Test("Flowcy cue timing, locale and speakers survive decoding without invented words")
+    func flowcyCueResult() throws {
+        let json = #"{"status":"succeeded","progressPercent":100,"durationMs":5000,"language":"zh-CN","estimatedTiming":false,"segments":[{"startMs":120,"endMs":2110,"speaker":2,"text":"你好。"}]}"#
+        let job = try JSONDecoder().decode(BackendTranscriptionClient.Job.self, from: Data(json.utf8))
+        let transcript = try job.transcript(provider: .azure, duration: 5100)
+        #expect(transcript.durationMs == 5000)
+        #expect(transcript.detectedLanguage == "zh-CN")
+        #expect(!transcript.hasWordTimings)
+        let cue = try #require(CaptionCueBuilder.cuesFromText(transcript.phrases[0], maxRunes: 64).first)
+        #expect(cue.startMs == 120 && cue.endMs == 2110 && cue.speaker == 2 && !cue.isEstimatedTiming)
+        #expect(!CaptionProvider.azure.wordTimingsDependOnModel && CaptionProvider.gemini.wordTimingsDependOnModel)
+        #expect(CaptionProvider.gemini.flowcyProvider == "gateway")
+    }
+
+    @Test("Flowcy preserves measured words and punctuated cue text on import")
+    func flowcyMeasuredWords() async throws {
+        let json = #"{"status":"succeeded","progressPercent":100,"estimatedTiming":false,"segments":[{"startMs":100,"endMs":2200,"speaker":2,"text":"Hello. Goodbye!","words":[{"text":"Hello","startMs":100,"endMs":500},{"text":"Goodbye","startMs":1500,"endMs":2200}]}]}"#
+        let job = try JSONDecoder().decode(BackendTranscriptionClient.Job.self, from: Data(json.utf8))
+        let transcript = try job.transcript(provider: .azure, duration: 2300)
+        #expect(try !job.transcript(provider: .azure, duration: 2300, includeWords: false).hasWordTimings)
+        let cues = await CaptionCueBuilder.sentenceCues(from: transcript)
+        #expect(cues.map(\.text) == ["Hello.", "Goodbye!"])
+        #expect(cues.flatMap(\.words).map(\.text) == ["Hello", "Goodbye"])
+        #expect(cues.flatMap(\.words).map(\.offsetMs) == [100, 1500])
+        #expect(cues.map(\.speaker) == [2, 2])
+        #expect(cues.allSatisfy { !$0.isEstimatedTiming })
+    }
+
+    @Test("Flowcy transcription requests use camelCase for files of every size")
+    func flowcyRequestKeys() throws {
+        let upload = BackendTranscriptionClient.UploadRequest(filename: "test.m4a", contentType: "audio/mp4", sizeBytes: 16)
+        let submission = BackendTranscriptionClient.Submission(objectKey: "fixture/key", model: "azure-fast-transcription",
+                                                              filename: "test.m4a", language: "en-US", prompt: nil,
+                                                              diarization: true, maxSpeakers: 2)
+        let uploadFields = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(upload)) as? [String: Any])
+        let jobFields = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(submission)) as? [String: Any])
+        #expect(uploadFields["sizeBytes"] as? Int == 16 && uploadFields["contentType"] as? String == "audio/mp4")
+        #expect(jobFields["objectKey"] as? String == "fixture/key" && jobFields["maxSpeakers"] as? Int == 2)
     }
 
     // MARK: - Speaker roster

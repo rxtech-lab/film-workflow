@@ -56,6 +56,9 @@ final class AgentThread {
     /// Snapshot of the ACP launch configuration for this conversation.
     var acpClientJSON: String?
 
+    /// Retained until the first preparation can resolve the installation on this Mac.
+    var inheritedACPClientID: String?
+
     /// Native session ids for CLI backends, keyed by `AgentBackend.rawValue`,
     /// as JSON.
     ///
@@ -265,6 +268,9 @@ extension AgentThread {
         thread.backendRaw = settings.lastPickedBackendRaw
         thread.modelOverridesJSON = settings.lastPickedModelOverridesJSON
         thread.effortOverridesJSON = settings.lastPickedEffortOverridesJSON
+        #if os(macOS)
+        thread.inheritedACPClientID = settings.lastPickedACPClientID
+        #endif
         return thread
     }
 }
@@ -276,11 +282,40 @@ extension AgentThread {
         acpClientJSON?.data(using: .utf8).flatMap { try? JSONDecoder().decode(ManagedACPClient.self, from: $0) }
     }
 
+    /// Existing conversations use their saved launch command while their client stays enabled.
+    /// New conversations resolve the current installation of the previously selected client.
+    @MainActor
+    func availableACPClient(in store: AgentManagementStore) -> ManagedACPClient? {
+        guard store.loadError == nil else { return nil }
+        if acpClientJSON != nil {
+            guard let pinned = configuredACPClient,
+                  store.clients.contains(where: { $0.id == pinned.id && $0.enabled }) else { return nil }
+            return pinned
+        }
+        return store.clients.first { $0.id == inheritedACPClientID && $0.enabled } ?? store.selected
+    }
+
+    @MainActor
+    func pinACPClientIfNeeded(in store: AgentManagementStore) throws {
+        guard acpClientJSON == nil, let client = availableACPClient(in: store) else { return }
+        if inheritedACPClientID != client.id, modelOverride(for: .acp) != nil {
+            setModelOverride(nil, for: .acp)
+        }
+        acpClientJSON = String(decoding: try JSONEncoder().encode(client), as: UTF8.self)
+        inheritedACPClientID = nil
+    }
+
     func selectACPClient(_ client: ManagedACPClient) throws {
         guard client.enabled else { return }
-        let configuration = String(data: try JSONEncoder().encode(client), encoding: .utf8)
-        if configuredACPClient?.id != client.id { setModelOverride(nil, for: .acp) }
-        acpClientJSON = configuration
+        if configuredACPClient != client {
+            let configuration = String(data: try JSONEncoder().encode(client), encoding: .utf8)
+            if configuredACPClient?.id != client.id {
+                setModelOverride(nil, for: .acp)
+                setProviderSessionID(nil, for: .acp)
+            }
+            acpClientJSON = configuration
+        }
+        inheritedACPClientID = nil
         backendOverride = .acp
     }
 }

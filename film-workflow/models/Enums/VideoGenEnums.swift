@@ -1,23 +1,10 @@
 import Foundation
 import SwiftUI
 
-/// Video-generation backends.
-///
-/// Only Google is wired today. The enum exists (rather than the project simply
-/// assuming Veo) because an OpenAI-compatible `/v1/videos` provider is the
-/// planned second case, and the per-provider column prefixes on
-/// `VideoGenProject` let it land without a schema migration. See
-/// `docs/video-generation.md` for why Vercel AI Gateway is not one of these.
-enum VideoProvider: String, CaseIterable, Codable, Identifiable {
-    case google = "google"
-
-    var id: String { rawValue }
-
-    var displayName: LocalizedStringKey {
-        switch self {
-        case .google: return "Google"
-        }
-    }
+/// Stored with each pending job so older Film Studio jobs poll their original endpoint.
+enum VideoProvider: String, Codable, Sendable {
+    case google
+    case flowcy
 }
 
 enum VideoAspectRatio: String, CaseIterable, Codable, Identifiable {
@@ -29,6 +16,7 @@ enum VideoAspectRatio: String, CaseIterable, Codable, Identifiable {
 }
 
 enum VideoResolution: String, CaseIterable, Codable, Identifiable {
+    case r480p = "480p"
     case r360p = "360p"
     case r720p = "720p"
     case r1080p = "1080p"
@@ -91,6 +79,7 @@ enum VideoPersonGeneration: String, CaseIterable, Codable, Identifiable {
 /// whatever came back. An id we don't recognise falls through to `.unknown`,
 /// which offers the conservative common denominator rather than nothing.
 enum VeoModelFamily {
+    case gateway
     case omni12
     case omni11
     case veo2
@@ -102,6 +91,7 @@ enum VeoModelFamily {
 
     static func from(_ id: String) -> VeoModelFamily {
         let name = id.lowercased()
+        if name.contains("/"), !name.hasPrefix("google/veo-") { return .gateway }
         if name == "gemini-omni-1.2-flash" { return .omni12 }
         if name == "gemini-omni-1.1-flash" { return .omni11 }
         if name.contains("veo-3.1") || name.contains("veo-31") {
@@ -116,6 +106,7 @@ enum VeoModelFamily {
 
     var resolutions: [VideoResolution] {
         switch self {
+        case .gateway: return [.r480p, .r720p, .r1080p, .r4k]
         case .omni12, .omni11: return [.r360p, .r720p, .r1080p, .r4k]
         case .veo2: return [.r720p]
         case .veo3, .veo31Lite: return [.r720p, .r1080p]
@@ -127,7 +118,7 @@ enum VeoModelFamily {
     /// Durations before the resolution / reference-image constraints narrow them.
     var baseDurations: [VideoDuration] {
         switch self {
-        case .omni12: return VideoDuration.allCases.sorted { $0.seconds < $1.seconds }
+        case .gateway, .omni12: return VideoDuration.allCases.sorted { $0.seconds < $1.seconds }
         case .omni11: return VideoDuration.allCases.filter { $0.seconds <= 10 }.sorted { $0.seconds < $1.seconds }
         case .veo2: return [.s5, .s6, .s8]
         default: return [.s4, .s6, .s8]
@@ -141,7 +132,7 @@ enum VeoModelFamily {
     var supportsNumberOfVideos: Bool { maxVideos > 1 }
 
     var isOmni: Bool { self == .omni12 || self == .omni11 }
-    var maxReferenceImages: Int { isOmni ? 6 : 3 }
+    var maxReferenceImages: Int { (isOmni || self == .gateway) ? 6 : 3 }
     var supportsSeed: Bool { !isOmni && self != .veo2 }
 
     /// Native audio arrived with Veo 3, but only as a *switchable* parameter:
@@ -149,10 +140,11 @@ enum VeoModelFamily {
     /// decides for itself), so neither can be sent one.
     var supportsAudio: Bool { !isOmni && self != .veo2 && self != .veo31Lite }
 
-    var supportsReferenceImages: Bool { isOmni || self == .veo31 || self == .veo31Fast }
+    var supportsReferenceImages: Bool { isOmni || self == .gateway || self == .veo31 || self == .veo31Fast }
 
     /// 1080p/4k and reference images both force an 8-second clip.
     func durations(resolution: VideoResolution, usingReferenceImages: Bool, interpolating: Bool = false) -> [VideoDuration] {
+        if self == .gateway { return baseDurations }
         if isOmni { return baseDurations.filter { !interpolating || $0.seconds <= 10 } }
         if resolution.requiresEightSeconds || usingReferenceImages { return [.s8] }
         return baseDurations

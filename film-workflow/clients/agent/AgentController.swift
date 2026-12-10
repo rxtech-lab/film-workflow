@@ -35,6 +35,7 @@ final class AgentController {
 
     struct Run {
         var errorMessage: String?
+        var preparationFailed = false
         /// Set when the gateway refuses the model this thread is pointed at.
         ///
         /// Separate from `errorMessage` because it is the one failure with a
@@ -68,6 +69,7 @@ final class AgentController {
     /// down. The server is refcounted, so overlapping threads share one.
     @ObservationIgnored private var mcpHolds: Set<UUID> = []
     @ObservationIgnored private var agentACPConfigurations: [UUID: String] = [:]
+    @ObservationIgnored private var agentRuntimeRevisions: [UUID: Int] = [:]
 
     /// Bumped by `cancel(threadID:)`, so a send still awaiting its setup when
     /// the user hits Stop knows not to start the turn it was about to start.
@@ -99,6 +101,12 @@ final class AgentController {
 
     func isRunning(_ threadID: UUID) -> Bool {
         agents[threadID]?.phase.isBusy ?? false
+    }
+
+    /// Keep an in-flight turn on its process until it completes.
+    func runtimeRevision(for threadID: UUID) -> Int {
+        if isRunning(threadID), let revision = agentRuntimeRevisions[threadID] { return revision }
+        return AgentBackendAvailability.shared.runtimeInstallRevision
     }
 
     var runningCount: Int {
@@ -140,7 +148,15 @@ final class AgentController {
     /// Non-throwing and non-async so a view body can ask. `prepare(thread:)`
     /// is what actually builds one.
     func agent(for thread: AgentThread) -> Agent? {
-        agents[thread.id]
+        guard let agent = agents[thread.id] else { return nil }
+        #if os(macOS)
+        if backend(for: thread) == .acp {
+            guard thread.availableACPClient(in: .shared) != nil,
+                  agentACPConfigurations[thread.id] == thread.acpClientJSON,
+                  agent.activeClientID == AgentClientFactory.clientID(for: .acp) else { return nil }
+        }
+        #endif
+        return agent
     }
 
     /// Builds the thread's agent if it doesn't have one yet, and applies the
@@ -159,10 +175,20 @@ final class AgentController {
 
         do {
             _ = try await agent(for: thread, context: context, container: container)
+            if run(for: thread.id).preparationFailed {
+                mutate(thread.id) {
+                    $0.preparationFailed = false
+                    $0.errorMessage = nil
+                }
+            }
         } catch is CancellationError {
             return
         } catch {
-            setError(error.localizedDescription, for: thread.id)
+            guard !Task.isCancelled else { return }
+            mutate(thread.id) {
+                $0.preparationFailed = true
+                $0.errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -175,6 +201,7 @@ final class AgentController {
     func clear(threadID: UUID) {
         transcriptTasks.removeValue(forKey: threadID)?.cancel()
         agentACPConfigurations.removeValue(forKey: threadID)
+        agentRuntimeRevisions.removeValue(forKey: threadID)
         // The mode goes with the agent: it gates which tools the CLI approval
         // hook allows, and a torn-down wizard thread must not keep answering
         // for a Simple mode allowlist.
@@ -405,16 +432,11 @@ final class AgentController {
         container: ModelContainer?
     ) async throws -> Agent {
         #if os(macOS)
-        await AgentManagementStore.shared.load()
-        if thread.acpClientJSON == nil, let selected = AgentManagementStore.shared.selected {
-            thread.acpClientJSON = String(data: try JSONEncoder().encode(selected), encoding: .utf8)
-        }
-        if backend(for: thread) == .acp,
-           let data = thread.acpClientJSON?.data(using: .utf8),
-           let pinned = try? JSONDecoder().decode(ManagedACPClient.self, from: data) {
-            guard AgentManagementStore.shared.clients.contains(where: { $0.id == pinned.id && $0.enabled }) else {
-                throw CaptionAIError.backendUnavailable(.acp, "This conversation’s ACP client was removed or disabled. Start a new conversation with an enabled client.")
-            }
+        let store = AgentManagementStore.shared
+        await store.load()
+        try Task.checkCancellation()
+        if backend(for: thread) == .acp {
+            try thread.pinACPClientIfNeeded(in: store)
         }
         #endif
         let config = try? AppConfig.loadFromKeychain()
@@ -423,12 +445,10 @@ final class AgentController {
         let resolved: AgentBackend
         if preferred == .acp {
             #if os(macOS)
-            guard AgentManagementStore.shared.loadError == nil,
-                  let data = thread.acpClientJSON?.data(using: .utf8),
-                  let pinned = try? JSONDecoder().decode(ManagedACPClient.self, from: data),
+            guard let pinned = thread.availableACPClient(in: store),
                   FileManager.default.isExecutableFile(atPath: pinned.command.hasPrefix("/")
                     ? pinned.command : CaptionCLILocator.find(pinned.command) ?? "") else {
-                throw CaptionAIError.backendUnavailable(.acp, "The ACP client is unavailable. Check Clients & Accounts in Agent settings.")
+                throw CaptionAIError.backendUnavailable(.acp, "The ACP client is unavailable. Choose Install Client… from the engine menu or manage the client in Agent settings.")
             }
             resolved = .acp
             #else
@@ -438,8 +458,12 @@ final class AgentController {
             resolved = try AgentBackendAvailability.shared.resolved(preferred: preferred, config: config, for: .conversation)
         }
 
+        let runtimeRevision = runtimeRevision(for: thread.id)
+        let nativeRuntimeChanged = (resolved == .codex || resolved == .claudeCode)
+            && agentRuntimeRevisions[thread.id] != runtimeRevision
         if let existing = agents[thread.id],
            (!existing.clients.contains(where: { $0.id == AgentClientFactory.clientID(for: resolved) })
+            || nativeRuntimeChanged
             || (resolved == .acp && agentACPConfigurations[thread.id] != thread.acpClientJSON)) {
             await existing.shutdown()
             agents[thread.id] = nil
@@ -458,6 +482,7 @@ final class AgentController {
             )
             agents[thread.id] = agent
             agentACPConfigurations[thread.id] = thread.acpClientJSON
+            agentRuntimeRevisions[thread.id] = runtimeRevision
         }
 
         configure(

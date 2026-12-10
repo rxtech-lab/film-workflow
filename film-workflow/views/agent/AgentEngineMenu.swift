@@ -29,6 +29,7 @@ struct AgentTargetOption: Identifiable, Hashable {
 /// or the model, and it depends on which model this menu lands on.
 struct AgentEngineMenu: View {
     @Bindable var thread: AgentThread
+    let installClient: () -> Void
 
     @Environment(AgentController.self) private var controller
     @State private var modelCatalog = AgentModelCatalog.shared
@@ -91,6 +92,11 @@ struct AgentEngineMenu: View {
                     }
                 }
             }
+            #if os(macOS)
+            Divider()
+            Button("Install Client…", systemImage: "arrow.down.circle", action: installClient)
+                .accessibilityIdentifier("agent.installClient")
+            #endif
         } label: {
             Label {
                 Text(menuLabel)
@@ -101,7 +107,11 @@ struct AgentEngineMenu: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
+        .accessibilityIdentifier("agent.engineMenu")
         .filmTip(.chatEngine, when: !controller.isRunning(thread.id))
+        .task(id: AuthManager.shared.isAuthenticated) {
+            await modelCatalog.loadSubscriptionChatModels(forceRefresh: false)
+        }
         .task {
             #if os(macOS)
             await clientStore.load()
@@ -118,7 +128,11 @@ struct AgentEngineMenu: View {
         }
         #endif
         .overlay {
-            if isLoadingModels { ProgressView().controlSize(.small).padding(6).background(.regularMaterial, in: Capsule()) }
+            if isLoadingModels {
+                ProgressView().controlSize(.small).padding(6)
+                    .background(.regularMaterial, in: Capsule())
+                    .allowsHitTesting(false)
+            }
         }
         .alert("Could Not Refresh Models", isPresented: Binding(get: { refreshError != nil }, set: { if !$0 { refreshError = nil } })) {
             Button("OK") { refreshError = nil }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { durationLabel, itemFacts, parseStorefrontQuery, previewMediaKind, priceLabel, sizeLabel, storefrontHref } from "@/lib/marketplace/storefront";
+import { availabilityLabel, durationLabel, itemFacts, parseStorefrontQuery, previewMediaKind, sizeLabel, storefrontHref } from "@/lib/marketplace/storefront";
 
 describe("marketplace storefront", () => {
   it("reads the shelf out of the URL", () => {
@@ -20,9 +20,9 @@ describe("marketplace storefront", () => {
     expect(storefrontHref({ category: "lo-fi", q: "rain", page: 1 })).toBe("/marketplace?q=rain");
   });
 
-  it("formats prices, lengths and sizes", () => {
-    expect(priceLabel(0)).toBe("Free");
-    expect(priceLabel(1200)).toBe("1,200 credits");
+  it("describes availability, lengths and sizes", () => {
+    expect(availabilityLabel(0)).toBe("Free");
+    expect(availabilityLabel(1200)).toBe("Existing owners only");
     expect(durationLabel(7)).toBe("0:07");
     expect(durationLabel(245)).toBe("4:05");
     expect(durationLabel(3725)).toBe("1:02:05");

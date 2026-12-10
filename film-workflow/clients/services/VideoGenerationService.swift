@@ -41,7 +41,7 @@ enum VideoGenerationService {
             try? context.save()
             throw VideoGenError.legacyJob
         }
-        let provider = VideoProvider(rawValue: project.pendingJobProvider ?? "") ?? project.providerEnum
+        let provider = VideoProvider(rawValue: project.pendingJobProvider ?? "") ?? .google
         let job = VideoGenJob(id: id, provider: provider)
         return try await finish(job: job, project: project, context: context, config: config, onProgress: onProgress)
     }
@@ -71,41 +71,38 @@ enum VideoGenerationService {
 
         try AIRoute.requireSubscription()
 
-        let job: VideoGenJob
-        switch project.providerEnum {
-        case .google:
-            guard !project.googleModel.isEmpty else {
-                throw VideoGenError.missingConfig
-            }
-            let family = project.veoFamily
-            job = try await BackendVideoClient.start(
-                prompt: project.prompt,
-                negativePrompt: project.negativePrompt,
-                model: project.googleModel,
-                aspectRatio: project.googleAspectRatioEnum,
-                resolution: project.googleResolutionEnum,
-                duration: project.googleDurationEnum,
-                personGeneration: project.googlePersonGenerationEnum,
-                numberOfVideos: project.googleNumberOfVideos,
-                generateAudio: project.googleGenerateAudio,
-                seed: project.useSeed ? project.seed : nil,
-                firstFrame: project.googleFirstFrameImagePath.flatMap { VideoInputImage(relativePath: $0, storage: storage) },
-                lastFrame: project.googleLastFrameImagePath.flatMap { VideoInputImage(relativePath: $0, storage: storage) },
-                referenceImages: family.supportsReferenceImages
-                    ? project.googleReferenceImagePaths.compactMap { VideoInputImage(relativePath: $0, storage: storage) }
-                    : [],
-                // Scoped to the project so a retried submit re-attaches to the
-                // credit hold the first attempt took out.
-                idempotencyKey: "video:\(project.id.uuidString):\(UUID().uuidString)",
-                onProgress: onProgress
-            )
+        guard !project.googleModel.isEmpty else {
+            throw VideoGenError.missingConfig
         }
+        let family = project.veoFamily
+        let job = try await BackendVideoClient.start(
+            prompt: project.prompt,
+            negativePrompt: project.negativePrompt,
+            model: project.googleModel,
+            aspectRatio: project.googleAspectRatioEnum,
+            resolution: project.googleResolutionEnum,
+            duration: project.googleDurationEnum,
+            personGeneration: project.googlePersonGenerationEnum,
+            numberOfVideos: project.googleNumberOfVideos,
+            generateAudio: project.googleGenerateAudio,
+            seed: project.useSeed ? project.seed : nil,
+            firstFrame: project.googleFirstFrameImagePath.flatMap { VideoInputImage(relativePath: $0, storage: storage) },
+            lastFrame: project.googleLastFrameImagePath.flatMap { VideoInputImage(relativePath: $0, storage: storage) },
+            referenceImages: family.supportsReferenceImages
+                ? project.googleReferenceImagePaths.compactMap { VideoInputImage(relativePath: $0, storage: storage) }
+                : [],
+            // Scoped to the project so a retried submit re-attaches to the
+            // credit hold the first attempt took out.
+            idempotencyKey: "video:\(project.id.uuidString):\(UUID().uuidString)",
+            onProgress: onProgress
+        )
 
         // Persisted before anything blocks: from here on the job survives a
         // quit, and resuming it is free where re-submitting would not be.
         project.pendingJobID = job.id
-        project.pendingJobProvider = project.provider
-        project.pendingJobModel = currentModel(for: project)
+        project.pendingJobProvider = job.provider.rawValue
+        project.provider = job.provider.rawValue
+        project.pendingJobModel = project.googleModel
         project.pendingJobPrompt = project.prompt
         project.pendingJobStartedAt = Date()
         project.updatedAt = Date()
@@ -123,12 +120,12 @@ enum VideoGenerationService {
     ) async throws -> GeneratedVideo {
         let startedAt = project.pendingJobStartedAt ?? Date()
         let prompt = project.pendingJobPrompt ?? project.prompt
-        let model = project.pendingJobModel ?? currentModel(for: project)
+        let model = project.pendingJobModel ?? project.googleModel
 
         let result: VideoGenResult
         do {
             result = try await BackendVideoClient.awaitCompletion(
-                jobID: job.id,
+                handle: job,
                 startedAt: startedAt,
                 onProgress: onProgress
             )
@@ -178,9 +175,4 @@ enum VideoGenerationService {
         return generated
     }
 
-    private static func currentModel(for project: VideoGenProject) -> String {
-        switch project.providerEnum {
-        case .google: return project.googleModel
-        }
-    }
 }

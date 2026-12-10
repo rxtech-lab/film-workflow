@@ -4,8 +4,7 @@ The Music tab generates a track from a description. You set the mood and the mus
 optionally lay out a song structure and write lyrics, and the app builds the prompt and generates
 the audio.
 
-Music generation uses your **Google AI API key**. Set it in **Settings › AI Provider** before your
-first run.
+Music generation uses your Flowcy subscription. Sign in through **Settings › Account**.
 
 ## Create a project
 
@@ -38,7 +37,7 @@ A grid of instruments you can switch on and off. Selected instruments are named 
 
 ### Reference images
 
-You can attach up to **10** reference images to a project. On macOS, use **Add Images** to pick
+You can attach up to **4** reference images to a project. On macOS, use **Add Images** to pick
 files. On iPhone and iPad, **Add Images** offers both your photo library and the Files app.
 
 Removing an image deletes the stored copy — the confirmation dialog says so.

@@ -232,9 +232,7 @@ struct CaptionProjectParametersView: View {
                 }
             }
 
-            if supportsWordTimings {
-                Toggle("Word-level timings", isOn: $project.wordTimestampsEnabled)
-            }
+            Toggle("Word-level timings", isOn: $project.wordTimestampsEnabled)
         } header: {
             Text("Transcription")
         } footer: {
@@ -249,16 +247,8 @@ struct CaptionProjectParametersView: View {
                         captions in the editor and assign speakers in bulk.
                         """)
                 }
-                if !resolvedProvider.supportsWordTimings {
-                    Text("""
-                        \(resolvedProvider.displayName) doesn't return word timings, so word-level \
-                        export will be approximated.
-                        """)
-                } else if !supportsWordTimings {
-                    Text("""
-                        \(wordTimingsBlockedBy) doesn't return word timings, so word-level export \
-                        will be approximated.
-                        """)
+                if resolvedProvider.wordTimingsDependOnModel {
+                    Text("Word timings depend on the selected Gateway model.")
                 }
             }
             .font(.caption)
@@ -320,7 +310,7 @@ struct CaptionProjectParametersView: View {
                         .tag(project.openAITranscriptionModelOverride)
                 }
                 ForEach(openAIModels) { model in
-                    Text(model.pickerLabel).tag(model.id)
+                    Text(model.displayName).tag(model.id)
                 }
             }
 
@@ -352,27 +342,6 @@ struct CaptionProjectParametersView: View {
             ? "Default (\(OpenAITranscriptionClient.defaultModel))"
             : "Default (\(global))"
     }
-
-    /// What `CaptionTranscriptionService.options(for:)` would resolve to today.
-    private var resolvedTranscriptionModel: String {
-        let override = project.openAITranscriptionModelOverride
-        if !override.isEmpty { return override }
-        let global = config?.subscriptionTranscriptionModel ?? ""
-        return global.isEmpty ? OpenAITranscriptionClient.defaultModel : global
-    }
-
-    /// Word timings depend on the model, not just the provider: OpenAI's
-    /// `gpt-4o*-transcribe` models don't implement `verbose_json`. Where they
-    /// can't be produced the toggle is hidden rather than offered and quietly
-    /// ignored.
-    private var supportsWordTimings: Bool {
-        guard resolvedProvider.supportsWordTimings else { return false }
-        guard resolvedProvider == .openAI else { return true }
-        return OpenAITranscriptionClient.modelSupportsWordTimings(resolvedTranscriptionModel)
-    }
-
-    /// Names what is responsible, for the footer.
-    private var wordTimingsBlockedBy: String { resolvedTranscriptionModel }
 
     private var speakerSection: some View {
         Section {

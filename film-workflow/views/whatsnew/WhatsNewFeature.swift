@@ -75,7 +75,7 @@ struct WhatsNewFeature: Identifiable {
                 Highlight(
                     icon: "sparkles",
                     title: "RxFilm subscription service",
-                    detail: "Sign in with RxLab and choose RxFilm credits in AI Provider settings. Use credits for supported AI models and paid marketplace assets."
+                    detail: "Sign in with RxLab to use your RxFilm credits for paid marketplace assets."
                 ),
             ]
         ),

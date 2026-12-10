@@ -1,5 +1,8 @@
 import Foundation
 import Observation
+#if os(macOS)
+import RxAgentManagement
+#endif
 
 /// App-wide defaults for the agent window.
 ///
@@ -68,6 +71,14 @@ final class AgentSettings {
         }
     }
 
+    #if os(macOS)
+    /// Keep an inherited ACP model paired with the client that offered it.
+    var lastPickedACPClientID: String? {
+        get { UserDefaults.standard.string(forKey: Keys.lastPickedACPClient) }
+        set { UserDefaults.standard.set(newValue, forKey: Keys.lastPickedACPClient) }
+    }
+    #endif
+
     /// The per-engine thinking-level map (`AgentThread.effortOverridesJSON`) as
     /// it stood when the user last picked a level. The whole map, for the same
     /// reason the model map is kept whole: the levels are per engine, so a new
@@ -85,6 +96,9 @@ final class AgentSettings {
         lastPickedBackendRaw = thread.backendRaw
         lastPickedModelOverridesJSON = thread.modelOverridesJSON
         lastPickedEffortOverridesJSON = thread.effortOverridesJSON
+        #if os(macOS)
+        lastPickedACPClientID = thread.configuredACPClient?.id
+        #endif
     }
 
     private init() {
@@ -115,6 +129,7 @@ final class AgentSettings {
         static let writePolicy = "agent.writePolicy"
         static let maxIterations = "agent.maxIterations"
         static let lastPickedBackend = "agent.lastPickedBackend"
+        static let lastPickedACPClient = "agent.lastPickedACPClientID"
         static let lastPickedModelOverrides = "agent.lastPickedModelOverrides"
         static let lastPickedEffortOverrides = "agent.lastPickedEffortOverrides"
     }

@@ -8,19 +8,26 @@ struct MusicInspectorFooter: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.projectStorage) private var storage
 
+    @State private var uploadStatus: String?
     @State private var isGenerating = false
     @State private var showPromptSheet = false
     @State private var errorMessage: String?
     @State private var showError = false
-    @State private var insufficientCredits: InsufficientCreditsNotice?
 
     var body: some View {
         GenerateButton(title: "Generate", isBusy: isGenerating, isEnabled: true, tip: FilmWorkflowTips.GenerateMusicTip()) {
             showPromptSheet = true
         }
+        .overlay {
+            if let uploadStatus {
+                Text(verbatim: uploadStatus)
+                    .font(.caption.monospacedDigit())
+                    .padding(6)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+            }
+        }
         .padding(10)
         .alert("Error", isPresented: $showError) { Button("OK") {} } message: { Text(errorMessage ?? String(localized: "An unknown error occurred.")) }
-        .insufficientCreditsAlert($insufficientCredits)
         .sheet(isPresented: $showPromptSheet) { promptPreviewSheet }
     }
 
@@ -73,12 +80,17 @@ struct MusicInspectorFooter: View {
 
     private func generate() async {
         isGenerating = true
-        defer { isGenerating = false }
+        defer { isGenerating = false; uploadStatus = nil }
         do {
             let config = try AppConfig.loadFromKeychain()
-            try await MusicGenerationService.generate(project: project, context: modelContext, config: config)
+            try await MusicGenerationService.generate(project: project, context: modelContext, config: config) { sent, total in
+                guard total > 0, sent < total else { uploadStatus = nil; return }
+                let percent = Int(100 * Double(sent) / Double(total))
+                let uploaded = ByteCountFormatter.string(fromByteCount: sent, countStyle: .file)
+                let size = ByteCountFormatter.string(fromByteCount: total, countStyle: .file)
+                uploadStatus = String(localized: "Uploading \(percent)% · \(uploaded) / \(size)")
+            }
         } catch {
-            if let notice = InsufficientCreditsNotice(error) { insufficientCredits = notice; return }
             errorMessage = error.localizedDescription
             showError = true
         }

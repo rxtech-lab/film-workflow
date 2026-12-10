@@ -1,6 +1,5 @@
 import {
   bigint,
-  boolean,
   index,
   integer,
   jsonb,
@@ -11,29 +10,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export type AiUsageSnapshot = {
-  inputTokens?: number;
-  inputTokenDetails?: {
-    noCacheTokens?: number;
-    cacheReadTokens?: number;
-    cacheWriteTokens?: number;
-  };
-  outputTokens?: number;
-  outputTokenDetails?: {
-    textTokens?: number;
-    reasoningTokens?: number;
-  };
-  totalTokens?: number;
-};
-
 export const capabilityEnum = pgEnum("capability", ["chat", "image", "speech", "music", "transcription", "translation", "video"]);
-export type Capability = (typeof capabilityEnum.enumValues)[number];
-
-export const unitKindEnum = pgEnum("unit_kind", ["tokens", "images", "characters", "audio_seconds", "audio_minutes", "video_seconds"]);
-export type UnitKind = (typeof unitKindEnum.enumValues)[number];
-
-export const fundingScopeEnum = pgEnum("funding_scope", ["user", "platform"]);
-export const usageStatusEnum = pgEnum("usage_status", ["pending", "settled", "needs_review"]);
 export const platformEnum = pgEnum("platform", ["macos", "ios"]);
 export const jobStatusEnum = pgEnum("job_status", ["queued", "running", "succeeded", "failed", "cancelled"]);
 
@@ -42,39 +19,6 @@ function timestamps() {
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull(),
   };
 }
-
-/**
- * What each provider call actually cost.
- *
- * Balances, holds and the credit ledger belong to rx-subscription; `reservation_id`
- * points at the hold it issued. This table is the provider-side detail behind
- * those charges, which rx-subscription does not track.
- */
-export const usageEvents = pgTable("usage_events", {
-  id: text("id").primaryKey(),
-  userId: text("user_id"),
-  reservationId: text("reservation_id"),
-  fundingScope: fundingScopeEnum("funding_scope").notNull(),
-  provider: text("provider").notNull(),
-  feature: text("feature").notNull(),
-  capability: capabilityEnum("capability").notNull(),
-  unitKind: unitKindEnum("unit_kind"),
-  unitCount: integer("unit_count"),
-  model: text("model"),
-  externalId: text("external_id"),
-  usage: jsonb("usage").$type<AiUsageSnapshot | null>(),
-  providerCredits: integer("provider_credits"),
-  costNanoUsd: bigint("cost_nano_usd", { mode: "number" }).notNull(),
-  chargedPoints: integer("charged_points").notNull().default(0),
-  status: usageStatusEnum("status").notNull(),
-  idempotencyKey: text("idempotency_key").notNull().unique(),
-  ...timestamps(),
-  settledAt: timestamp("settled_at", { withTimezone: true, mode: "date" }),
-}, (table) => [
-  index("usage_events_user_created_idx").on(table.userId, table.createdAt),
-  index("usage_events_user_capability_idx").on(table.userId, table.capability, table.createdAt),
-  index("usage_events_external_idx").on(table.provider, table.externalId),
-]);
 
 export const deviceSessions = pgTable("device_sessions", {
   id: text("id").primaryKey(),
@@ -241,38 +185,3 @@ export type MarketplaceKindRow = typeof marketplaceKinds.$inferSelect;
 export type MarketplaceCategoryRow = typeof marketplaceCategories.$inferSelect;
 export type MarketplaceItemRow = typeof marketplaceItems.$inferSelect;
 export type MarketplacePurchaseRow = typeof marketplacePurchases.$inferSelect;
-
-// MARK: - Model catalog
-
-/**
- * The models we offer, chosen by an admin on behalf of everyone.
- *
- * Discovery finds what *could* be offered — the live gateway and Google lists in
- * `lib/ai/catalog.ts`; this table decides what *is*. A row names a model by the
- * id and capability discovery reports and nothing more: display name, provider
- * and the credit estimate are still joined from the live list at read time, so a
- * provider's price change needs no edit here, and a model that stops being
- * discoverable stops being served rather than being quoted from a stale copy.
- *
- * `display_name_override` is the one exception — null means "use the provider's
- * name", which is what almost every row wants.
- */
-export const catalogModels = pgTable("catalog_models", {
-  id: text("id").primaryKey(),
-  /** The id discovery reports, e.g. `openai/gpt-5.4-mini` or `veo-3.1-generate-001`. */
-  modelId: text("model_id").notNull(),
-  capability: capabilityEnum("capability").notNull(),
-  displayNameOverride: text("display_name_override"),
-  enabled: boolean("enabled").notNull().default(true),
-  /** The model a picker preselects for this capability. At most one row per capability, enforced by a partial unique index. */
-  isDefault: boolean("is_default").notNull().default(false),
-  /** Picker order within a capability, low first; ties break on display name. */
-  sortOrder: integer("sort_order").notNull().default(0),
-  ...timestamps(),
-  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
-}, (table) => [
-  uniqueIndex("catalog_models_capability_model_idx").on(table.capability, table.modelId),
-  index("catalog_models_capability_order_idx").on(table.capability, table.sortOrder),
-]);
-
-export type CatalogModelRow = typeof catalogModels.$inferSelect;

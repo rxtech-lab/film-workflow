@@ -1,4 +1,4 @@
-import RxSubscriptionIOS
+import RxAuthSwift
 import SwiftUI
 import TipKit
 
@@ -18,7 +18,7 @@ struct AIProviderSettingsView: View {
     /// this pane changed and skip writing at all when nothing differs.
     @State private var loadedConfig = AppConfig()
 
-    @State private var subscriptionModels: [PickableModel] = []
+    @State private var subscriptionModels: [PickableModel]?
     @State private var isLoadingSubscriptionModels = false
     @State private var subscriptionModelsError: String?
 
@@ -55,34 +55,16 @@ struct AIProviderSettingsView: View {
         }
     }
 
-    private var subscriptionSummary: String {
-        let credits = String(localized: "\(CreditBalanceStore.shared.availablePoints) credits")
-        guard let plan = SubscriptionStore.shared.activePlan else { return credits }
-        return "\(plan.planName) · \(credits)"
-    }
-
     private var form: some View {
         Form {
             Section {
-                HStack {
-                    Image(systemName: AuthManager.shared.isAuthenticated ? "checkmark.circle.fill" : "person.crop.circle.badge.exclamationmark")
-                        .foregroundStyle(AuthManager.shared.isAuthenticated ? .green : .orange)
-                    Text(AuthManager.shared.isAuthenticated
-                        ? "Using your RxLab account balance"
-                        : "Sign in on the Account tab before generating")
-                    Spacer()
-                    if AuthManager.shared.isAuthenticated {
-                        // This pane decides which models are reachable, and
-                        // that depends on the plan, so name it next to the
-                        // balance rather than in a section of its own.
-                        Text(subscriptionSummary)
-                            .foregroundStyle(.secondary)
-                    }
+                if !AuthManager.shared.isAuthenticated && !AuthManager.shared.isRestoring {
+                    Label("Sign in on the Account tab before generating", systemImage: "person.crop.circle.badge.exclamationmark")
+                        .font(.caption)
                 }
-                .font(.caption)
-                .popoverTip(FilmWorkflowTips.SubscriptionCreditsTip(), arrowEdge: .top)
+                Link("Manage Flowcy subscription", destination: BackendConfig.flowcyBillingURL)
             } header: {
-                Text("RxFilm subscription")
+                Text("Flowcy subscription")
             }
 
             Section {
@@ -91,7 +73,7 @@ struct AIProviderSettingsView: View {
                 // before the user scrolls, and a stale id is easy to scroll past.
                 if !unavailableCapabilities.isEmpty {
                     Label {
-                        Text("No longer offered on your plan: \(unavailableSummary). Pick a replacement in each highlighted row below.")
+                        Text("Choose a replacement from the Flowcy catalog for each highlighted setting (\(unavailableSummary)).")
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                     }
@@ -105,7 +87,7 @@ struct AIProviderSettingsView: View {
                 subscriptionPicker("Video model", capability: .video, selection: $subscriptionVideoModel)
 
                 if isLoadingSubscriptionModels {
-                    ProgressView("Loading subscription catalog…")
+                    ProgressView("Loading Flowcy models…")
                         .controlSize(.small)
                 }
                 if let subscriptionModelsError {
@@ -120,7 +102,7 @@ struct AIProviderSettingsView: View {
             } header: {
                 Text("Default models")
             } footer: {
-                Text("Provider credentials stay on the RxFilm server. Model prices are estimates; actual usage is deducted after each operation.")
+                Text("Choose default models from the Flowcy catalog.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -181,10 +163,9 @@ struct AIProviderSettingsView: View {
             } footer: {
                 Text("""
                     Adds a second chat engine to the agent window and the caption AI \
-                    tasks, billed by that provider rather than your credits. Works with \
-                    OpenAI, Azure OpenAI, OpenRouter, Ollama, LM Studio, etc. Image, \
-                    speech, music, transcription and video always run on your \
-                    subscription. Leave it empty to use the subscription alone.
+                    tasks. Works with \
+                    OpenAI, Azure OpenAI, OpenRouter, Ollama and LM Studio. \
+                    Leave it empty to use subscription chat.
                     """)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -267,11 +248,13 @@ struct AIProviderSettingsView: View {
         }
         .onAppear {
             loadKeys()
-            Task { await loadSubscriptionModels(forceRefresh: false) }
             Task { await loadChatModels(forceRefresh: false) }
             #if os(macOS)
                 Task { await modelCatalog.loadCodexModels(forceRefresh: false) }
             #endif
+        }
+        .task(id: AuthManager.shared.isAuthenticated) {
+            await loadSubscriptionModels(forceRefresh: false)
         }
         .alert("Error", isPresented: $showError) {
             Button("OK") {}
@@ -357,7 +340,7 @@ struct AIProviderSettingsView: View {
     /// Whether `subscriptionModels` holds a catalog the server actually
     /// answered with, which is the only list a saved id can be judged against.
     private var isCatalogLoaded: Bool {
-        !isLoadingSubscriptionModels && subscriptionModelsError == nil && !subscriptionModels.isEmpty
+        !isLoadingSubscriptionModels && subscriptionModelsError == nil && subscriptionModels != nil
     }
 
     /// Every capability whose saved model the catalog no longer offers.
@@ -391,7 +374,7 @@ struct AIProviderSettingsView: View {
     }
 
     private func models(for capability: AICapability) -> [PickableModel] {
-        subscriptionModels.filter { $0.capability == capability.rawValue }
+        subscriptionModels?.filter { $0.capability == capability.rawValue } ?? []
     }
 
     @ViewBuilder
@@ -422,21 +405,25 @@ struct AIProviderSettingsView: View {
 
     @MainActor
     private func loadSubscriptionModels(forceRefresh: Bool) async {
-        guard AuthManager.shared.isAuthenticated else {
-            subscriptionModelsError = "Sign in to load the subscription model catalog."
+        let auth = AuthManager.shared
+        guard auth.isAuthenticated else {
+            subscriptionModels = nil
+            subscriptionModelsError = nil
+            isLoadingSubscriptionModels = false
             return
         }
+        let accountID = auth.currentUser?.id
         isLoadingSubscriptionModels = true
         subscriptionModelsError = nil
-        defer { isLoadingSubscriptionModels = false }
+        defer {
+            if auth.currentUser?.id == accountID { isLoadingSubscriptionModels = false }
+        }
         do {
-            async let chat = BackendModelCatalog.shared.models(capability: .chat, forceRefresh: forceRefresh)
-            async let image = BackendModelCatalog.shared.models(capability: .image, forceRefresh: forceRefresh)
-            async let transcription = BackendModelCatalog.shared.models(capability: .transcription, forceRefresh: forceRefresh)
-            async let video = BackendModelCatalog.shared.models(capability: .video, forceRefresh: forceRefresh)
-            let result = try await (chat, image, transcription, video)
-            subscriptionModels = result.0 + result.1 + result.2 + result.3
+            let models = try await BackendModelCatalog.shared.models(forceRefresh: forceRefresh)
+            guard !Task.isCancelled, auth.isAuthenticated, auth.currentUser?.id == accountID else { return }
+            subscriptionModels = models
         } catch {
+            guard !Task.isCancelled, auth.isAuthenticated, auth.currentUser?.id == accountID else { return }
             subscriptionModelsError = error.localizedDescription
         }
     }

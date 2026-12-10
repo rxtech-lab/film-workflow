@@ -78,11 +78,8 @@ struct NarrativeProjectParametersView: View {
                 }
 
                 if let selected = CaptionProvider(rawValue: project.captionProviderOverride),
-                   !selected.supportsWordTimings {
-                    Label("""
-                        \(selected.displayName) returns no word timings, so caption times will be \
-                        estimated. Azure or on-device Whisper are much more accurate here.
-                        """, systemImage: "exclamationmark.triangle")
+                   selected.wordTimingsDependOnModel {
+                    Label("Word timings depend on the selected Gateway model.", systemImage: "info.circle")
                     .font(.caption)
                     .foregroundStyle(.orange)
                 }

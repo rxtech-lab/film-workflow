@@ -23,11 +23,8 @@ nonisolated enum KeychainError: LocalizedError {
 
 /// Settings that live in the Keychain.
 ///
-/// Every AI capability except chat runs through the RxFilm subscription, so the
-/// only credential kept here is the optional OpenAI-compatible endpoint that
-/// adds an extra chat engine. The rest are model choices — not secrets, but
-/// they were always stored alongside the keys and moving them would only
-/// lose people's settings.
+/// Stores the optional OpenAI-compatible chat credential alongside the user's
+/// model selections. Existing installations retain their saved choices.
 nonisolated struct AppConfig: Codable, Equatable, Sendable {
     /// OpenAI-compatible base URL for the optional chat engine. Empty means
     /// the engine is not offered.
@@ -48,7 +45,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
     ///
     /// No Claude Code twin: `claude --effort` exists, but nothing here sets it.
     var codexReasoningEffort: String = ""
-    /// Subscription model ids, all from `GET /api/v1/models`.
+    /// Hosted model IDs from Flowcy's `GET /api/v1/models`.
     var subscriptionChatModel: String = ""
     var subscriptionImageModel: String = ""
     var subscriptionTranscriptionModel: String = ""
@@ -57,7 +54,16 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
 
     init() {}
 
-    private static let service = "com.rxlab.film-workflow"
+    /// The settings window reads both provider preferences and account state.
+    /// Give automated UI runs their own Keychain namespace for both.
+    static let keychainService: String = {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
+            return "com.rxlab.film-workflow.uitests.\(Bundle.main.bundleIdentifier ?? "app")"
+        }
+        #endif
+        return "com.rxlab.film-workflow"
+    }()
     private static let openAIEndpointAccount = "openAIEndpoint"
     private static let openAIKeyAccount = "openAIKey"
     private static let openAIModelAccount = "openAIModel"
@@ -149,7 +155,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
     private static func loadString(account: String) throws -> String {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: keychainService,
             kSecAttrAccount as String: account,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne
@@ -180,7 +186,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: keychainService,
             kSecAttrAccount as String: account
         ]
 
@@ -206,7 +212,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
     private static func deleteString(account: String) throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
+            kSecAttrService as String: keychainService,
             kSecAttrAccount as String: account
         ]
 

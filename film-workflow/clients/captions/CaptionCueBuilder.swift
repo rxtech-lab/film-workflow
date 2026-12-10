@@ -81,7 +81,7 @@ nonisolated struct CaptionCueBuilder {
                phrase.words.isEmpty {
                 continue
             }
-            if phrase.words.isEmpty {
+            if phrase.words.isEmpty || phrase.measuredCueTiming != nil {
                 out.append(contentsOf: cuesFromText(phrase, maxRunes: maxRunes))
             } else {
                 out.append(contentsOf: cuesFromWords(phrase, maxRunes: maxRunes))
@@ -170,10 +170,33 @@ nonisolated struct CaptionCueBuilder {
                 startMs: span.startMs,
                 endMs: span.endMs,
                 text: piece,
-                // No measured word timings existed, so the span is derived.
-                isEstimatedTiming: true,
+                // Subdividing a timed cue estimates its inner boundaries.
+                isEstimatedTiming: phrase.measuredCueTiming != true || pieces.count > 1,
                 locale: phrase.locale
             ))
+        }
+        // Flowcy cues carry punctuated display text alongside the recognizer's
+        // measured, often unpunctuated words. Keep both, even if the editor
+        // splits a provider cue at a shorter character limit.
+        if phrase.measuredCueTiming != nil, !phrase.words.isEmpty, !out.isEmpty {
+            var wordIndex = 0
+            for index in out.indices {
+                let first = wordIndex
+                var count = 0
+                let target = CaptionText.wordRuneCount(out[index].text)
+                while wordIndex < phrase.words.count, index == out.count - 1 || count < target {
+                    let word = phrase.words[wordIndex]
+                    out[index].words.append(CaptionWord(text: word.text, offsetMs: word.offsetMs,
+                                                       durationMs: word.durationMs, confidence: word.confidence))
+                    count += CaptionText.wordRuneCount(word.text)
+                    wordIndex += 1
+                }
+                if out.count > 1, wordIndex > first {
+                    out[index].startMs = phrase.words[first].offsetMs
+                    out[index].endMs = max(out[index].startMs + 1, phrase.words[wordIndex - 1].endMs)
+                    out[index].isEstimatedTiming = phrase.measuredCueTiming != true
+                }
+            }
         }
         return out
     }

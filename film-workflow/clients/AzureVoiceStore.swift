@@ -59,7 +59,7 @@ final class AzureVoiceStore {
 
         do {
             try AIRoute.requireSubscription()
-            let fetched: [AzureVoice] = try await BackendClient.shared.get(
+            let fetched: [AzureVoice] = try await BackendClient.flowcy.get(
                 "api/v1/ai/voices",
                 query: [URLQueryItem(name: "provider", value: "azure")]
             )

@@ -28,9 +28,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
     case appleIntelligence
     /// The endpoint, key and model from Settings › AI Provider.
     case openAICompatible
-    /// The RxFilm server, billed to the signed-in account's credits. Its model
-    /// list comes from `GET /api/v1/models`, so it is the live gateway catalog
-    /// rather than anything configured on this machine.
+    /// Hosted chat metered against the Flowcy account.
     case subscription
     /// The `claude` CLI, talking to this app over MCP. macOS only.
     case claudeCode
@@ -44,7 +42,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .appleIntelligence: return "Apple Intelligence"
         case .openAICompatible: return "OpenAI-compatible model"
-        case .subscription: return "RxFilm subscription"
+        case .subscription: return "Flowcy"
         case .claudeCode: return "Claude Code"
         case .codex: return "Codex"
         case .acp: return "ACP Client"
@@ -58,7 +56,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .appleIntelligence: return "Apple Intelligence"
         case .openAICompatible: return "OpenAI-compatible model"
-        case .subscription: return "RxFilm subscription"
+        case .subscription: return "Flowcy"
         case .claudeCode: return "Claude Code"
         case .codex: return "Codex"
         case .acp: return "ACP Client"
@@ -294,6 +292,7 @@ final class AgentBackendAvailability {
 
     /// Bumped to force the availability computed properties to re-evaluate.
     private var refreshToken = 0
+    private(set) var runtimeInstallRevision = 0
 
     private init() {}
 
@@ -302,6 +301,11 @@ final class AgentBackendAvailability {
     func refresh() {
         cliPathCache.removeAll()
         refreshToken &+= 1
+    }
+
+    func runtimeDidInstall() {
+        refresh()
+        runtimeInstallRevision &+= 1
     }
 
     // MARK: - Apple Intelligence
@@ -386,7 +390,7 @@ final class AgentBackendAvailability {
         case .codex:
             return "The codex command isn't installed."
         case .acp:
-            return "Add and select an ACP client in Settings › Agent › Clients & Accounts."
+            return "Choose Install Client in Settings › Agent to add an ACP client."
         }
     }
 

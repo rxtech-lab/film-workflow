@@ -43,7 +43,7 @@ describe("marketplace form schema", () => {
     expect(fieldsForKind(details, "audio").map((field) => field.id)).not.toContain("metadata.fontFamily");
     // Every field id the clients bind to is a path into `ItemInput`.
     expect(fieldsForKind(details, "audio").map((field) => field.id)).toEqual([
-      "kind", "categoryId", "title", "description", "pricePoints", "metadata.tags",
+      "kind", "categoryId", "title", "description", "metadata.tags",
     ]);
   });
 

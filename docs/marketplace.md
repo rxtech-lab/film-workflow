@@ -2,8 +2,10 @@
 
 The **Marketplace** window (toolbar button, or ⌘⌥M) lists items an admin has
 published through the app, agent, or website: project templates, footage,
-Remotion compositions, music, sound effects, fonts, transitions and effects. Each item has a category, a preview image and
-optionally a preview video, and a price in credits (0 = free).
+Remotion compositions, music, sound effects, fonts, transitions and effects.
+Each item has a category, a preview image and optionally a preview video.
+New listings are free. Previously purchased assets remain available to their
+owners.
 
 Music and sound-effect detail sheets include audio playback, seeking and pause.
 They play the public preview when available, otherwise installed audio or an
@@ -47,10 +49,9 @@ first tags.
   service once per feature card. Reopen it from **RxFilmStudio → What's New…**;
   **Explore Marketplace** closes the sheet and opens the catalog.
 - Browse by kind in the navigation sidebar; the kinds, their icons and the selected kind's categories all come from the backend, with item counts. The sidebar can be resized or hidden, and search filters the grid. Click a card to open its detail sheet; hovering a card with a video preview plays it in place, muted.
-- Signed-out users can browse. Buying and installing need an RxLab account.
-- **Buy** charges the price through rx-subscription in one hold-and-settle; a
-  retried purchase re-attaches to the same hold and row, so nothing is charged
-  twice. A refused purchase raises the usual "Not enough credits" alert.
+- Signed-out users can browse. Installing requires an RxLab account.
+- The purchase endpoint records free claims and returns existing entitlements.
+  Previously priced assets are available to existing owners.
 - **Install** fetches a short-lived download URL and streams the content file
   to `~/Library/Application Support/com.rxlab.film-workflow/Marketplace/<kind>/<itemId>/`
   beside a `manifest.json` and a cached preview still. Installed items are
@@ -318,9 +319,8 @@ Changing template content returns it to draft and requires a fresh mock
 preview; saving identical structured content preserves the existing preview.
 
 **Use in Current Film** opens a film-bound agent conversation. The agent
-inspects footage, proposes matches, asks for missing shots, offers generation,
-and shows separate dependency prices. Missing paid items are purchased with
-the card's Buy button before use. Unavailable required dependencies block
+inspects footage, proposes matches, asks for missing shots, and offers generation.
+Previously priced dependencies require an existing purchase. Unavailable required dependencies block
 application with an explanation. Remotion dependencies are imported with their
 prompt and prepared by the agent before final rendering.
 

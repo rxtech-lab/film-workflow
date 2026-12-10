@@ -4,88 +4,331 @@ import RxAgentSDK
 import RxAgentManagement
 
 struct AgentManagementView: View {
+    var inSettings = false
     @Environment(\.dismiss) private var dismiss
     @State private var store = AgentManagementStore.shared
-    @State private var editor: ManagedACPClient?
-    @State private var browsing = false
+    @State private var availability = AgentBackendAvailability.shared
+    @State private var showCatalog = false
+    @State private var showPreferences = false
+    @State private var editing: ManagedACPClient?
+    @State private var updating: ManagedACPClient?
     @State private var removing: ManagedACPClient?
-    @State private var busy = false
+    @State private var account: ManagedACPClient?
+    @State private var signOut = false
+    @State private var operation: String?
     @State private var message: String?
+    @State private var error: String?
     @State private var refreshID = UUID()
-    @State private var acpAccount: ManagedACPClient?
-    @State private var acpSignOut = false
+    @State private var registryVersions: [String: String] = [:]
+
+    private var installedRuntimes: [CLIAccountProvider] {
+        CLIAccountProvider.filmDisplayOrder.filter {
+            availability.executablePath(for: $0.filmBackend) != nil
+        }
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Agent Runtimes").font(.headline)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Agent").font(.title3.weight(.semibold))
+                    Text("Manage your installed agent runtimes and accounts.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
-                Button("Refresh", systemImage: "arrow.clockwise") {
-                    refreshID = UUID()
-                    Task { await store.load() }
-                }.labelStyle(.iconOnly).buttonStyle(.plain).help("Refresh runtime status")
-            }.padding(20)
-            Divider()
+                Button("Refresh", systemImage: "arrow.clockwise") { refresh() }
+                    .labelStyle(.iconOnly)
+                    .help("Refresh installed agents")
+                Button("Install Client…") { showCatalog = true }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("agent.installClient")
+            }
+
             ScrollView {
-                LazyVStack(spacing: 12) {
-                    ForEach([CLIAccountProvider.claude, .codex]) { provider in
-                        CLIRuntimeRow(provider: provider, refreshID: refreshID)
-                    }
-                    ForEach(store.clients) { client in
-                        AgentRuntimeRow(name: client.name, installed: FileManager.default.isExecutableFile(atPath: client.command),
-                            version: client.version ?? "Custom ACP client",
-                            detail: store.selectedID == client.id ? "Default ACP client" : (client.enabled ? "ACP" : "Disabled"),
-                            path: client.command) {
-                            Button("Sign In…") { acpAccount = client; acpSignOut = false }
-                            Button("Sign Out…") { acpAccount = client; acpSignOut = true }
-                            Divider()
-                            Button("Use for ACP engine") {
-                                store.selectedID = client.id
-                                message = "ACP engine default updated. New conversations will use \(client.name)."
-                            }.disabled(!client.enabled)
-                            Button("Edit…") { editor = client }
-                            Button("Remove…", role: .destructive) { removing = client }
+                LazyVStack(spacing: 8) {
+                    ForEach(installedRuntimes) { provider in
+                        if let binary = availability.executablePath(for: provider.filmBackend) {
+                            ManagedCLIRuntimeRow(provider: provider, binary: binary, refreshID: refreshID)
                         }
                     }
-                }.padding(20)
-            }
-            Divider()
-            HStack {
-                Menu("Add Client", systemImage: "plus") {
-                    Button("Download from ACP Registry…") { browsing = true }
-                    Button("Add Custom Client…") { editor = ManagedACPClient(name: "", command: "") }
-                }.fixedSize()
-                Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
-            }.padding(16)
-        }
-        .frame(width: 720, height: 530)
-        .task { await store.load(); message = store.loadError }
-        .sheet(item: $acpAccount) { ACPAccountSheet(client: $0, signOut: acpSignOut) }
-        .sheet(item: $editor) { ACPClientEditor(client: $0) }
-        .sheet(isPresented: $browsing) { ACPRegistrySheet() }
-        .confirmationDialog("Remove \(removing?.name ?? "client")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
-            if let client = removing {
-                Button("Remove Client", role: .destructive) {
-                    removing = nil; busy = true
-                    Task {
-                        do { try await store.remove(client); message = "Client removed." }
-                        catch { message = error.localizedDescription }
-                        busy = false
+                    ForEach(store.clients) { client in
+                        installedACPRow(client)
+                    }
+                    if installedRuntimes.isEmpty && store.clients.isEmpty {
+                        ContentUnavailableView("No Agents Installed", systemImage: "terminal",
+                            description: Text("Choose Install Client to add Codex, Claude Code, or an ACP client."))
                     }
                 }
             }
-            Button("Cancel", role: .cancel) { removing = nil }
-        } message: { Text("Downloaded files are removed. The provider account stays signed in.") }
-        .disabled(busy)
-        .overlay { if busy { ProgressView("Removing client…").padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)) } }
-        .alert("Agent Management", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-            Button("OK") { message = nil }
-        } message: { Text(message ?? "") }
+            HStack {
+                Button("Agent Preferences…", systemImage: "slider.horizontal.3") { showPreferences = true }
+                Spacer()
+                if !inSettings { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction) }
+            }
+        }
+        .padding(24)
+        .frame(width: inSettings ? nil : 620, height: inSettings ? nil : 560)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task {
+            availability.refresh()
+            await store.load()
+            error = store.loadError
+        }
+        .task(id: store.clients.compactMap(\.registryID)) {
+            await refreshRegistryVersions()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            availability.refresh()
+            refreshID = UUID()
+        }
+        .onChange(of: availability.runtimeInstallRevision) { refreshID = UUID() }
+        .sheet(isPresented: $showCatalog, onDismiss: refresh) { AgentInstallCatalogView() }
+        .sheet(isPresented: $showPreferences) {
+            NavigationStack {
+                AgentPreferencesView().navigationTitle("Agent Preferences")
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showPreferences = false } } }
+            }.frame(width: 540, height: 560)
+        }
+        .sheet(item: $account) { ACPAccountSheet(client: $0, signOut: signOut) }
+        .sheet(item: $editing) { ACPClientEditor(client: $0) }
+        .sheet(item: $updating) { ACPRegistryInstallSheet(client: $0) }
+        .confirmationDialog("Remove ACP client?", isPresented: Binding(
+            get: { removing != nil }, set: { if !$0 { removing = nil } }
+        ), presenting: removing) { client in
+            Button("Remove", role: .destructive) {
+                operation = "Removing \(client.name)…"
+                Task {
+                    defer { operation = nil }
+                    do {
+                        try await store.remove(client)
+                        message = "\(client.name) removed."
+                    } catch { self.error = error.localizedDescription }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { client in Text("Film Studio will remove \(client.name) and its managed files.") }
+        .disabled(operation != nil)
+        .overlay { if let operation { AgentOperationIndicator(title: operation) } }
+        .overlay(alignment: .bottom) {
+            if let message {
+                HStack {
+                    Text(message)
+                    Button("Dismiss") { self.message = nil }
+                }.padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8)).padding(.bottom, 64)
+            }
+        }
+        .alert("Agent Management", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+            Button("OK", role: .cancel) { error = nil }
+        } message: { Text(error ?? "") }
+    }
+
+    private func installedACPRow(_ client: ManagedACPClient) -> some View {
+        let registryVersion = client.registryID.flatMap { registryVersions[$0] }
+        let update = registryVersion.flatMap { $0 == client.version ? nil : $0 }
+        return AgentCard(symbol: "puzzlepiece.extension", name: client.name, badge: "ACP",
+            detail: client.enabled
+                ? (store.selectedID == client.id ? String(localized: "Default ACP client") : String(localized: "Enabled"))
+                : String(localized: "Disabled"),
+            path: client.command, version: client.version, update: update) {
+            Menu("Manage…") {
+                Button("Sign In…") { signOut = false; account = client }
+                Button("Sign Out…") { signOut = true; account = client }
+                Divider()
+                if client.registryID != nil {
+                    if let update {
+                        Button("Update to \(update)…") { updating = client }
+                    } else {
+                        Button("Check for Update…") { updating = client }
+                    }
+                }
+                Button("Use as Default ACP Client") {
+                    store.selectedID = client.id
+                    message = "\(client.name) is the default ACP client."
+                }.disabled(!client.enabled || client.id == store.selectedID)
+                Button("Edit…") { editing = client }
+                Divider()
+                Button("Remove…", role: .destructive) { removing = client }
+            }.fixedSize().controlSize(.small)
+        }
+    }
+
+    private func refreshRegistryVersions() async {
+        guard store.clients.contains(where: { $0.registryID != nil }) else { return }
+        guard let entries = try? await store.service.registry(), !Task.isCancelled else { return }
+        registryVersions = Dictionary(entries.filter(\.canInstall).map { ($0.id, $0.version) },
+            uniquingKeysWith: { current, _ in current })
+    }
+
+    private func refresh() {
+        availability.refresh()
+        refreshID = UUID()
+        Task {
+            await store.load()
+            error = store.loadError
+            await refreshRegistryVersions()
+        }
     }
 }
 
-private struct ACPClientEditor: View {
+extension CLIAccountProvider {
+    static var filmDisplayOrder: [Self] { [.claude, .codex] }
+    var filmDisplayName: String { self == .claude ? "Claude Code" : "Codex" }
+    var filmBackend: AgentBackend { self == .claude ? .claudeCode : .codex }
+}
+
+struct AgentCard<Actions: View>: View {
+    let symbol: String
+    let name: String
+    let badge: String
+    let detail: String
+    var path: String? = nil
+    var version: String? = nil
+    var update: String? = nil
+    @ViewBuilder var actions: () -> Actions
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: symbol)
+                .foregroundStyle(symbol == "checkmark.circle.fill" ? Color.green : Color.secondary)
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(name).font(.body.weight(.medium))
+                    if !badge.isEmpty {
+                        Text(LocalizedStringKey(badge)).font(.caption.weight(.medium))
+                            .foregroundStyle(badge == "Installed" ? Color.green : Color.secondary)
+                    }
+                    if let version, !version.isEmpty {
+                        Text(version).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                if !detail.isEmpty {
+                    Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                }
+                if let path {
+                    Text(path).font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        .textSelection(.enabled).help(path)
+                }
+                if let update {
+                    Text("Update available: \(update)").font(.caption.weight(.medium)).foregroundStyle(.green)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            actions()
+        }
+        .padding(10)
+        .background(.background, in: RoundedRectangle(cornerRadius: 8))
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary) }
+    }
+}
+
+struct AgentOperationIndicator: View {
+    let title: String
+    var body: some View {
+        ProgressView(title).padding(20)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+private struct ManagedCLIRuntimeRow: View {
+    let provider: CLIAccountProvider
+    let binary: String
+    let refreshID: UUID
+    @State private var version = ""
+    @State private var status = "Checking account…"
+    @State private var busy = false
+    @State private var message: String?
+    @State private var signOut = false
+    @State private var installing = false
+    @State private var latest: String?
+
+    private var installedRelease: String? {
+        guard let range = version.range(of: #"[0-9]+\.[0-9]+\.[0-9]+"#, options: .regularExpression) else { return nil }
+        return String(version[range])
+    }
+
+    private var update: String? {
+        guard let latest, let installedRelease,
+              latest.compare(installedRelease, options: .numeric) == .orderedDescending else { return nil }
+        return latest
+    }
+
+    private var accountDescription: String {
+        switch status {
+        case "Signed in": return String(localized: "Signed in")
+        case "Signed out": return String(localized: "Signed out")
+        case "Checking account…": return String(localized: "Checking account…")
+        case "Account status unavailable": return String(localized: "Account status unavailable")
+        default:
+            if status.hasPrefix("Signed in as ") {
+                return String(localized: "Signed in as \(String(status.dropFirst("Signed in as ".count)))")
+            }
+            return status
+        }
+    }
+
+    var body: some View {
+        AgentCard(symbol: "checkmark.circle.fill", name: provider.filmDisplayName,
+            badge: "Installed", detail: accountDescription, path: binary, version: installedRelease ?? version, update: update) {
+            Menu("Manage…") {
+                Button(status.hasPrefix("Signed in") ? "Re-sign In…" : "Sign In…") {
+                    Task {
+                        do {
+                            try provider.openSignIn(binary: binary, path: await ShellEnvironment.shared.resolvedPath())
+                            message = "Complete sign-in in Terminal and your browser."
+                        } catch { message = error.localizedDescription }
+                    }
+                }
+                if status != "Signed out" { Button("Sign Out…") { signOut = true } }
+                Divider()
+                if let update {
+                    Button("Update to \(update)…") { installing = true }
+                } else {
+                    Button("Update Runtime…") { installing = true }
+                }
+                Button("Refresh Status") { Task { await refresh() } }
+            }.fixedSize().controlSize(.small)
+        }
+        .task(id: refreshID) { await refresh() }
+        .task(id: installedRelease) {
+            guard installedRelease != nil else { return }
+            latest = try? await AgentManagementStore.shared.service.runtimeVersions(provider).first
+        }
+        .sheet(isPresented: $installing, onDismiss: { Task { await refresh() } }) {
+            CLIRuntimeInstallSheet(provider: provider, initialVersion: update)
+        }
+        .disabled(busy)
+        .overlay { if busy { AgentOperationIndicator(title: "Signing out…") } }
+        .confirmationDialog("Sign out of \(provider.filmDisplayName)?", isPresented: $signOut, titleVisibility: .visible) {
+            Button("Sign Out", role: .destructive) {
+                busy = true
+                Task {
+                    defer { busy = false }
+                    do {
+                        _ = try await AgentCommand.run(binary, arguments: provider.logoutArguments, path: await ShellEnvironment.shared.resolvedPath())
+                        await refresh()
+                        message = accountDescription
+                    } catch { message = error.localizedDescription }
+                }
+            }
+        } message: { Text("This signs out other apps that use this CLI account.") }
+        .alert(provider.filmDisplayName, isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK") { message = nil }
+        } message: { Text(message ?? "") }
+    }
+
+    private func refresh() async {
+        let path = await ShellEnvironment.shared.resolvedPath()
+        let output = try? await AgentCommand.run(binary, arguments: ["--version"], path: path)
+        let account = try? await provider.status(binary: binary, path: path)
+        guard !Task.isCancelled else { return }
+        version = output?.output.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        status = account ?? "Account status unavailable"
+    }
+}
+
+struct ACPClientEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var client: ManagedACPClient
     @State private var arguments = ""
@@ -125,194 +368,6 @@ private struct ACPClientEditor: View {
             catch { self.error = error.localizedDescription }
             busy = false
         }
-    }
-}
-
-private struct ACPRegistrySheet: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var entries: [AgentRegistryEntry] = []
-    @State private var query = ""
-    @State private var selected: AgentRegistryEntry?
-    @State private var busy = false
-    @State private var loading = true
-    @State private var error: String?
-    var body: some View {
-        NavigationStack {
-            List(entries.filter { $0.canInstall && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }) { entry in
-                Button { selected = entry } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.name).font(.headline)
-                        Text(entry.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                        Text(entry.version).font(.caption2)
-                    }.padding(.vertical, 4)
-                }.buttonStyle(.plain)
-            }.searchable(text: $query).navigationTitle("ACP Registry")
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() }.disabled(busy) }
-                    ToolbarItem { Button("Reload", systemImage: "arrow.clockwise") { Task { await load() } }.disabled(busy || loading) }
-                }
-        }.frame(width: 560, height: 540)
-            .task { await load() }
-            .disabled(busy)
-            .interactiveDismissDisabled(busy)
-            .overlay { if loading || busy { ProgressView(busy ? "Downloading and installing…" : "Loading registry…").padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16)) } }
-            .confirmationDialog("Install \(selected?.name ?? "client")?", isPresented: Binding(get: { selected != nil }, set: { if !$0 { selected = nil } }), titleVisibility: .visible) {
-                if let entry = selected { Button("Download & Install") { selected = nil; install(entry) } }
-                Button("Cancel", role: .cancel) { selected = nil }
-            } message: { Text("This downloads and runs third-party software from the ACP registry.") }
-            .alert("ACP Registry", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
-    }
-    private func load() async {
-        loading = true
-        do { entries = try await AgentManagementStore.shared.service.registry() }
-        catch { self.error = error.localizedDescription }
-        loading = false
-    }
-    private func install(_ entry: AgentRegistryEntry) {
-        busy = true
-        Task {
-            let store = AgentManagementStore.shared
-            do {
-                let path = await ShellEnvironment.shared.resolvedPath()
-                var client = try await store.service.install(entry, path: path)
-                let previous = store.clients.first { $0.registryID == entry.id }
-                if let previous { client.id = previous.id; client.enabled = previous.enabled }
-                do { try await store.save(client) }
-                catch { try? await store.service.removeFiles(for: client); throw error }
-                dismiss()
-            } catch { self.error = error.localizedDescription }
-            busy = false
-        }
-    }
-}
-
-
-#endif
-
-#if os(macOS)
-/// All runtimes use the same row hierarchy and an explicit Manage dropdown.
-private struct AgentRuntimeRow<Actions: View>: View {
-    let name: String
-    let installed: Bool
-    let version: String
-    let detail: String
-    let path: String
-    @ViewBuilder var actions: () -> Actions
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: installed ? "checkmark.circle.fill" : "circle.dashed")
-                .font(.title3).foregroundStyle(installed ? .green : .secondary)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(name).font(.headline)
-                    Text(installed ? "Installed" : "Unavailable").foregroundStyle(installed ? .green : .secondary)
-                    if !version.isEmpty { Text(version).foregroundStyle(.secondary).lineLimit(1) }
-                }
-                if !detail.isEmpty { Text(detail).font(.caption).foregroundStyle(.secondary) }
-                Text(path).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-                    .lineLimit(2).textSelection(.enabled).help(path)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Menu("Manage", content: actions).menuStyle(.borderedButton).fixedSize()
-        }
-        .padding(14)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).stroke(.quaternary, lineWidth: 1) }
-    }
-}
-
-private struct CLIRuntimeRow: View {
-    let provider: CLIAccountProvider
-    let refreshID: UUID
-    @State private var binary: String?
-    @State private var version = ""
-    @State private var status = "Checking…"
-    @State private var busy = false
-    @State private var message: String?
-    @State private var signOut = false
-    @State private var installing = false
-    var body: some View {
-        AgentRuntimeRow(name: provider == .codex ? "Codex" : "Claude Code", installed: binary != nil,
-            version: version, detail: status, path: binary ?? "Not installed on this Mac") {
-            Button("Sign In…") { signIn() }.disabled(binary == nil)
-            Button("Sign Out…", role: .destructive) { signOut = true }.disabled(binary == nil)
-            Divider()
-            Button(binary == nil ? "Download & Install…" : "Update Runtime…") { installing = true }
-            Button("Refresh Status") { Task { await refresh(); await refreshModels() } }
-        }
-        .task(id: refreshID) { await refresh() }
-        .sheet(isPresented: $installing, onDismiss: { Task { await refresh(); await refreshModels() } }) { CLIRuntimeInstallSheet(provider: provider) }
-        .disabled(busy)
-        .overlay { if busy { ProgressView("Updating account…").padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10)) } }
-        .confirmationDialog("Sign out of \(provider.name)?", isPresented: $signOut, titleVisibility: .visible) {
-            Button("Sign Out", role: .destructive) {
-                guard let binary else { return }
-                busy = true
-                Task {
-                    do {
-                        _ = try await AgentCommand.run(binary, arguments: provider.logoutArguments, path: await ShellEnvironment.shared.resolvedPath())
-                        await refresh(); message = "Signed out."
-                    } catch { message = error.localizedDescription }
-                    busy = false
-                }
-            }
-        } message: { Text("Other apps using this CLI account will also be signed out.") }
-        .alert("Agent Runtime", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK") { message = nil } } message: { Text(message ?? "") }
-    }
-    private func refresh() async {
-        let managed = AgentManagementStore.shared.service.runtimePath(provider)
-        binary = FileManager.default.isExecutableFile(atPath: managed) ? managed : await ShellEnvironment.shared.findBinary(named: provider.rawValue)
-        guard let binary else { status = "Install this runtime to connect your account."; version = ""; return }
-        let path = await ShellEnvironment.shared.resolvedPath()
-        do {
-            version = try await AgentCommand.run(binary, arguments: ["--version"], path: path).output.trimmingCharacters(in: .whitespacesAndNewlines)
-            status = try await provider.status(binary: binary, path: path)
-        } catch { status = "Status unavailable" }
-        AgentBackendAvailability.shared.refresh()
-    }
-    private func refreshModels() async {
-        guard provider == .codex else { return }
-        await AgentModelCatalog.shared.loadCodexModels(forceRefresh: true)
-        if let error = AgentModelCatalog.shared.codexModelsError { message = error }
-    }
-    private func signIn() {
-        guard let binary else { return }
-        Task {
-            do {
-                try provider.openSignIn(binary: binary, path: await ShellEnvironment.shared.resolvedPath())
-                message = "Complete sign-in in Terminal and your browser, then choose Manage → Refresh Status."
-            } catch { message = error.localizedDescription }
-        }
-    }
-}
-
-private struct CLIRuntimeInstallSheet: View {
-    let provider: CLIAccountProvider
-    @Environment(\.dismiss) private var dismiss
-    @State private var busy = false
-    @State private var message: String?
-    var body: some View {
-        NavigationStack {
-            Form {
-                Text("Download the latest \(provider.name) runtime from its official npm package.")
-                Text("Requires Node.js and npm. The runtime is installed in Film Studio’s Application Support folder.").foregroundStyle(.secondary)
-                Button("Download & Install") {
-                    busy = true
-                    Task {
-                        do {
-                            _ = try await AgentManagementStore.shared.service.installRuntime(provider, path: await ShellEnvironment.shared.resolvedPath())
-                            AgentBackendAvailability.shared.refresh()
-                            dismiss()
-                        } catch { message = error.localizedDescription }
-                        busy = false
-                    }
-                }.disabled(busy)
-            }.formStyle(.grouped).navigationTitle("Install Runtime")
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(busy) } }
-        }.frame(width: 500, height: 280)
-            .interactiveDismissDisabled(busy)
-            .overlay { if busy { ProgressView("Downloading runtime…").padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)) } }
-            .alert("Runtime Installation", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("OK") { message = nil } } message: { Text(message ?? "") }
     }
 }
 

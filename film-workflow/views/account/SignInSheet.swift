@@ -48,7 +48,7 @@ struct SignInSheet: View {
                 manager: manager,
                 appearance: RxSignInAppearance(
                     title: "Sign in to RxLab",
-                    subtitle: "Manage credits and subscription usage."
+                    subtitle: "View your Flowcy usage and billing."
                 ),
                 style: .native,
                 onAuthSuccess: {

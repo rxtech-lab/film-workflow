@@ -20,8 +20,8 @@ final class CaptionSettings {
     }
 
     /// Provider used for narrative captions, where only the timings come from
-    /// ASR. Defaults to Azure because word timings are what make alignment
-    /// work, and Gemini doesn't return them.
+    /// ASR. Existing projects retain their selected provider. Local Whisper
+    /// can supply the word timings used for word-level alignment.
     var narrativeProvider: CaptionProvider {
         didSet {
             guard narrativeProvider != oldValue else { return }

@@ -1,7 +1,16 @@
 import Foundation
 
 actor BackendClient {
-    static let shared = BackendClient()
+    static let shared = BackendClient(baseURL: BackendConfig.apiBaseURL)
+    static let flowcy = BackendClient(baseURL: BackendConfig.flowcyBaseURL, isFlowcy: true)
+
+    private let baseURL: URL
+    private let isFlowcy: Bool
+
+    private init(baseURL: URL, isFlowcy: Bool = false) {
+        self.baseURL = baseURL
+        self.isFlowcy = isFlowcy
+    }
 
     private let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
@@ -96,12 +105,13 @@ actor BackendClient {
         guard let token = await AuthManager.shared.accessToken, !token.isEmpty else {
             throw BackendError.notSignedIn
         }
-        var url = BackendConfig.apiBaseURL.appending(path: path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+        var url = baseURL.appending(path: path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
         if !query.isEmpty {
             url.append(queryItems: query)
         }
         var request = URLRequest(url: url)
         request.httpMethod = method
+        if isFlowcy { request.setValue("true", forHTTPHeaderField: "X-Flowcy-Require-Subscription") }
         request.httpBody = body
         request.timeoutInterval = 300
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -121,27 +131,7 @@ actor BackendClient {
             catch { throw BackendError.unauthorized }
             return try await perform(path: path, method: method, body: body, query: query, contentType: contentType, idempotencyKey: idempotencyKey, retryingAuth: false)
         }
-        if http.statusCode == 402 {
-            let payload = try? decoder.decode(CreditErrorPayload.self, from: data)
-            throw BackendError.insufficientCredits(
-                available: payload?.availablePoints ?? 0,
-                required: payload?.requiredPoints ?? 0,
-                creditsURL: payload?.creditsUrl.flatMap { URL(string: $0, relativeTo: BackendConfig.webBaseURL) }
-            )
-        }
-        guard (200..<300).contains(http.statusCode) else {
-            let payload = try? decoder.decode(ErrorPayload.self, from: data)
-            // Neither field is filled in here: this layer never sees the
-            // request. The client that sent it names them — see
-            // `BackendError.namingModel(_:capability:)`.
-            if payload?.code == "model_not_allowed" { throw BackendError.modelUnavailable(model: "", capability: nil) }
-            if payload?.code == "price_not_found" { throw BackendError.priceUnavailable(payload?.error ?? "model") }
-            if http.statusCode == 408 || http.statusCode == 429 {
-                throw BackendError.server(http.statusCode, payload?.error)
-            }
-            if (400..<500).contains(http.statusCode) { throw BackendError.badRequest(payload?.error ?? "The request was rejected.") }
-            throw BackendError.server(http.statusCode, payload?.error)
-        }
+        try await validate(data: data, response: http)
         return data
     }
 
@@ -155,7 +145,7 @@ actor BackendClient {
         guard let token = await AuthManager.shared.accessToken, !token.isEmpty else {
             throw BackendError.notSignedIn
         }
-        let url = BackendConfig.apiBaseURL.appending(
+        let url = baseURL.appending(
             path: path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         )
         var request = URLRequest(url: url)
@@ -188,11 +178,24 @@ actor BackendClient {
                 retryingAuth: false
             )
         }
-        try validate(data: data, response: http)
+        try await validate(data: data, response: http)
         return data
     }
 
-    private func validate(data: Data, response http: HTTPURLResponse) throws {
+    func validate(
+        data: Data,
+        response http: HTTPURLResponse,
+        showFlowcyPlans: @MainActor () -> Void = { FlowcySubscriptionNavigation.shared.showPlans() }
+    ) async throws {
+        if http.statusCode == 401 { throw BackendError.unauthorized }
+        if isFlowcy, http.statusCode == 402 {
+            let payload = try? decoder.decode(ErrorPayload.self, from: data)
+            if payload?.code == "flowcy_subscription_required" {
+                await showFlowcyPlans()
+                throw BackendError.flowcySubscriptionRequired
+            }
+            throw BackendError.server(402, payload?.error)
+        }
         if http.statusCode == 402 {
             let payload = try? decoder.decode(CreditErrorPayload.self, from: data)
             throw BackendError.insufficientCredits(
@@ -203,7 +206,8 @@ actor BackendClient {
         }
         guard (200..<300).contains(http.statusCode) else {
             let payload = try? decoder.decode(ErrorPayload.self, from: data)
-            if payload?.code == "model_not_allowed" {
+            if payload?.code == "model_not_allowed"
+                || (isFlowcy && http.statusCode == 403 && payload?.error == "Agent model is not available") {
                 throw BackendError.modelUnavailable(model: "", capability: nil)
             }
             if payload?.code == "price_not_found" {
@@ -219,7 +223,23 @@ actor BackendClient {
         }
     }
 
-    private struct ErrorPayload: Decodable { let code: String?; let error: String? }
+    private struct ErrorPayload: Decodable {
+        let code: String?
+        let error: String?
+
+        private enum Keys: String, CodingKey { case code, error, message }
+
+        init(from decoder: Decoder) throws {
+            let body = try decoder.container(keyedBy: Keys.self)
+            if let detail = try? body.nestedContainer(keyedBy: Keys.self, forKey: .error) {
+                code = try detail.decodeIfPresent(String.self, forKey: .code)
+                error = try detail.decodeIfPresent(String.self, forKey: .message)
+            } else {
+                code = try body.decodeIfPresent(String.self, forKey: .code)
+                error = try body.decodeIfPresent(String.self, forKey: .error)
+            }
+        }
+    }
     private struct CreditErrorPayload: Decodable {
         let availablePoints: Int
         let requiredPoints: Int

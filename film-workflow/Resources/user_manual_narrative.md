@@ -18,8 +18,7 @@ Switching providers keeps each speaker's voice choice for both providers, so you
 and forth without losing your casting. Per-paragraph emotion cues are cleared on a switch, because
 they are provider-specific.
 
-Azure needs a **Subscription key** and a **Region or endpoint** in **Settings › AI Provider**.
-Gemini uses the **Google AI API key**.
+Both providers use your Flowcy subscription. Sign in through **Settings › Account**.
 
 ## Scene, notes and context
 
@@ -49,7 +48,7 @@ With Azure, each speaker has a **Voice parameters** disclosure holding:
 **Reset parameters** clears all of them back to the defaults. A summary of anything non-default is
 shown next to the disclosure label, so you can see at a glance which speakers have been tuned.
 
-If the Azure voice list is empty, check your Azure credentials in Settings and use **Retry**.
+If the Azure voice list is empty, check your connection and account sign-in, then choose **Retry**.
 
 ## Write the script
 

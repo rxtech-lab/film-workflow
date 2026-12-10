@@ -1,15 +1,10 @@
 import Foundation
 
 enum BackendMusicClient {
-    private struct Image: Encodable {
-        let mimeType: String
-        let base64: String
-    }
-
     private struct Request: Encodable {
         let prompt: String
         let responseMimeType: String?
-        let images: [Image]
+        let images: [BackendMediaUpload.Image]
     }
 
     private struct Started: Decodable {
@@ -23,7 +18,6 @@ enum BackendMusicClient {
             let mimeType: String?
             let lyricsText: String?
             let durationSeconds: Double?
-            let chargedPoints: Int?
         }
         struct Failure: Decodable { let code: String?; let message: String? }
         let id: String
@@ -36,15 +30,15 @@ enum BackendMusicClient {
 
     static func generate(
         prompt: String,
-        imageDataPairs: [(mimeType: String, base64: String)],
+        images: [BackendMediaUpload.Image],
         responseMimeType: String?
     ) async throws -> LyriaResponse {
-        let started: Started = try await BackendClient.shared.post(
+        let started: Started = try await BackendClient.flowcy.post(
             "api/v1/ai/music",
             body: Request(
                 prompt: prompt,
                 responseMimeType: responseMimeType,
-                images: imageDataPairs.map { Image(mimeType: $0.mimeType, base64: $0.base64) }
+                images: images
             ),
             idempotencyKey: "music:\(UUID().uuidString)"
         )
@@ -52,7 +46,7 @@ enum BackendMusicClient {
         let deadline = Date().addingTimeInterval(20 * 60)
         while Date() < deadline {
             try Task.checkCancellation()
-            let job: Job = try await BackendClient.shared.get(
+            let job: Job = try await BackendClient.flowcy.get(
                 started.pollUrl.isEmpty ? "api/v1/jobs/\(started.jobId)" : started.pollUrl
             )
             switch job.status {
@@ -64,7 +58,6 @@ enum BackendMusicClient {
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                     throw BackendError.server((response as? HTTPURLResponse)?.statusCode ?? 0, nil)
                 }
-                await CreditBalanceStore.shared.refresh()
                 return LyriaResponse(
                     lyricsText: job.resultMeta?.lyricsText,
                     audioData: data,

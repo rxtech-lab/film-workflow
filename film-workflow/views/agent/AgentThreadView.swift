@@ -1,6 +1,9 @@
 import RxAgentSDK
 import SwiftData
 import SwiftUI
+#if os(macOS)
+import RxAgentManagement
+#endif
 import TipKit
 
 /// One thread's transcript and composer.
@@ -20,13 +23,23 @@ struct AgentThreadView: View {
     /// applying can write the outcome back onto it.
     @State private var reviewingRow: AgentMessage?
     @State private var showClearConfirm = false
+    @State private var installingClient = false
 
     private var threadID: UUID { thread.id }
     private var run: AgentController.Run { controller.run(for: threadID) }
 
+    private var availableACPClientID: String {
+        #if os(macOS)
+        if controller.backend(for: thread) == .acp {
+            return thread.availableACPClient(in: .shared)?.id ?? ""
+        }
+        #endif
+        return ""
+    }
+
     var body: some View {
         Group {
-            if let agent = controller.agent(for: thread) {
+            if let agent = controller.agent(for: thread), !run.preparationFailed {
                 chat(agent)
             } else {
                 placeholder
@@ -57,6 +70,9 @@ struct AgentThreadView: View {
         .sheet(item: $reviewingRow) { row in
             reviewSheet(row)
         }
+        #if os(macOS)
+        .sheet(isPresented: $installingClient) { AgentInstallCatalogView() }
+        #endif
         // The error bar already carries the same sentence, so this is not
         // about telling the user twice: the bar cannot open Settings, and a
         // thread pointed at a model the account can't use fails every turn
@@ -68,7 +84,8 @@ struct AgentThreadView: View {
             )
         )
         // One preparation task covers engine, model and ACP configuration changes together.
-        .task(id: [thread.backendRaw, thread.modelOverridesJSON ?? "", thread.acpClientJSON ?? ""]) {
+        .task(id: [thread.id.uuidString, controller.backend(for: thread).rawValue, thread.modelOverridesJSON ?? "",
+                   thread.acpClientJSON ?? "", availableACPClientID, String(controller.runtimeRevision(for: threadID))]) {
             await controller.prepare(thread: thread, context: modelContext)
         }
         .onAppear { controller.markSeen(threadID) }
@@ -96,7 +113,7 @@ struct AgentThreadView: View {
             accessories: {
                 // The composer lays accessories out in a row, so these read as
                 // two chips side by side: engine (and model), then thinking.
-                AgentEngineMenu(thread: thread)
+                engineMenu
                 AgentThinkingMenu(thread: thread)
             }
         )
@@ -124,9 +141,17 @@ struct AgentThreadView: View {
             Text("Type @ to pick footage, / for commands.")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
+            #if os(macOS)
+            engineMenu
+                .padding(.top, 4)
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(20)
+    }
+
+    private var engineMenu: some View {
+        AgentEngineMenu(thread: thread) { installingClient = true }
     }
 
     private func errorBar(_ message: String) -> some View {

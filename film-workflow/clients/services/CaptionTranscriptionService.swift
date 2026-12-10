@@ -327,7 +327,7 @@ enum CaptionTranscriptionService {
             if !hasWordTimings {
                 parts.append(
                     "\(provider.displayName) returned no word timings, so caption times are "
-                    + "estimated from text length. Azure or on-device Whisper give real timings."
+                    + "estimated from text length. Use on-device Whisper for word timings."
                 )
             } else {
                 parts.append(
@@ -437,8 +437,6 @@ enum CaptionTranscriptionService {
                 termsHint: hint
             )
         case .gemini:
-            // One subscription field serves every provider; the backend
-            // client swaps in a Gemini id when this one isn't.
             return CaptionProviderOptions(
                 model: config.subscriptionTranscriptionModel,
                 termsHint: hint
@@ -565,7 +563,7 @@ enum CaptionTranscriptionService {
             return "\(provider.displayName) doesn't separate speakers, so every caption is "
                 + "unassigned. Use the editor to assign speakers."
         }
-        if provider.supportsWordTimings, !transcript.hasWordTimings {
+        if !transcript.hasWordTimings {
             return "\(provider.displayName) returned no word timings, so word-level export will "
                 + "be approximated."
         }

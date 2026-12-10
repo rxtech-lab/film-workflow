@@ -51,16 +51,6 @@
         }
       }
     },
-    "“%@” is no longer offered for %@ on your plan. Pick a replacement above — generations using it will be refused." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "“%1$@” is no longer offered for %2$@ on your plan. Pick a replacement above — generations using it will be refused."
-          }
-        }
-      }
-    },
     "“%@” is stored as a draft. Publish it from My Marketplace once its cover art is in place." : {
       "localizations" : {
         "zh-Hans" : {
@@ -372,6 +362,7 @@
       }
     },
     "%@ credits available." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -391,22 +382,23 @@
         }
       }
     },
-    "%@ doesn't return word timings, so narrative timings will be estimated. Azure or on-device Whisper give much better results." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 不返回逐字时间，旁白时间轴将为估算值。使用 Azure 或本机 Whisper 效果会好得多。"
-          }
-        }
-      }
-    },
     "%@ doesn't return word timings, so word-level export will be approximated." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 不返回逐字时间，逐字导出将为近似值。"
+          }
+        }
+      }
+    },
+    "%@ installed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装 %@。"
           }
         }
       }
@@ -448,21 +440,12 @@
       }
     },
     "%@ reserved for work in progress" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 已保留用于进行中的工作"
-          }
-        }
-      }
-    },
-    "%@ returns no word timings, so caption times will be estimated. Azure or on-device Whisper are much more accurate here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 不返回逐字时间，字幕时间将为估算值。此处使用 Azure 或本机 Whisper 会准确得多。"
           }
         }
       }
@@ -483,6 +466,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂不支持 %@ 文本转语音。"
+          }
+        }
+      }
+    },
+    "%@ used" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用 %@"
           }
         }
       }
@@ -561,6 +554,16 @@
       },
       "shouldTranslate" : false
     },
+    "%lld agents available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可安装 %lld 个智能体"
+          }
+        }
+      }
+    },
     "%lld captions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -602,6 +605,7 @@
       }
     },
     "%lld credits" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -649,6 +653,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld agents" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 %1$lld 个，共 %2$lld 个智能体"
           }
         }
       }
@@ -908,9 +922,6 @@
     "×" : {
 
     },
-    "−%@" : {
-
-    },
     "−10" : {
       "localizations" : {
         "zh-Hans" : {
@@ -938,6 +949,36 @@
     },
     "4K (3840 × 2160)" : {
 
+    },
+    "5 hours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 小时"
+          }
+        }
+      }
+    },
+    "7 days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 天"
+          }
+        }
+      }
+    },
+    "30 days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 天"
+          }
+        }
+      }
     },
     "30 fps" : {
 
@@ -1047,9 +1088,6 @@
         }
       }
     },
-    "A subscription is required to use AI features." : {
-
-    },
     "A world of creative assets for your next film." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1086,6 +1124,26 @@
         }
       }
     },
+    "Account status unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法获取账号状态"
+          }
+        }
+      }
+    },
+    "Account, %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账户，%@"
+          }
+        }
+      }
+    },
     "Account…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1107,16 +1165,44 @@
       }
     },
     "ACP Account" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ACP 账号"
+          }
+        }
+      }
     },
     "ACP Client" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ACP 客户端"
+          }
+        }
+      }
     },
     "ACP Clients" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ACP 客户端"
+          }
+        }
+      }
     },
-    "ACP Registry" : {
-
+    "ACP Installation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装 ACP 客户端"
+          }
+        }
+      }
     },
     "Action" : {
 
@@ -1184,9 +1270,6 @@
         }
       }
     },
-    "Add and select an ACP client in Settings › Agent › Clients & Accounts." : {
-
-    },
     "Add another language" : {
 
     },
@@ -1253,9 +1336,6 @@
         }
       }
     },
-    "Add Client" : {
-
-    },
     "Add Clip" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1277,6 +1357,7 @@
       }
     },
     "Add Credits…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1287,7 +1368,14 @@
       }
     },
     "Add Custom Client…" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加自定义客户端…"
+          }
+        }
+      }
     },
     "Add effect" : {
       "localizations" : {
@@ -1468,6 +1556,16 @@
         }
       }
     },
+    "Add…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加…"
+          }
+        }
+      }
+    },
     "Added to Film" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1512,11 +1610,22 @@
       }
     },
     "Adds a second chat engine to the agent window and the caption AI tasks, billed by that provider rather than your credits. Works with OpenAI, Azure OpenAI, OpenRouter, Ollama, LM Studio, etc. Image, speech, music, transcription and video always run on your subscription. Leave it empty to use the subscription alone." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "为代理窗口和字幕 AI 任务添加第二个聊天引擎，由该提供商计费而不是扣除你的积分。支持 OpenAI、Azure OpenAI、OpenRouter、Ollama、LM Studio 等。图像、语音、音乐、转录和视频始终使用你的订阅。留空则仅使用订阅。"
+          }
+        }
+      }
+    },
+    "Adds a second chat engine to the agent window and the caption AI tasks. Works with OpenAI, Azure OpenAI, OpenRouter, Ollama and LM Studio. Leave it empty to use subscription chat." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为代理窗口和字幕 AI 任务添加第二个聊天引擎。支持 OpenAI、Azure OpenAI、OpenRouter、Ollama 和 LM Studio。留空即可使用订阅聊天。"
           }
         }
       }
@@ -1549,7 +1658,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "代理"
+            "value" : "智能体"
           }
         }
       }
@@ -1565,13 +1674,34 @@
       }
     },
     "Agent Management" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体管理"
+          }
+        }
+      }
     },
-    "Agent Runtime" : {
-
+    "Agent Preferences" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体偏好设置"
+          }
+        }
+      }
     },
-    "Agent Runtimes" : {
-
+    "Agent Preferences…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体偏好设置…"
+          }
+        }
+      }
     },
     "Aggressive" : {
       "localizations" : {
@@ -1822,6 +1952,16 @@
     "An audio file carries no captions. Caption files can still be saved beside it." : {
 
     },
+    "An OpenAI-compatible endpoint lets you use your own provider for agent chat, caption review and translation." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以通过兼容 OpenAI 的端点，使用自己的服务提供商进行代理聊天、字幕审阅和翻译。"
+          }
+        }
+      }
+    },
     "An unknown error occurred." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1929,11 +2069,22 @@
       }
     },
     "Apple Intelligence stays on device. The others use your RxFilm subscription, your own OpenAI-compatible endpoint, or a CLI you already have installed." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Intelligence 保留在设备上运行。其他引擎使用你的 RxFilm 订阅、你自己的 OpenAI 兼容端点，或已安装的命令行工具。"
+          }
+        }
+      }
+    },
+    "Apple Intelligence stays on device. You can also use Flowcy, your own OpenAI-compatible endpoint, or an installed CLI." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能在设备上运行。你也可以使用 Flowcy、自己的 OpenAI 兼容端点或已安装的命令行工具。"
           }
         }
       }
@@ -2097,7 +2248,14 @@
       }
     },
     "Arguments (one per line)" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参数（每行一个）"
+          }
+        }
+      }
     },
     "Arrange footage, sound and captions on your timeline." : {
       "localizations" : {
@@ -2457,6 +2615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "双语（原文 + 翻译）"
+          }
+        }
+      }
+    },
+    "Billed by usage through Flowcy." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Flowcy 按用量计费。"
           }
         }
       }
@@ -3213,6 +3381,16 @@
     "Check Again" : {
 
     },
+    "Check for Update…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新…"
+          }
+        }
+      }
+    },
     "Check for Updates..." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3239,6 +3417,16 @@
     "Checking a sub-task…" : {
 
     },
+    "Checking account…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查账号…"
+          }
+        }
+      }
+    },
     "Checking available models…" : {
 
     },
@@ -3255,8 +3443,15 @@
     "Checking how it looks…" : {
 
     },
-    "Checking subscription…" : {
-
+    "Checking registry…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查注册表…"
+          }
+        }
+      }
     },
     "Chinese" : {
       "localizations" : {
@@ -3316,6 +3511,16 @@
     },
     "Choose a device" : {
 
+    },
+    "Choose a Flowcy plan to generate media, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 Flowcy 订阅方案，然后再次生成。"
+          }
+        }
+      }
     },
     "Choose a language and translation engine. Translations belong to the current transcript version; Update fills missing or outdated lines." : {
 
@@ -3403,6 +3608,26 @@
         }
       }
     },
+    "Choose a release to install in Film Studio’s Application Support folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要安装到 Film Studio 应用支持目录中的版本。"
+          }
+        }
+      }
+    },
+    "Choose a replacement from the Flowcy catalog for each highlighted setting (%@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为高亮的设置项（%@）从 Flowcy 模型目录中选择替代模型。"
+          }
+        }
+      }
+    },
     "Choose a source" : {
 
     },
@@ -3476,12 +3701,32 @@
     "Choose captions to copy into this music. Timings and translations are included." : {
 
     },
+    "Choose Claude Code, Codex, or an ACP registry client." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 Claude Code、Codex 或 ACP 注册表中的客户端。"
+          }
+        }
+      }
+    },
     "Choose Cover…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择封面…"
+          }
+        }
+      }
+    },
+    "Choose default models from the Flowcy catalog." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 Flowcy 模型目录中选择默认模型。"
           }
         }
       }
@@ -3521,6 +3766,19 @@
     },
     "Choose how much reasoning this model uses. Higher levels can help with complex edits but may take longer." : {
 
+    },
+    "Choose Install Client in Settings › Agent to add an ACP client." : {
+
+    },
+    "Choose Install Client to add Codex, Claude Code, or an ACP client." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点“安装客户端”可添加 Codex、Claude Code 或 ACP 客户端。"
+          }
+        }
+      }
     },
     "Choose Location…" : {
       "localizations" : {
@@ -3792,9 +4050,6 @@
         }
       }
     },
-    "Clients & Accounts" : {
-
-    },
     "Clip" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3955,6 +4210,16 @@
         }
       }
     },
+    "Command-line runtime" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令行运行时"
+          }
+        }
+      }
+    },
     "Compiling natively" : {
 
     },
@@ -4092,7 +4357,14 @@
       }
     },
     "Connecting to client…" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接客户端…"
+          }
+        }
+      }
     },
     "Connection" : {
       "localizations" : {
@@ -4210,6 +4482,7 @@
       }
     },
     "Couldn’t Connect to Server" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4336,11 +4609,22 @@
 
     },
     "Couldn’t Refresh Account" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法刷新账户"
+          }
+        }
+      }
+    },
+    "Couldn’t refresh Flowcy usage." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法刷新 Flowcy 用量。"
           }
         }
       }
@@ -4646,6 +4930,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默认（%@）"
+          }
+        }
+      }
+    },
+    "Default ACP client" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认 ACP 客户端"
           }
         }
       }
@@ -5304,6 +5598,16 @@
     "Device UDID" : {
 
     },
+    "Disabled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停用"
+          }
+        }
+      }
+    },
     "Discard" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5389,12 +5693,6 @@
         }
       }
     },
-    "Download & Install" : {
-
-    },
-    "Download & Install…" : {
-
-    },
     "Download a Model…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5414,12 +5712,6 @@
           }
         }
       }
-    },
-    "Download from ACP Registry…" : {
-
-    },
-    "Download the latest %@ runtime from its official npm package." : {
-
     },
     "Download this model" : {
       "localizations" : {
@@ -5444,9 +5736,6 @@
     "Download to your library" : {
 
     },
-    "Downloaded files are removed. The provider account stays signed in." : {
-
-    },
     "Downloading — %lld%%" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5456,9 +5745,6 @@
           }
         }
       }
-    },
-    "Downloading and installing…" : {
-
     },
     "Downloading model…" : {
       "localizations" : {
@@ -5470,9 +5756,6 @@
         }
       }
     },
-    "Downloading runtime…" : {
-
-    },
     "Downloading video…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5482,6 +5765,9 @@
           }
         }
       }
+    },
+    "Downloading…" : {
+
     },
     "Draft" : {
       "localizations" : {
@@ -6074,9 +6360,6 @@
         }
       }
     },
-    "Ends %@" : {
-
-    },
     "Ends after the audio ends." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6286,7 +6569,14 @@
       }
     },
     "Executable path or command" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可执行文件路径或命令"
+          }
+        }
+      }
     },
     "Expand footage" : {
       "localizations" : {
@@ -6529,6 +6819,26 @@
     "Files are named after the movie. Translations without text are skipped." : {
 
     },
+    "Film Studio installs and runs this third-party ACP client on your Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film Studio 会在你的 Mac 上安装并运行这个第三方 ACP 客户端。"
+          }
+        }
+      }
+    },
+    "Film Studio will remove %@ and its managed files." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film Studio 将移除 %@ 及其托管文件。"
+          }
+        }
+      }
+    },
     "Filter" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6613,6 +6923,49 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "适合查看器"
+          }
+        }
+      }
+    },
+    "Flowcy" : {
+
+    },
+    "Flowcy accepts up to four reference images per track." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每首曲目最多可使用四张参考图片。"
+          }
+        }
+      }
+    },
+    "Flowcy returns timed captions, including word timings when the model supplies them. Azure Speech supports speaker detection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flowcy 返回带时间戳的字幕。若模型提供逐词时间，结果中也将包含这些数据。Azure Speech 支持说话人识别。"
+          }
+        }
+      }
+    },
+    "Flowcy subscription" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flowcy 订阅"
+          }
+        }
+      }
+    },
+    "Flowcy usage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flowcy 用量"
           }
         }
       }
@@ -7966,8 +8319,35 @@
         }
       }
     },
-    "Install %@?" : {
-
+    "Install %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装 %@"
+          }
+        }
+      }
+    },
+    "Install Client" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装客户端"
+          }
+        }
+      }
+    },
+    "Install Client…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装客户端…"
+          }
+        }
+      }
     },
     "Install once. Create in any film." : {
       "localizations" : {
@@ -7978,9 +8358,6 @@
           }
         }
       }
-    },
-    "Install Runtime" : {
-
     },
     "Install this item first." : {
       "localizations" : {
@@ -8005,12 +8382,52 @@
         }
       }
     },
+    "Install Version…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装指定版本…"
+          }
+        }
+      }
+    },
+    "Install…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装…"
+          }
+        }
+      }
+    },
     "Installed" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已安装"
+          }
+        }
+      }
+    },
+    "Installed %@ %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装 %1$@ %2$@。"
+          }
+        }
+      }
+    },
+    "Installed version" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装版本"
           }
         }
       }
@@ -8399,6 +8816,16 @@
         }
       }
     },
+    "Latest release" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新版本"
+          }
+        }
+      }
+    },
     "Latin" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8460,12 +8887,12 @@
         }
       }
     },
-    "Leave the language blank to auto-detect. Speaker detection needs Azure or Gemini." : {
+    "Leave the language blank to auto-detect. Azure Speech supports speaker detection." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "留空语言即自动检测。说话人识别需使用 Azure 或 Gemini。"
+            "value" : "将语言留空即可自动检测。Azure Speech 支持说话人识别。"
           }
         }
       }
@@ -8593,6 +9020,16 @@
         }
       }
     },
+    "Loading Flowcy models…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载 Flowcy 模型…"
+          }
+        }
+      }
+    },
     "Loading items…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8627,14 +9064,11 @@
 
     },
     "Loading registry…" : {
-
-    },
-    "Loading subscription catalog…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在加载订阅目录…"
+            "value" : "正在加载注册表…"
           }
         }
       }
@@ -8656,6 +9090,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在载入 Studio 预览…"
+          }
+        }
+      }
+    },
+    "Loading usage…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载用量…"
           }
         }
       }
@@ -8783,21 +9227,43 @@
         }
       }
     },
-    "Manage" : {
-
-    },
-    "Manage ACP Clients & GPT / Claude Accounts…" : {
-
-    },
     "Manage ACP Clients…" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理 ACP 客户端…"
+          }
+        }
+      }
     },
     "Manage credits and subscription usage." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理积分和订阅用量。"
+          }
+        }
+      }
+    },
+    "Manage Flowcy billing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理 Flowcy 账单"
+          }
+        }
+      }
+    },
+    "Manage Flowcy subscription" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理 Flowcy 订阅"
           }
         }
       }
@@ -8815,11 +9281,28 @@
     "Manage Recording Permissions" : {
 
     },
-    "Manage Subscription" : {
-
-    },
     "Manage this download" : {
 
+    },
+    "Manage your installed agent runtimes and accounts." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理已安装的智能体运行时和账号。"
+          }
+        }
+      }
+    },
+    "Manage…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理…"
+          }
+        }
+      }
     },
     "Mapbox access token (optional)" : {
 
@@ -8919,6 +9402,7 @@
       }
     },
     "Maximum 10 images reached." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -9673,8 +10157,15 @@
     "No %@" : {
 
     },
-    "No active plan" : {
-
+    "No Agents Installed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未安装智能体"
+          }
+        }
+      }
     },
     "No App Audio" : {
 
@@ -9839,9 +10330,6 @@
         }
       }
     },
-    "No longer offered on your plan: %@. Pick a replacement in each highlighted row below." : {
-
-    },
     "No Lyrics" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9874,6 +10362,7 @@
       }
     },
     "No metered usage yet." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10040,6 +10529,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有线程"
+          }
+        }
+      }
+    },
+    "No usage meters are configured for this account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此账户尚未配置用量计量项目。"
           }
         }
       }
@@ -10751,16 +11250,6 @@
         }
       }
     },
-    "Optional. An OpenAI-compatible endpoint adds a second engine for the agent, caption review and translation, billed by that provider instead of your credits." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可选。OpenAI 兼容端点会为代理添加第二个引擎，用于字幕审阅和翻译；费用由该提供商收取，而不是扣除你的积分。"
-          }
-        }
-      }
-    },
     "Options follow what the selected model supports." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10814,9 +11303,6 @@
           }
         }
       }
-    },
-    "Other apps using this CLI account will also be signed out." : {
-
     },
     "Other Folder…" : {
       "localizations" : {
@@ -11324,6 +11810,16 @@
         }
       }
     },
+    "Preparing installation…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备安装…"
+          }
+        }
+      }
+    },
     "Preparing template options…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11580,6 +12076,7 @@
       }
     },
     "Provider credentials stay on the RxFilm server. Model prices are estimates; actual usage is deducted after each operation." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11671,6 +12168,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "R&B"
+          }
+        }
+      }
+    },
+    "Re-sign In…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新登录…"
           }
         }
       }
@@ -11820,6 +12327,7 @@
       }
     },
     "Recent usage" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11938,6 +12446,16 @@
     "Refresh Device" : {
 
     },
+    "Refresh installed agents" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新已安装的智能体"
+          }
+        }
+      }
+    },
     "Refresh list" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11971,14 +12489,28 @@
     "Refresh Models" : {
 
     },
-    "Refresh runtime status" : {
-
-    },
     "Refresh Sources" : {
 
     },
     "Refresh Status" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新状态"
+          }
+        }
+      }
+    },
+    "Refresh usage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新用量"
+          }
+        }
+      }
     },
     "Regenerate Captions…" : {
       "localizations" : {
@@ -12021,8 +12553,45 @@
         }
       }
     },
-    "Reload" : {
-
+    "Registry" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注册表"
+          }
+        }
+      }
+    },
+    "Registry Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注册表不可用"
+          }
+        }
+      }
+    },
+    "Registry version" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注册表版本"
+          }
+        }
+      }
+    },
+    "Reinstall" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新安装"
+          }
+        }
+      }
     },
     "Reload Composition" : {
 
@@ -12036,6 +12605,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新加载预览"
+          }
+        }
+      }
+    },
+    "Reload registry" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载注册表"
+          }
+        }
+      }
+    },
+    "Reload Registry" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新加载注册表"
           }
         }
       }
@@ -12149,13 +12738,17 @@
     "Remove %@" : {
 
     },
-    "Remove %@?" : {
-
+    "Remove ACP client?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 ACP 客户端？"
+          }
+        }
+      }
     },
     "Remove Camera" : {
-
-    },
-    "Remove Client" : {
 
     },
     "Remove effect" : {
@@ -12192,6 +12785,16 @@
     },
     "Remove Recording Take" : {
 
+    },
+    "Remove reference images until four or fewer remain, then generate the track again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请将参考图片减至四张或更少，然后重新生成曲目。"
+          }
+        }
+      }
     },
     "Remove Take" : {
 
@@ -12247,9 +12850,6 @@
           }
         }
       }
-    },
-    "Removing client…" : {
-
     },
     "Rename" : {
       "localizations" : {
@@ -12542,9 +13142,6 @@
         }
       }
     },
-    "Renews %@" : {
-
-    },
     "Reorder" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -12618,9 +13215,6 @@
         }
       }
     },
-    "Requires Node.js and npm. The runtime is installed in Film Studio’s Application Support folder." : {
-
-    },
     "Reset parameters" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12644,6 +13238,16 @@
     "Reset zoom, pan and rotation" : {
 
     },
+    "Resets %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置时间：%@"
+          }
+        }
+      }
+    },
     "Resolution" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12660,6 +13264,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分辨率 %@"
+          }
+        }
+      }
+    },
+    "Resolving release…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在获取版本信息…"
           }
         }
       }
@@ -13006,17 +13620,8 @@
         }
       }
     },
-    "Runs on the RxFilm server and is billed to your credits. Gemini detects speakers but returns no word timings, and its timestamps sometimes need the timing fallback." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 RxFilm 服务器上运行并从你的积分中扣费。Gemini 可以识别说话人，但不会返回逐字时间，有时还需要使用时间回退。"
-          }
-        }
-      }
-    },
     "Runs on the RxFilm servers, billed to your credits." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -13027,7 +13632,14 @@
       }
     },
     "Runtime Installation" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装运行时"
+          }
+        }
+      }
     },
     "Russian" : {
       "localizations" : {
@@ -13043,6 +13655,7 @@
 
     },
     "RxFilm subscription" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -13233,7 +13846,14 @@
       }
     },
     "Saving client…" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存客户端…"
+          }
+        }
+      }
     },
     "Saving composition" : {
 
@@ -13332,6 +13952,16 @@
     },
     "SD" : {
 
+    },
+    "Search agents" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索智能体"
+          }
+        }
+      }
     },
     "Search effects and transitions" : {
       "extractionState" : "stale",
@@ -14074,7 +14704,18 @@
         }
       }
     },
+    "Sign in again to use Flowcy from this device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要在此设备上使用 Flowcy，请重新登录。"
+          }
+        }
+      }
+    },
     "Sign in on the Account tab and add credits when needed. Images, speech, music, transcription and video all run on the RxFilm server, and each generation deducts its actual usage." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -14183,11 +14824,22 @@
       }
     },
     "Sign in to your RxLab account to manage credits and subscription usage." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "登录你的 RxLab 账户以管理积分和订阅用量。"
+          }
+        }
+      }
+    },
+    "Sign in to your RxLab account to see your Flowcy usage and billing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录 RxLab 账户以查看 Flowcy 用量和账单。"
           }
         }
       }
@@ -14202,12 +14854,12 @@
         }
       }
     },
-    "Sign in with RxLab and choose RxFilm credits in AI Provider settings. Use credits for supported AI models and paid marketplace assets." : {
+    "Sign in with RxLab to use your RxFilm credits for paid marketplace assets." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 RxLab 账号登录，在 AI 提供商设置中选择 RxFilm 积分，即可用积分使用支持的 AI 模型并购买市场中的付费素材。"
+            "value" : "使用 RxLab 账号登录，即可用 RxFilm 积分购买市场中的付费素材。"
           }
         }
       }
@@ -14233,7 +14885,14 @@
       }
     },
     "Sign out of %@?" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要退出 %@ 吗？"
+          }
+        }
+      }
     },
     "Sign out of this client?" : {
 
@@ -14249,7 +14908,14 @@
       }
     },
     "Sign Out…" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出登录…"
+          }
+        }
+      }
     },
     "Sign-in Unavailable" : {
       "localizations" : {
@@ -14257,6 +14923,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登录不可用"
+          }
+        }
+      }
+    },
+    "Signed in" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已登录"
+          }
+        }
+      }
+    },
+    "Signed in as" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前登录账户"
+          }
+        }
+      }
+    },
+    "Signed in as %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已登录为 %@"
+          }
+        }
+      }
+    },
+    "Signed out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已退出登录"
+          }
+        }
+      }
+    },
+    "Signing out…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在退出登录…"
           }
         }
       }
@@ -14945,9 +15662,6 @@
         }
       }
     },
-    "Subscription" : {
-
-    },
     "Subscription key" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15331,6 +16045,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "影片将被移到废纸篓。"
+          }
+        }
+      }
+    },
+    "The Flowcy catalog no longer lists “%@” for %@. Choose another model above." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flowcy 模型目录中已没有用于%2$@的“%1$@”。请在上方选择其他模型。"
           }
         }
       }
@@ -15781,9 +16505,6 @@
         }
       }
     },
-    "This downloads and runs third-party software from the ACP registry." : {
-
-    },
     "This effect cannot be loaded: %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15896,6 +16617,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这会从市场中移除该项目及为其上传的所有内容。"
+          }
+        }
+      }
+    },
+    "This signs out other apps that use this CLI account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用同一命令行账号的其他应用也将退出登录。"
           }
         }
       }
@@ -16075,8 +16806,15 @@
         }
       }
     },
-    "Token authentication is off. Any client that can reach this server can control your films and spend your account's credits." : {
-
+    "Token authentication is off. Any client that can reach this server can control your films and run billable AI operations." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "令牌认证已关闭。任何能连接到此服务器的客户端都可以控制你的影片，并运行会产生费用的 AI 操作。"
+          }
+        }
+      }
     },
     "Tool rounds per turn: %lld" : {
       "localizations" : {
@@ -16432,9 +17170,6 @@
         }
       }
     },
-    "Trial" : {
-
-    },
     "Trumpet" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16603,6 +17338,16 @@
         }
       }
     },
+    "Unlimited" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无上限"
+          }
+        }
+      }
+    },
     "Unload model from memory" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16686,8 +17431,21 @@
         }
       }
     },
+    "Update" : {
+
+    },
     "Update (%lld to do)" : {
 
+    },
+    "Update %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新 %@"
+          }
+        }
+      }
     },
     "Update %@ (%lld to do)" : {
       "extractionState" : "stale",
@@ -16700,11 +17458,45 @@
         }
       }
     },
-    "Update Runtime…" : {
-
+    "Update available: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有可用更新：%@"
+          }
+        }
+      }
     },
-    "Updating account…" : {
-
+    "Update Runtime…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新运行时…"
+          }
+        }
+      }
+    },
+    "Update to %@…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新至 %@…"
+          }
+        }
+      }
+    },
+    "Update…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新…"
+          }
+        }
+      }
     },
     "Updating footage…" : {
       "localizations" : {
@@ -16756,6 +17548,16 @@
         }
       }
     },
+    "Uploading %lld%% · %@ / %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Uploading %1$lld%% · %2$@ / %3$@"
+          }
+        }
+      }
+    },
     "Uploading audio…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16780,11 +17582,22 @@
       }
     },
     "Usage by capability" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "按功能查看用量"
+          }
+        }
+      }
+    },
+    "Usage includes pending reservations." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用量包含尚未结算的预留额度。"
           }
         }
       }
@@ -16837,6 +17650,16 @@
         }
       }
     },
+    "Use as Default ACP Client" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设为默认 ACP 客户端"
+          }
+        }
+      }
+    },
     "Use Audio…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16877,9 +17700,6 @@
         }
       }
     },
-    "Use for ACP engine" : {
-
-    },
     "Use in Current Film" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16896,16 +17716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用旁白…"
-          }
-        }
-      }
-    },
-    "Use RxFilm credits" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用 RxFilm 点数"
           }
         }
       }
@@ -17051,6 +17861,7 @@
       }
     },
     "Using your RxLab account balance" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -17066,6 +17877,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "变体：%lld"
+          }
+        }
+      }
+    },
+    "Verifying installation…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在验证安装…"
           }
         }
       }
@@ -17239,6 +18060,7 @@
       }
     },
     "View full history in browser" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -17255,6 +18077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看源代码"
+          }
+        }
+      }
+    },
+    "View your Flowcy usage and billing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Flowcy 用量和账单。"
           }
         }
       }
@@ -17649,6 +18481,26 @@
         }
       }
     },
+    "Word timings depend on the selected Gateway model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐词时间取决于所选的 Gateway 模型。"
+          }
+        }
+      }
+    },
+    "Word timings vary" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐词时间因模型而异"
+          }
+        }
+      }
+    },
     "Word timings will be re-matched to the new text." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17752,6 +18604,7 @@
       }
     },
     "You have no credits left. Add some and this page updates on its own." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -17778,6 +18631,7 @@
       }
     },
     "You will need to sign in again to use subscription credits." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

@@ -1,13 +1,6 @@
 import Foundation
 
-/// Decoder for the OpenAI `verbose_json` transcription reply.
-///
-/// The request runs on the RxFilm server (`api/v1/ai/transcriptions` with
-/// `provider=openai`), which holds the key; what stays here is the parsing and
-/// the model facts the caption UI needs.
-///
-/// Returns word and segment timings, but has **no** diarization — every phrase
-/// comes back on speaker 0 and speakers must be assigned in the editor.
+/// Decodes the OpenAI verbose JSON format, including word and segment timings.
 nonisolated enum OpenAITranscriptionClient {
     static let defaultModel = "whisper-1"
 

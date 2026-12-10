@@ -11,7 +11,7 @@ final class AuthManager {
     private let tokenStorage: any TokenStorageProtocol
     let oauthManager: OAuthManager?
     private let sessionClient: AuthSessionClient?
-    private let refreshCredits: () async -> Void
+    private let refreshUsage: () async -> Void
     private let refreshSubscription: () async -> Void
     private let logger = Logger(subsystem: "rxlab.film-workflow", category: "Authentication")
 
@@ -22,6 +22,7 @@ final class AuthManager {
     private var restoredUser: User?
 
     private convenience init() {
+        let service = AppConfig.keychainService + ".auth"
         self.init(
             configuration: BackendConfig.hasOAuthConfiguration ? RxAuthConfiguration(
                 issuer: BackendConfig.oidcIssuer,
@@ -45,18 +46,18 @@ final class AuthManager {
                 // to the issuer host (auth.rxlab.app), which the AASA does not
                 // cover, and every assertion would fail.
                 passkeyRelyingPartyIdentifier: "rxlab.app",
-                keychainServiceName: "com.rxlab.film-workflow.auth"
+                keychainServiceName: service
             ) : nil,
-            tokenStorage: KeychainTokenStorage(serviceName: "com.rxlab.film-workflow.auth")
+            tokenStorage: KeychainTokenStorage(serviceName: service)
         )
     }
 
     init(configuration: RxAuthConfiguration?, tokenStorage: any TokenStorageProtocol,
          session: URLSession? = nil,
-         refreshCredits: @escaping () async -> Void = { await CreditBalanceStore.shared.refresh() },
+         refreshUsage: @escaping () async -> Void = { await FlowcyUsageStore.shared.refresh() },
          refreshSubscription: @escaping () async -> Void = { await SubscriptionStore.shared.refresh() }) {
         self.tokenStorage = tokenStorage
-        self.refreshCredits = refreshCredits
+        self.refreshUsage = refreshUsage
         self.refreshSubscription = refreshSubscription
         restorationPending = configuration != nil
         oauthManager = configuration.map {
@@ -121,7 +122,7 @@ final class AuthManager {
         if isAuthenticated {
             logger.info("Restored existing authentication session in \(String(describing: started.duration(to: .now)), privacy: .public)")
             isLoading = false
-            await refreshCredits()
+            await refreshUsage()
             await refreshSubscription()
         }
     }
@@ -172,7 +173,7 @@ final class AuthManager {
         restoredUser = nil
         restoreError = nil
         error = nil
-        await refreshCredits()
+        await refreshUsage()
         await refreshSubscription()
     }
 
@@ -202,6 +203,7 @@ final class AuthManager {
         isLoading = true
         defer { isLoading = false }
         await oauthManager?.logout()
+        FlowcyUsageStore.shared.reset()
         CreditBalanceStore.shared.clear()
         SubscriptionStore.shared.clear()
         // The cached client has the previous user's id baked in; without this

@@ -5,10 +5,6 @@ import SwiftUI
 
 /// The wizard's first page: which AI engine builds this film.
 ///
-/// Asked before the brief because every phase after it is a turn on that
-/// engine. Left to the app default, a user who has never signed in — or whose
-/// credits ran out — types a brief, waits through "Setting up your film", and
-/// only then learns the run cannot start. Here the same problem is a button.
 struct SimpleModeEnginePage: View {
     let session: SimpleModeSession
     let onContinue: (AgentBackend) -> Void
@@ -17,7 +13,6 @@ struct SimpleModeEnginePage: View {
 
     @State private var availability = AgentBackendAvailability.shared
     @State private var auth = AuthManager.shared
-    @State private var balance = CreditBalanceStore.shared
     @State private var config: AppConfig?
     @State private var selection: AgentBackend = AgentSettings.shared.defaultBackend
     @State private var showEndpointSetup = false
@@ -93,21 +88,6 @@ struct SimpleModeEnginePage: View {
                let usable = engines.first(where: { problem(for: $0) == nil }) {
                 selection = usable
             }
-            if auth.isAuthenticated { await balance.refresh() }
-        }
-        .task(id: auth.isAuthenticated) {
-            guard auth.isAuthenticated else { return }
-            await balance.refresh()
-        }
-        // Buying credits happens in the browser, so the page watches the
-        // balance instead of making the user come back and click something.
-        .task(id: isOutOfCredits) {
-            guard isOutOfCredits else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(5))
-                guard !Task.isCancelled else { return }
-                await balance.refresh()
-            }
         }
         // Reflect changes made in Settings while the wizard is open.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -122,24 +102,12 @@ struct SimpleModeEnginePage: View {
         showEndpointSetup = true
     }
 
-    /// Signed in, billed, and nothing left to spend — the one state a top-up
-    /// fixes, and the only one worth polling for.
-    private var isOutOfCredits: Bool {
-        auth.isAuthenticated
-            && balance.billingEnabled
-            && balance.lastUpdated != nil
-            && balance.availablePoints <= 0
-    }
-
     // MARK: - Per-engine state
 
     private func detail(for engine: AgentBackend) -> String {
         switch engine {
         case .subscription:
-            guard auth.isAuthenticated else {
-                return String(localized: "Runs on the RxFilm servers, billed to your credits.")
-            }
-            return String(localized: "\(balance.availablePoints.formatted()) credits available.")
+            return String(localized: "Billed by usage through Flowcy.")
         case .openAICompatible:
             guard let config, config.hasOpenAICompatibleChat else {
                 return String(localized: "Use your own endpoint, API key, and chat model.")
@@ -166,12 +134,6 @@ struct SimpleModeEnginePage: View {
             if !auth.isAuthenticated {
                 return EngineProblem(message: "Sign in to your RxLab account to use it.", fix: .signIn)
             }
-            if isOutOfCredits {
-                return EngineProblem(
-                    message: "You have no credits left. Add some and this page updates on its own.",
-                    fix: .addCredits
-                )
-            }
             return nil
         }
 
@@ -196,13 +158,11 @@ struct SimpleModeEnginePage: View {
 struct EngineProblem {
     enum Fix {
         case signIn
-        case addCredits
         case setUpEndpoint
 
         var title: LocalizedStringKey {
             switch self {
             case .signIn: "Sign In"
-            case .addCredits: "Add Credits"
             case .setUpEndpoint: "Set Up Endpoint…"
             }
         }
@@ -288,8 +248,6 @@ private struct EngineCard: View {
         switch fix {
         case .signIn:
             AppNavigation.shared.requestSignIn()
-        case .addCredits:
-            SubscriptionCheckout.presentTopUp()
         case .setUpEndpoint:
             configureEndpoint()
         }

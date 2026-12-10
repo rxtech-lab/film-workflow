@@ -7,12 +7,10 @@ else you need a picture of. Every generation stays attached to the project that 
 
 Click **+** above the sidebar, then fill in the form.
 
-### Provider
+### Flowcy subscription
 
-Pick the provider first, because the parameters below it change to match.
-
-- **OpenAI-compatible** uses the endpoint and key from **Settings › AI Provider**.
-- **Google** uses your Google AI API key.
+Sign in with your RxLab account. Image generation uses your Flowcy subscription. If you need a
+subscription, generating an image opens Flowcy’s subscription page.
 
 ### Prompt
 
@@ -20,9 +18,8 @@ A free-text description of the image you want.
 
 ### Model
 
-Each provider has its own model picker, populated from the endpoint. Use the refresh button next to
-the picker to re-fetch the list — useful after changing your endpoint or when a provider adds a
-model.
+Choose an image model from the Flowcy catalog or use the app default. The refresh button next to the
+picker loads the latest list.
 
 ## Image parameters
 

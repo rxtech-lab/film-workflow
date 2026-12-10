@@ -61,7 +61,7 @@ nonisolated enum CaptionCLILocator {
         private static func loginShellLookup(_ name: String) -> String? {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-            process.arguments = ["-ilc", "whence -p \(name)"]
+            process.arguments = ["-ilc", #"whence -p -- "$1""#, "agent-lookup", name]
             process.environment = RemotionRuntime.enrichedEnvironment()
 
             let pipe = Pipe()

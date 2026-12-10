@@ -4,6 +4,7 @@ import { togglePublishAction } from "@/lib/marketplace/actions";
 import { DeleteMarketplaceItem } from "@/components/marketplace-delete-item";
 import { listAllItemsForAdmin } from "@/lib/marketplace/repository";
 import { marketplaceKindLabels, resolutionLabel } from "@/lib/marketplace/schema";
+import { availabilityLabel } from "@/lib/marketplace/storefront";
 
 function pageHref(page: number) {
   return `/admin/marketplace?page=${Math.max(1, page)}`;
@@ -28,7 +29,7 @@ export default async function AdminMarketplacePage({ searchParams }: { searchPar
       </div>
       <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
-          <thead className="bg-elevated text-muted"><tr><th className="p-4">Item</th><th className="p-4">Kind</th><th className="p-4">Category</th><th className="p-4">Price</th><th className="p-4">Status</th><th className="p-4"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead className="bg-elevated text-muted"><tr><th className="p-4">Item</th><th className="p-4">Kind</th><th className="p-4">Category</th><th className="p-4">Availability</th><th className="p-4">Status</th><th className="p-4"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody className="divide-y divide-line">
             {items.length === 0 ? <tr><td className="p-4 text-muted" colSpan={6}>No items yet.</td></tr> : null}
             {items.map((item) => (
@@ -36,7 +37,7 @@ export default async function AdminMarketplacePage({ searchParams }: { searchPar
                 <td className="p-4"><Link href={`/admin/marketplace/${item.id}`} className="block font-medium hover:text-accent">{item.title}</Link><small className="text-xs text-muted">{item.contentFilename ?? "No content file"}{item.kind === "footage" && resolutionLabel(item.metadata) ? ` · ${resolutionLabel(item.metadata)}` : ""} · updated {item.updatedAt.toLocaleDateString("en-US")}</small></td>
                 <td className="p-4">{marketplaceKindLabels[item.kind]}</td>
                 <td className="p-4">{item.categoryName}</td>
-                <td className="p-4 tabular-nums">{item.pricePoints === 0 ? "Free" : `${item.pricePoints.toLocaleString("en-US")} credits`}</td>
+                <td className="p-4">{availabilityLabel(item.pricePoints)}</td>
                 <td className="p-4"><span className={`rounded-full px-2 py-0.5 text-xs ${item.status === "published" ? "bg-accent/10 text-accent" : "bg-elevated text-muted"}`}>{item.status}</span></td>
                 <td className="p-4">
                   <div className="flex justify-end gap-2">

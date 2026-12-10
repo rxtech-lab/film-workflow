@@ -13,38 +13,31 @@ nonisolated enum CaptionProvider: String, CaseIterable, Codable, Identifiable {
     var displayName: String {
         switch self {
         case .whisperLocal: return "Whisper (on device)"
-        case .openAI: return "OpenAI-compatible"
+        case .openAI: return "OpenAI"
         case .azure: return "Azure Speech"
-        case .gemini: return "Gemini"
+        case .gemini: return "Flowcy Gateway"
         }
     }
 
-    /// True when the provider itself separates speakers. Whisper and the
-    /// OpenAI transcription endpoint do not — everything lands on speaker 0
-    /// and has to be assigned by hand in the editor.
-    var supportsDiarization: Bool {
+    // Keep the persisted Gemini case for existing projects. Its hosted route now
+    // takes a transcription-capable model from the Flowcy Gateway catalog.
+    var flowcyProvider: String? {
         switch self {
-        case .azure, .gemini: return true
-        case .whisperLocal, .openAI: return false
+        case .whisperLocal: nil
+        case .openAI: "openai"
+        case .azure: "azure"
+        case .gemini: "gateway"
         }
     }
 
-    /// True when the provider returns per-word timings. Gemini's prompted
-    /// transcription returns phrase offsets only, which forces narrative
-    /// alignment down to its estimated tier.
-    var supportsWordTimings: Bool {
-        switch self {
-        case .azure, .openAI, .whisperLocal: return true
-        case .gemini: return false
-        }
-    }
+    var supportsDiarization: Bool { self == .azure }
+    // Gateway models vary. Azure and direct Whisper provide word timings.
+    var wordTimingsDependOnModel: Bool { self == .gemini }
 
     var requiresNetwork: Bool { self != .whisperLocal }
 
-    /// Providers suitable for narrative caption alignment, where only the
-    /// timings are taken from ASR. Word timings are what make that work, so
-    /// Gemini is a poor fit even though it transcribes well.
-    var recommendedForNarrativeAlignment: Bool { supportsWordTimings }
+    /// Word-level timestamps support accurate alignment to the authored script.
+    var recommendedForNarrativeAlignment: Bool { !wordTimingsDependOnModel }
 
     var systemImage: String {
         switch self {

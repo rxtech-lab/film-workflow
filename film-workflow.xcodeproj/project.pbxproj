@@ -723,8 +723,9 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/rxtech-lab/MotionSwift.git";
 			requirement = {
-				kind = exactVersion;
-				version = 1.2.0;
+				kind = versionRange;
+				maximumVersion = 2.0.0;
+				minimumVersion = 1.0.0;
 			};
 		};
 		DF63AC8430585A0F0021FF67 /* XCRemoteSwiftPackageReference "RxSubscriptionIOS" */ = {
@@ -739,8 +740,9 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/rxtech-lab/RxAgentSDK";
 			requirement = {
-				kind = exactVersion;
-				version = 1.1.0;
+				kind = versionRange;
+				maximumVersion = 2.0.0;
+				minimumVersion = 1.0.0;
 			};
 		};
 		DF9D8F0F302D630100CD3C3D /* XCRemoteSwiftPackageReference "RxAuthSwift" */ = {

@@ -7,7 +7,7 @@ import { localizedField } from "@/lib/i18n/translations";
 import { toWireItem } from "@/lib/marketplace/presenter";
 import { listCategories, listKinds, listPublishedItems } from "@/lib/marketplace/repository";
 import { CATALOG_VERSION, marketplaceKindDefaults } from "@/lib/marketplace/schema";
-import { itemFacts, parseStorefrontQuery, previewMediaKind, priceLabel, storefrontHref } from "@/lib/marketplace/storefront";
+import { availabilityLabel, itemFacts, parseStorefrontQuery, previewMediaKind, storefrontHref } from "@/lib/marketplace/storefront";
 
 export default async function MarketplacePage({ searchParams }: PageProps<"/marketplace">) {
   const query = parseStorefrontQuery(await searchParams);
@@ -90,7 +90,7 @@ export default async function MarketplacePage({ searchParams }: PageProps<"/mark
                 imageUrl={item.preview_image_url}
                 videoUrl={previewMediaKind(item.kind, item.preview_video_url) === "video" ? item.preview_video_url : null}
                 symbol={iconFor.get(item.kind) ?? marketplaceKindDefaults[item.kind].icon}
-                price={priceLabel(item.price_points)}
+                availability={availabilityLabel(item.price_points)}
               >
                 <div className="p-4">
                   <p className="font-mono text-[10px] tracking-[0.18em] text-muted uppercase">{item.category_name}</p>

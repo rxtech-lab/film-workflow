@@ -114,7 +114,7 @@ extension Skill {
                 id it reports. If a generator answers that the model is not available \
                 for the capability, list again with `refresh` — the id was retired — \
                 rather than trying other names.
-                - Generation spends the user's credits or provider keys. Do not loop on \
+                - Hosted generation counts toward the user's Flowcy usage. Do not loop on \
                 regenerate to "improve" a result unless the user asked for variations.
                 """
         )

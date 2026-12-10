@@ -7,27 +7,29 @@ enum MusicGenerationService {
     static func generate(
         project: MusicProject,
         context: ModelContext,
-        config: AppConfig
+        config: AppConfig,
+        onUploadProgress: BackendMediaUpload.ProgressHandler? = nil
     ) async throws -> GeneratedMusic {
+        guard project.referenceImagePaths.count <= MusicProject.maximumReferenceImages else {
+            throw BackendError.badRequest(String(localized: "Remove reference images until four or fewer remain, then generate the track again."))
+        }
         let basePrompt = PromptBuilder.build(from: project)
         let prompt = project.inputModeEnum == .prompt
             ? basePrompt + "\n\nAdditional instructions:\n" + project.promptText
             : basePrompt
 
         let storage = ProjectStorage.forContainer(context.container)
-        var imageDataPairs: [(mimeType: String, base64: String)] = []
-        for path in project.referenceImagePaths {
-            let url = storage.absoluteURL(for: path)
-            guard let data = try? Data(contentsOf: url) else { continue }
-            let ext = url.pathExtension.lowercased()
-            let mimeType = ext == "png" ? "image/png" : "image/jpeg"
-            imageDataPairs.append((mimeType: mimeType, base64: data.base64EncodedString()))
-        }
-
         try AIRoute.requireSubscription()
+        var images: [BackendMediaUpload.Image] = []
+        for path in project.referenceImagePaths {
+            guard let image = VideoInputImage(relativePath: path, storage: storage) else { continue }
+            images.append(try await BackendMediaUpload.image(
+                image.data, mimeType: image.mimeType, onProgress: onUploadProgress
+            ))
+        }
         let response = try await BackendMusicClient.generate(
             prompt: prompt,
-            imageDataPairs: imageDataPairs,
+            images: images,
             responseMimeType: project.outputFormatEnum.requestMimeType
         )
 
