@@ -1,21 +1,23 @@
 import Foundation
 
-/// Upload reference images directly to Flowcy's object storage.
+/// Upload reference media directly to Flowcy's object storage.
 enum BackendMediaUpload {
-    struct Image: Encodable {
+    typealias Image = Reference
+
+    nonisolated struct Reference: Encodable {
         let mimeType: String
         let objectKey: String
     }
 
     typealias ProgressHandler = @MainActor @Sendable (_ sent: Int64, _ total: Int64) -> Void
 
-    private struct Request: Encodable {
+    nonisolated private struct Request: Encodable {
         let filename: String
         let contentType: String
         let sizeBytes: Int
     }
 
-    private struct Authorization: Decodable {
+    nonisolated private struct Authorization: Decodable {
         let uploadUrl: String
         let objectKey: String
         let headers: [String: String]
@@ -32,23 +34,27 @@ enum BackendMediaUpload {
     }
 
     static func image(_ data: Data, mimeType: String, onProgress: ProgressHandler? = nil) async throws -> Image {
+        try await upload(data, filename: "reference-image", mimeType: mimeType, onProgress: onProgress)
+    }
+
+    static func upload(_ data: Data, filename: String, mimeType: String, onProgress: ProgressHandler?) async throws -> Reference {
         let authorization: Authorization = try await BackendClient.flowcy.post(
-            "api/v1/uploads", body: Request(filename: "reference-image", contentType: mimeType, sizeBytes: data.count)
+            "api/v1/uploads", body: Request(filename: filename, contentType: mimeType, sizeBytes: data.count)
         )
         guard let url = URL(string: authorization.uploadUrl), url.scheme == "https" else {
-            throw BackendError.badRequest("Invalid reference image upload URL.")
+            throw BackendError.badRequest("Invalid reference upload URL.")
         }
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         request.timeoutInterval = 300
         for (name, value) in authorization.headers { request.setValue(value, forHTTPHeaderField: name) }
-        await onProgress?(0, Int64(data.count))
+        onProgress?(0, Int64(data.count))
         let session = URLSession(configuration: .default, delegate: Progress(onProgress), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }
         let (_, response) = try await session.upload(for: request, from: data)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw BackendError.server((response as? HTTPURLResponse)?.statusCode ?? 0, "Reference image upload failed.")
+            throw BackendError.server((response as? HTTPURLResponse)?.statusCode ?? 0, "Reference upload failed.")
         }
-        return Image(mimeType: mimeType, objectKey: authorization.objectKey)
+        return Reference(mimeType: mimeType, objectKey: authorization.objectKey)
     }
 }

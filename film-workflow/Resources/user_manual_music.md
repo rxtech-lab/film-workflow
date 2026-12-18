@@ -35,9 +35,16 @@ generated prompt, so it sets the tone for everything else.
 
 A grid of instruments you can switch on and off. Selected instruments are named in the prompt.
 
-### Reference images
+### Music model and references
 
-You can attach up to **4** reference images to a project. On macOS, use **Add Images** to pick
+Choose a **Music model** for this project or use the default from **Settings › AI Provider**.
+With neither set, Flowcy uses Lyria 3.5. Switching models keeps your saved references.
+**Prompt Preview** shows which ones will be sent.
+
+**Lyria 4** accepts one optional instrumental MP3 or WAV. Click **Add Audio** and choose a
+clip between 3 and 300 seconds long, up to 12 MB.
+
+**Lyria 3.5** accepts up to **4** reference images. On macOS, use **Add Images** to pick
 files. On iPhone and iPad, **Add Images** offers both your photo library and the Files app.
 
 Removing an image deletes the stored copy — the confirmation dialog says so.

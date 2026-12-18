@@ -11,6 +11,7 @@ struct AIProviderSettingsView: View {
     @State private var codexReasoningEffort: String = ""
     @State private var subscriptionChatModel: String = ""
     @State private var subscriptionImageModel: String = ""
+    @State private var subscriptionMusicModel: String = ""
     @State private var subscriptionTranscriptionModel: String = ""
     @State private var subscriptionVideoModel: String = ""
 
@@ -83,6 +84,7 @@ struct AIProviderSettingsView: View {
 
                 subscriptionPicker("Chat model", capability: .chat, selection: $subscriptionChatModel)
                 subscriptionPicker("Image model", capability: .image, selection: $subscriptionImageModel)
+                subscriptionPicker("Music model", capability: .music, selection: $subscriptionMusicModel)
                 subscriptionPicker("Transcription model", capability: .transcription, selection: $subscriptionTranscriptionModel)
                 subscriptionPicker("Video model", capability: .video, selection: $subscriptionVideoModel)
 
@@ -287,6 +289,7 @@ struct AIProviderSettingsView: View {
         codexReasoningEffort = config.codexReasoningEffort
         subscriptionChatModel = config.subscriptionChatModel
         subscriptionImageModel = config.subscriptionImageModel
+        subscriptionMusicModel = config.subscriptionMusicModel
         subscriptionTranscriptionModel = config.subscriptionTranscriptionModel
         subscriptionVideoModel = config.subscriptionVideoModel
     }
@@ -302,6 +305,7 @@ struct AIProviderSettingsView: View {
         config.codexReasoningEffort = codexReasoningEffort
         config.subscriptionChatModel = subscriptionChatModel
         config.subscriptionImageModel = subscriptionImageModel
+        config.subscriptionMusicModel = subscriptionMusicModel
         config.subscriptionTranscriptionModel = subscriptionTranscriptionModel
         config.subscriptionVideoModel = subscriptionVideoModel
         return config
@@ -310,6 +314,9 @@ struct AIProviderSettingsView: View {
     private func saveKeys(_ config: AppConfig) {
         do {
             try config.saveChanges(since: loadedConfig)
+            if config.subscriptionMusicModel != loadedConfig.subscriptionMusicModel {
+                NotificationCenter.default.post(name: AppConfig.musicModelChanged, object: config.subscriptionMusicModel)
+            }
             // Re-read instead of trusting `config`: the Captions pane writes
             // the transcription model too, so for every field this pane did not
             // just change, the Keychain is the truth.
@@ -363,11 +370,12 @@ struct AIProviderSettingsView: View {
         unavailableCapabilities.map(\.settingsRowLabel).formatted(.list(type: .and))
     }
 
-    /// The four pickers this pane owns, in the order they are shown.
+    /// The pickers this pane owns, in the order they are shown.
     private var subscriptionSelections: [(AICapability, Binding<String>)] {
         [
             (.chat, $subscriptionChatModel),
             (.image, $subscriptionImageModel),
+            (.music, $subscriptionMusicModel),
             (.transcription, $subscriptionTranscriptionModel),
             (.video, $subscriptionVideoModel),
         ]

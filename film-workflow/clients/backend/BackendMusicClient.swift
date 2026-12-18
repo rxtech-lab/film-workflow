@@ -1,19 +1,21 @@
 import Foundation
 
 enum BackendMusicClient {
-    private struct Request: Encodable {
+    nonisolated struct Request: Encodable {
+        let model: String
+        let audioReference: BackendMediaUpload.Reference?
         let prompt: String
         let responseMimeType: String?
         let images: [BackendMediaUpload.Image]
     }
 
-    private struct Started: Decodable {
+    nonisolated private struct Started: Decodable {
         let jobId: String
         let status: String
         let pollUrl: String
     }
 
-    private struct Job: Decodable {
+    nonisolated private struct Job: Decodable {
         struct ResultMeta: Decodable {
             let mimeType: String?
             let lyricsText: String?
@@ -28,20 +30,15 @@ enum BackendMusicClient {
         let error: Failure?
     }
 
-    static func generate(
-        prompt: String,
-        images: [BackendMediaUpload.Image],
-        responseMimeType: String?
-    ) async throws -> LyriaResponse {
-        let started: Started = try await BackendClient.flowcy.post(
-            "api/v1/ai/music",
-            body: Request(
-                prompt: prompt,
-                responseMimeType: responseMimeType,
-                images: images
-            ),
-            idempotencyKey: "music:\(UUID().uuidString)"
-        )
+    static func generate(_ request: Request) async throws -> LyriaResponse {
+        let started: Started
+        do {
+            started = try await BackendClient.flowcy.post(
+                "api/v1/ai/music", body: request, idempotencyKey: "music:\(UUID().uuidString)"
+            )
+        } catch let error as BackendError {
+            throw error.namingModel(request.model, capability: .music)
+        }
 
         let deadline = Date().addingTimeInterval(20 * 60)
         while Date() < deadline {
@@ -61,7 +58,7 @@ enum BackendMusicClient {
                 return LyriaResponse(
                     lyricsText: job.resultMeta?.lyricsText,
                     audioData: data,
-                    mimeType: job.resultMeta?.mimeType ?? responseMimeType ?? "audio/wav"
+                    mimeType: job.resultMeta?.mimeType ?? request.responseMimeType ?? "audio/wav"
                 )
             case "failed", "cancelled":
                 throw BackendError.jobFailed(failureText(job.error))

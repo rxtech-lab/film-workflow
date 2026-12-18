@@ -50,7 +50,7 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_update",
-            description: "Change an item's parameters — the fields the inspector shows. `fields` is an object; keys that don't belong to the item's kind are ignored. Every kind: name. Narration: provider (Gemini|Azure), sceneDescription, notes, context, speakers (array of {displayName, voice, geminiVoice, azureVoice, azurePitch, azureRate, azureVolume, azureRole, azureStyleDegree}), paragraphs (array of {speakerId, emotion, content}), azureOutputFormat (mp3|wav). Music: inputMode (editor|prompt), promptText, generalPrompt, genre, instruments (array), bpm, keyScale, mood, musicLength, generationType (withLyrics|noLyrics), lyricsLanguage, outputFormat (mp3|wav), songStructureEntries (array of {type, startTime, endTime, intensity, description}), lyricEntries (array of {timestamp, content}). Image: prompt, subscriptionModel (the model that generates it — an id from models_list with capability image; leave empty for the account default), googleAspectRatio, googleResolution, openAISize, openAICustomWidth, openAICustomHeight, openAIQuality, openAIFormat, openAICompression, openAIBackground, openAITransparent. Which of those apply depends on the model's provider: Google models take googleAspectRatio and googleResolution, the rest take the openAI* controls. (provider, googleModel and openAIModel are legacy fields kept for older documents; they no longer choose anything.) Video: prompt, negativePrompt, googleModel, googleAspectRatio (16:9|9:16), googleResolution (360p|480p|720p|1080p|4k; model-dependent), googleDuration (3 through 15 for Gateway and Omni 1.2; 3 through 10 for Omni 1.1 or first/last frame interpolation; Veo uses 4|5|6|8), googlePersonGeneration (allow_all|allow_adult|dont_allow), googleNumberOfVideos, googleGenerateAudio, useSeed, seed. Remotion: text, durationSeconds, themeColorHex (#RRGGBB), transparentBackground (true leaves the background clear so the composition can overlay other footage), prompt, compositionWidth, compositionHeight, compositionFps, compositionSource (the TSX of src/Composition.tsx). Captions: provider (WhisperKit|OpenAI|Azure|Gemini, or \"\" for the app default), language, maxSpeakers, diarizationEnabled, wordTimestampsEnabled — the captions themselves are edited with the caption_* tools. Sequence: width, height, fps. Changing parameters never touches existing takes; run the kind's generate tool for a new one.",
+            description: "Change an item's parameters — the fields the inspector shows. `fields` is an object; keys that don't belong to the item's kind are ignored. Every kind: name. Narration: provider (Gemini|Azure), sceneDescription, notes, context, speakers (array of {displayName, voice, geminiVoice, azureVoice, azurePitch, azureRate, azureVolume, azureRole, azureStyleDegree}), paragraphs (array of {speakerId, emotion, content}), azureOutputFormat (mp3|wav). Music: subscriptionModel (id from models_list with capability music, empty for the account default), inputMode (editor|prompt), promptText, generalPrompt, genre, instruments (array), bpm, keyScale, mood, musicLength, generationType (withLyrics|noLyrics), lyricsLanguage, outputFormat (mp3|wav), songStructureEntries (array of {type, startTime, endTime, intensity, description}), lyricEntries (array of {timestamp, content}). Image: prompt, subscriptionModel (the model that generates it — an id from models_list with capability image; leave empty for the account default), googleAspectRatio, googleResolution, openAISize, openAICustomWidth, openAICustomHeight, openAIQuality, openAIFormat, openAICompression, openAIBackground, openAITransparent. Which of those apply depends on the model's provider: Google models take googleAspectRatio and googleResolution, the rest take the openAI* controls. (provider, googleModel and openAIModel are legacy fields kept for older documents; they no longer choose anything.) Video: prompt, negativePrompt, googleModel, googleAspectRatio (16:9|9:16), googleResolution (360p|480p|720p|1080p|4k; model-dependent), googleDuration (3 through 15 for Gateway and Omni 1.2; 3 through 10 for Omni 1.1 or first/last frame interpolation; Veo uses 4|5|6|8), googlePersonGeneration (allow_all|allow_adult|dont_allow), googleNumberOfVideos, googleGenerateAudio, useSeed, seed. Remotion: text, durationSeconds, themeColorHex (#RRGGBB), transparentBackground (true leaves the background clear so the composition can overlay other footage), prompt, compositionWidth, compositionHeight, compositionFps, compositionSource (the TSX of src/Composition.tsx). Captions: provider (WhisperKit|OpenAI|Azure|Gemini, or \"\" for the app default), language, maxSpeakers, diarizationEnabled, wordTimestampsEnabled — the captions themselves are edited with the caption_* tools. Sequence: width, height, fps. Changing parameters never touches existing takes; run the kind's generate tool for a new one.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -633,6 +633,9 @@ enum MCPLibraryHandlers {
             copy.outputFormat = src.outputFormat
             copy.songStructureEntries = src.songStructureEntries
             copy.lyricEntries = src.lyricEntries
+            copy.subscriptionModel = src.subscriptionModel
+            copy.referenceAudioPath = src.referenceAudioPath.flatMap(storage.copyStoredFile(atRelative:))
+            copy.referenceAudioName = copy.referenceAudioPath == nil ? nil : src.referenceAudioName
             copy.referenceImagePaths = src.referenceImagePaths.compactMap(storage.copyStoredFile(atRelative:))
             context.insert(copy)
             try context.save()
@@ -1055,6 +1058,8 @@ enum MCPLibraryHandlers {
             "generationType": p.generationType,
             "lyricsLanguage": p.lyricsLanguage,
             "outputFormat": p.outputFormat,
+            "subscriptionModel": p.subscriptionModel,
+            "referenceAudioPath": p.referenceAudioPath ?? "",
             "referenceImagePaths": p.referenceImagePaths,
             "songStructureEntries": p.songStructureEntries.map {
                 [
@@ -1203,6 +1208,7 @@ enum MCPLibraryHandlers {
     }
 
     private static func applyMusicFields(_ p: MusicProject, fields: [String: Any]) {
+        if let s = fields["subscriptionModel"] as? String { p.subscriptionModel = s.trimmingCharacters(in: .whitespacesAndNewlines) }
         if let s = fields["name"] as? String { p.name = s }
         if let s = fields["inputMode"] as? String, InputMode(rawValue: s) != nil { p.inputMode = s }
         if let s = fields["promptText"] as? String { p.promptText = s }

@@ -31,7 +31,18 @@ final class MusicProject: GroupableProject {
 
     var songStructureEntries: [SongStructureEntry]
     var lyricEntries: [LyricEntry]
+    var subscriptionModel: String = ""
     var referenceImagePaths: [String]
+    var referenceAudioPath: String?
+    var referenceAudioName: String?
+
+    func musicInput(defaultModel: String) -> MusicInput {
+        let selection = subscriptionModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fallback = defaultModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let model = selection.isEmpty ? fallback : selection
+        return MusicInput(model: model.isEmpty ? "lyria-3.5" : model,
+                          savedImages: referenceImagePaths, savedAudio: referenceAudioPath)
+    }
 
     @Relationship(deleteRule: .cascade, inverse: \GeneratedMusic.project)
     var generatedFiles: [GeneratedMusic]
@@ -110,4 +121,17 @@ final class MusicProject: GroupableProject {
         get { AudioFormat(rawValue: outputFormat) ?? .mp3 }
         set { outputFormat = newValue.rawValue }
     }
+}
+
+/// Keep both kinds of references in the document. Only the active model's
+/// inputs appear in the preview and leave the device during generation.
+nonisolated struct MusicInput {
+    let model: String
+    let savedImages: [String]
+    let savedAudio: String?
+
+    var supportsAudio: Bool { model == "lyria-4" }
+    var supportsImages: Bool { model == "lyria-3.5" }
+    var audioPath: String? { supportsAudio ? savedAudio : nil }
+    var imagePaths: [String] { supportsImages ? savedImages : [] }
 }
