@@ -3688,12 +3688,32 @@
         }
       }
     },
+    "Choose an instrumental clip between 3 and 300 seconds long." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择时长为 3 至 300 秒的纯器乐片段。"
+          }
+        }
+      }
+    },
     "Choose an item" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择项目"
+          }
+        }
+      }
+    },
+    "Choose an MP3 or WAV file up to 12 MB." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择不超过 12 MB 的 MP3 或 WAV 文件。"
           }
         }
       }
@@ -5231,6 +5251,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要删除参考图像吗？"
+          }
+        }
+      }
+    },
+    "Delete the stored copy of this audio?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除这段音频在项目中保存的副本？"
           }
         }
       }
@@ -9793,7 +9823,14 @@
       }
     },
     "Music model" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音乐模型"
+          }
+        }
+      }
     },
     "Music, SFX, narration — anything audio. Files are copied into public/audio/. Reference them via staticFile(\"audio/<name>\")." : {
       "localizations" : {
@@ -11293,6 +11330,16 @@
         }
       }
     },
+    "Optional instrumental MP3 or WAV, 3–300 seconds, up to 12 MB." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选用 3 至 300 秒的纯器乐 MP3 或 WAV 文件，最大 12 MB。"
+          }
+        }
+      }
+    },
     "Optional lyrics captions" : {
 
     },
@@ -12482,6 +12529,16 @@
     "Redo" : {
 
     },
+    "Reference Audio" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参考音频"
+          }
+        }
+      }
+    },
     "Reference Image" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12833,6 +12890,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除 ACP 客户端？"
+          }
+        }
+      }
+    },
+    "Remove Audio" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除音频"
           }
         }
       }
@@ -18901,6 +18968,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的项目不受影响。"
+          }
+        }
+      }
+    },
+    "Your saved images are only used with Lyria 3.5." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的参考图片仅用于 Lyria 3.5。"
+          }
+        }
+      }
+    },
+    "Your saved audio is only used with Lyria 4." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的参考音频仅用于 Lyria 4。"
           }
         }
       }

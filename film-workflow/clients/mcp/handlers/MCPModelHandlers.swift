@@ -12,7 +12,7 @@ enum MCPModelHandlers {
     static let descriptors: [MCPToolDescriptor] = [
         MCPToolDescriptor(
             name: "models_list",
-            description: "The generation models this account may use, with credit estimates where available. Read this before setting an item's model — the ids are curated per account and change without the app updating. Capabilities: image (footage_update's subscriptionModel on an image item), video, chat, speech, music, transcription. Music and narration have no model to choose. The entry flagged `isDefault` is what an item with no model set will use.",
+            description: "The generation models this account may use, with credit estimates where available. Read this before setting an item's model — the ids are curated per account and change without the app updating. Capabilities: image (footage_update's subscriptionModel on an image item), video, chat, speech, music, transcription. Set a music item's subscriptionModel with footage_update. Lyria 4 uses reference audio and Lyria 3.5 uses reference images. Narration has no model to choose.",
             inputSchema: [
                 "type": "object",
                 "properties": [

@@ -47,6 +47,7 @@ enum ProjectLifecycleService {
             guard let p = try? context.fetch(FetchDescriptor<MusicProject>(predicate: #Predicate { $0.id == id })).first else { return }
             for f in p.generatedFiles { storage.deleteFile(at: f.audioFilePath) }
             for path in p.referenceImagePaths { storage.deleteFile(at: path) }
+            if let path = p.referenceAudioPath { storage.deleteFile(at: path) }
             context.delete(p)
         case .narration:
             guard let p = try? context.fetch(FetchDescriptor<NarrativeProject>(predicate: #Predicate { $0.id == id })).first else { return }

@@ -48,6 +48,8 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
     /// Hosted model IDs from Flowcy's `GET /api/v1/models`.
     var subscriptionChatModel: String = ""
     var subscriptionImageModel: String = ""
+    static let musicModelChanged = Notification.Name("AppConfig.musicModelChanged")
+    var subscriptionMusicModel: String = ""
     var subscriptionTranscriptionModel: String = ""
     /// Prefilled on new video projects. Empty means "ask the user".
     var subscriptionVideoModel: String = ""
@@ -72,6 +74,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
     private static let codexReasoningEffortAccount = "codexReasoningEffort"
     private static let subscriptionChatModelAccount = "subscriptionChatModel"
     private static let subscriptionImageModelAccount = "subscriptionImageModel"
+    private static let subscriptionMusicModelAccount = "subscriptionMusicModel"
     private static let subscriptionTranscriptionModelAccount = "subscriptionTranscriptionModel"
     private static let subscriptionVideoModelAccount = "subscriptionVideoModel"
 
@@ -106,6 +109,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
         (\.codexReasoningEffort, codexReasoningEffortAccount),
         (\.subscriptionChatModel, subscriptionChatModelAccount),
         (\.subscriptionImageModel, subscriptionImageModelAccount),
+        (\.subscriptionMusicModel, subscriptionMusicModelAccount),
         (\.subscriptionTranscriptionModel, subscriptionTranscriptionModelAccount),
         (\.subscriptionVideoModel, subscriptionVideoModelAccount),
     ]
