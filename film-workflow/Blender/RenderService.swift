@@ -23,7 +23,7 @@ nonisolated struct BlenderScene: Codable, Equatable, Sendable {
         guard frameCount > 0, !name.isEmpty,
               (1...Int(Int32.max)).contains(fpsNumerator), (1...Int(Int32.max)).contains(fpsDenominator),
               (4...16384).contains(width), (4...16384).contains(height) else {
-            throw BlenderFailure("Check the Blender scene name, frame range, frame rate and output dimensions (4–16384 px).")
+            throw BlenderFailure("Check the 3D scene name, frame range, frame rate and output dimensions (4–16384 px).")
         }
     }
 }
@@ -109,7 +109,10 @@ nonisolated enum BlenderRenderService {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let script = directory.appendingPathComponent("render.py")
         try JSONEncoder().encode(request).write(to: directory.appendingPathComponent("request.json"), options: .withoutOverwriting)
-        try Data(python.utf8).write(to: script, options: .withoutOverwriting)
+        // Blender ignores PYTHONDONTWRITEBYTECODE. Without this, imports write `__pycache__`
+        // into the signed app bundle and invalidate its code signature.
+        let guarded = "import sys\nsys.dont_write_bytecode = True\n" + python
+        try Data(guarded.utf8).write(to: script, options: .withoutOverwriting)
         let log = directory.appendingPathComponent("blender.log")
         try Data().write(to: log, options: .withoutOverwriting)
         let output = try FileHandle(forWritingTo: log)

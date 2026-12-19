@@ -26,7 +26,7 @@ nonisolated enum BlenderDesignService {
         source: URL?, directory: URL
     ) async throws -> URL {
         try design.validate()
-        guard (previous == nil) == (source == nil) else { throw BlenderFailure("Reload the Blender scene before saving.") }
+        guard (previous == nil) == (source == nil) else { throw BlenderFailure("Reload the 3D scene before saving.") }
         guard design.nodes.contains(where: { $0.kind == .camera }) else {
             throw BlenderFailure("Add a camera to the scene before saving.")
         }

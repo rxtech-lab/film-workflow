@@ -82,7 +82,7 @@ struct SequenceRenderSheet: View {
             footer
         }
         .frame(width: 500)
-        .alert("Use the previous Blender render?", isPresented: Binding(
+        .alert("Use the previous 3D render?", isPresented: Binding(
             get: { pendingSnapshot != nil }, set: { if !$0 { pendingSnapshot = nil } }
         ), presenting: pendingSnapshot) { snapshot in
             Button("Use Rendered Footage") { startRender(snapshot) }

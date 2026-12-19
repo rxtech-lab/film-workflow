@@ -126,7 +126,7 @@ enum SequenceRenderService {
         let snapshot = try blenderSnapshot ?? BlenderExportSnapshot(timeline: sequence.timeline, context: context)
         try snapshot.validate(for: sequence.timeline, in: document.storage)
         if blenderSnapshot == nil, !snapshot.outdated.isEmpty {
-            throw BlenderFailure("Blender footage is outdated for \(snapshot.outdated.joined(separator: ", ")). Review it in the render sheet before exporting.")
+            throw BlenderFailure("These 3D films are outdated: \(snapshot.outdated.joined(separator: ", ")). Review it in the render sheet before exporting.")
         }
         var options = options.normalized
         if !SequenceCaptionSources.hasCaptions(in: sequence) { options.captions = .none }

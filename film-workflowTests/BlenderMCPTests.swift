@@ -34,7 +34,7 @@ struct BlenderMCPTests {
             }
             let prompt = AgentPrompts.context(target: .none, toolNames: tools.map(\.name), policy: policy,
                                               context: nil, toolNamePrefix: "mcp__film_workflow__").renderText()
-            #expect(prompt.contains("Blender footage"))
+            #expect(prompt.contains("3D film"))
             #expect(prompt.contains("mcp__film_workflow__blender_create_scene"))
             #expect(prompt.contains("linear pose keyframes"))
         }
@@ -84,8 +84,13 @@ struct BlenderMCPTests {
         try Data("fixture".utf8).write(to: output)
         let design = try BlenderMCPHandlers.Input(creation).newDesign()
         try BlenderAuthoring.publish(output, design: design, to: asset, context: context)
-        let target = AgentTarget(kind: .blender, projectUUID: asset.id)
-        #expect(AgentTargetResolver.promptBlock(for: target, context: context).contains("Blender scene"))
+        let thread = AgentThread()
+        thread.targetKind = "blender"
+        thread.targetUUID = asset.id
+        let target = thread.target
+        #expect(target.kind == .blender)
+        #expect(target.kind.displayName == "3D film")
+        #expect(AgentTargetResolver.promptBlock(for: target, context: context).contains("3D film"))
         let lookup = ["footage_id": asset.id.uuidString]
         let read = try await call("blender_get_scene", lookup, in: document)
         #expect(read["sourceId"] is NSNull)

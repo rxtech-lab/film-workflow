@@ -61,7 +61,7 @@ enum AgentPrompts {
             - A film is one document, and everything below lives inside it. \
             There is no separate notion of a project: the film is the project.
             - The library holds footage items — music, narration, captions, \
-            images, video, Blender scenes, Remotion compositions and imported files — optionally \
+            images, video, 3D films, Remotion compositions and imported files — optionally \
             filed in folders. Each item carries the parameters the inspector \
             shows.
             - Generating an item never overwrites it. Every run is kept as a new \
@@ -77,7 +77,7 @@ enum AgentPrompts {
                 """
                 You are not editing a code repository. Do not read, write or \
                 search files on disk and do not run shell commands. Use the app's \
-                tools to edit Remotion compositions and Blender scenes.
+                tools to edit Remotion compositions and 3D films.
                 """
             } else {
                 """

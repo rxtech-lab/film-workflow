@@ -14,7 +14,7 @@ enum MCPLibraryHandlers {
     static let descriptors: [MCPToolDescriptor] = [
         MCPToolDescriptor(
             name: "footage_list",
-            description: "The film's library: every footage item — music, narration, captions, images, video, Remotion compositions, imported files — and its sequences. Each row carries `id` (the footage_id other tools take), `kind`, `name`, `folderId`, `versionCount` and `sourceId`: the newest take, ready for sequence_add_clip (null until something has been generated). Blender scenes appear with kind imported and externalEditor blender. Check blender_render_status for changes since the last render. Pass `include_versions` to get every take with its own `sourceId`. Filter with `kind`, and with `folder_id` (null for items in no folder).",
+            description: "The film's library: every footage item — music, narration, captions, images, video, Remotion compositions, imported files — and its sequences. Each row carries `id` (the footage_id other tools take), `kind`, `name`, `folderId`, `versionCount` and `sourceId`: the newest take, ready for sequence_add_clip (null until something has been generated). 3D films appear with kind imported and externalEditor blender. Check blender_render_status for changes since the last render. Pass `include_versions` to get every take with its own `sourceId`. Filter with `kind`, and with `folder_id` (null for items in no folder).",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -37,7 +37,7 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_create",
-            description: "Add a new item to the library. Returns it, with its id. Use blender_create_scene for editable Blender footage and footage_import for files on disk. A new Remotion composition is seeded with a default source and starts its live preview.",
+            description: "Add a new item to the library. Returns it, with its id. Use blender_create_scene for editable 3D films and footage_import for files on disk. A new Remotion composition is seeded with a default source and starts its live preview.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -98,7 +98,7 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_import",
-            description: "Import video, audio, an image or a Blender project from disk. Blender scenes stay linked in place. Use blender_get_scene to inspect one and blender_render before sequence_add_clip. The sourceId is null until footage is available.",
+            description: "Import video, audio, an image or a Blender project from disk. A .blend file appears as a 3D film and stays linked at its original location. Use blender_get_scene to inspect it and blender_render before sequence_add_clip. The sourceId is null until footage is available.",
             inputSchema: [
                 "type": "object",
                 "properties": [

@@ -148,7 +148,7 @@ enum MCPSequenceHandlers {
                     "resolution": ["type": "string", "enum": TimelineExporter.Resolution.allCases.map(\.rawValue), "description": "Longest edge of the picture, aspect kept. Default source."] as [String: Any],
                     "format": ["type": "string", "enum": TimelineExporter.Container.allCases.map(\.rawValue), "description": "Container. Audio-only always writes m4a. Default mp4."] as [String: Any],
                     "output_dir": ["type": "string", "description": "Absolute folder path. When given the file is written there as `<sequence name>.<ext>` and is not kept as a film version."] as [String: Any],
-                    "allow_outdated_blender": ["type": "boolean", "description": "Use the last successful movie if a Blender scene changed, its settings changed, the source is missing, or a new render failed. Default false. A missing movie always prevents export."] as [String: Any],
+                    "allow_outdated_blender": ["type": "boolean", "description": "Use the last successful render of a 3D film if the scene or its settings changed, the source is missing, or a new render failed. Default false. A missing movie always prevents export."] as [String: Any],
                     "captions": ["type": "string", "enum": ["burn_in", "embedded", "sidecar", "none"], "description": "How caption clips on the timeline are delivered: drawn into the picture, as subtitle tracks inside the movie, as .srt/.vtt files beside it, or left out. Default burn_in. Ignored for audio-only renders and when no caption clip is on the timeline."] as [String: Any],
                     "caption_languages": ["type": "array", "items": ["type": "string"] as [String: Any], "description": "BCP-47 codes; an empty string is the original transcript. For embedded and sidecar, one track or file per entry. For burn_in, the first entry is the language drawn. Default [\"\"]. Each must be the original or a translation present on the caption clips."] as [String: Any],
                     "caption_bilingual": ["type": "boolean", "description": "burn_in only: draw the original above the chosen translation. Default false."] as [String: Any],
@@ -391,7 +391,7 @@ enum MCPSequenceHandlers {
 
     private static func prepareBlenderClip(_ clip: inout Clip, asset: ImportedAsset) throws {
         guard asset.canDrag else {
-            throw MCPToolError.invalidArguments("Render the Blender scene before adding it to the timeline.")
+            throw MCPToolError.invalidArguments("Render the 3D film before adding it to the timeline.")
         }
         guard clip.sourceEnd <= asset.durationSeconds + 1e-9 else {
             throw MCPToolError.invalidArguments("The cut exceeds the rendered range of “\(asset.name)”.")
@@ -645,7 +645,7 @@ enum MCPSequenceHandlers {
         }
         let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: context)
         if !snapshot.outdated.isEmpty, arguments["allow_outdated_blender"] as? Bool != true {
-            throw MCPToolError.invalidArguments("Blender footage needs review for \(snapshot.outdated.joined(separator: ", ")). A scene or its settings changed, a source is missing, or a render failed. Render again or set allow_outdated_blender to true to use the last successful footage.")
+            throw MCPToolError.invalidArguments("Review the 3D film footage for \(snapshot.outdated.joined(separator: ", ")). A scene or its settings changed, a source is missing, or a render failed. Render again or set allow_outdated_blender to true to use the last successful footage.")
         }
         let output: SequenceRenderOutput
         do {

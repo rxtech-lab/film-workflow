@@ -223,7 +223,9 @@ nonisolated enum BlenderInstaller {
     @MainActor
     private static func launchTest(_ installation: BlenderInstallation, output: URL) async throws -> NSRunningApplication {
         let script = """
-        import bpy, sys
+        import sys
+        sys.dont_write_bytecode = True
+        import bpy
         expected = tuple(map(int, sys.argv[-2].split('.')))
         assert bpy.app.version[:len(expected)] == expected
         s = bpy.context.scene

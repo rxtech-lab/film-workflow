@@ -321,7 +321,7 @@ struct TimelinePanel: View {
         }
         var item = item
         if let asset = BlenderWorkspace.linkedAsset(for: item.source, in: modelContext) {
-            guard asset.canDrag else { dropError = "Render this Blender scene before adding it."; return }
+            guard asset.canDrag else { dropError = "Render this 3D film before adding it."; return }
             item = asset.dragItem
         }
         var duration = item.duration ?? 0

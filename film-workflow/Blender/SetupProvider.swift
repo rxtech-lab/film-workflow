@@ -83,7 +83,9 @@ nonisolated enum BlenderProvider: ExternalEditorProvider {
         }
 
         // Check the Blender Foundation Developer ID even for a renamed or manually selected copy.
-        // Discovery skips the large resource tree. Installation and connection tests check it in full.
+        // The resource seal is not checked: Blender's bundled Python writes `__pycache__` files
+        // into its own Resources folder, which breaks the seal of an otherwise genuine install.
+        // The executable, its code directory and the signing identity are still verified.
         let identity = """
         identifier "org.blenderfoundation.blender" and anchor apple generic and
         certificate 1[field.1.2.840.113635.100.6.2.6] and
@@ -91,7 +93,7 @@ nonisolated enum BlenderProvider: ExternalEditorProvider {
         """
         var requirement: SecRequirement?
         var code: SecStaticCode?
-        let flags = fullCheck ? kSecCSStrictValidate | kSecCSCheckNestedCode : kSecCSBasicValidateOnly
+        let flags = fullCheck ? kSecCSStrictValidate | kSecCSDoNotValidateResources : kSecCSBasicValidateOnly
         guard SecRequirementCreateWithString(identity as CFString, [], &requirement) == errSecSuccess,
               let requirement,
               SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code,

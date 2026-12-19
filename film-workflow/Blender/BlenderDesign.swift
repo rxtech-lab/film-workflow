@@ -101,16 +101,16 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
 
     func validate() throws {
         try scene.validate()
-        guard scene.name.isBlenderName else { throw BlenderFailure("Choose a valid Blender scene name (1–63 UTF-8 bytes).") }
+        guard scene.name.isBlenderName else { throw BlenderFailure("Choose a valid 3D scene name (1–63 UTF-8 bytes).") }
         guard Set(nodes.map(\.id)).count == nodes.count,
               Set(nodes.map(\.name)).count == nodes.count else {
-            throw BlenderFailure("Each Blender object needs a unique ID and name.")
+            throw BlenderFailure("Each 3D object needs a unique ID and name.")
         }
         let byID = Dictionary(uniqueKeysWithValues: nodes.map { ($0.id, $0) })
         var verified = Set<UUID>()
         var remaining = Self.previewTriangles
         for node in nodes {
-            guard node.name.isBlenderName else { throw BlenderFailure("Choose a Blender object name (1–63 UTF-8 bytes).") }
+            guard node.name.isBlenderName else { throw BlenderFailure("Choose a 3D object name (1–63 UTF-8 bytes).") }
             guard node.color.count == 7, node.color.first == "#",
                   node.color.dropFirst().allSatisfy({ $0.isASCII && $0.isHexDigit }) else {
                 throw BlenderFailure("Use a #RRGGBB color for \(node.name).")

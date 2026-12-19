@@ -39,7 +39,7 @@ final class BlenderEditing {
         state.footagePlayer.pause()
         if state.composition != nil { state.closeComposition() }
         let time = state.playhead
-        busy = String(localized: "Opening Blender scene…")
+        busy = String(localized: "Opening 3D scene…")
         operation = Task {
             defer { busy = nil; operation = nil }
             do {
@@ -154,14 +154,14 @@ final class BlenderEditing {
             setup = true
             return
         }
-        busy = String(localized: "Saving Blender scene…")
+        busy = String(localized: "Saving 3D scene…")
         session.isSaving = true
         operation = Task {
             defer { session.isSaving = false; busy = nil; operation = nil }
             do {
                 try await BlenderAuthoring.save(session.design, to: session.asset, replacing: baseline)
                 guard let fingerprint = BlenderFingerprint(session.asset.blenderSourceURL()) else {
-                    throw BlenderFailure("The saved Blender scene is unavailable.")
+                    throw BlenderFailure("The saved 3D scene is unavailable.")
                 }
                 self.baseline = BlenderDraft(design: session.design, fingerprint: fingerprint)
                 session.didSave()
@@ -206,18 +206,18 @@ struct BlenderEditingHost: ViewModifier {
             }) {
                 BlenderSetupView { resume = true }
             }
-            .alert("Couldn’t edit Blender scene", isPresented: Binding(
+            .alert("Couldn’t edit 3D scene", isPresented: Binding(
                 get: { editing.error != nil }, set: { if !$0 { editing.error = nil } }
             )) { Button("OK") {} } message: {
                 Text(String((editing.error ?? "").prefix(1000)))
             }
-            .confirmationDialog("Save changes to the Blender scene?", isPresented: $editing.confirmExit,
+            .confirmationDialog("Save changes to the 3D scene?", isPresented: $editing.confirmExit,
                                 titleVisibility: .visible) {
                 Button("Save") { editing.save { editing.finishExit() } }
                 Button("Discard Changes", role: .destructive) { editing.finishExit() }
                 Button("Cancel", role: .cancel) {}
             }
-            .dismissalConfirmationDialog("Save changes to the Blender scene?",
+            .dismissalConfirmationDialog("Save changes to the 3D scene?",
                                          shouldPresent: editing.session?.isDirty == true) {
                 Button("Save") { editing.save { dismiss() } }
                 Button("Discard Changes", role: .destructive) { editing.reset(); dismiss() }

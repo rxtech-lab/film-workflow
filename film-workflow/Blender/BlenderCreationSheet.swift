@@ -84,11 +84,11 @@ struct BlenderCreationSheet: View {
             .disabled(creating != nil)
             .overlay {
                 if creating != nil {
-                    ProgressView("Creating Blender scene…").padding(24)
+                    ProgressView("Creating 3D film…").padding(24)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
                 }
             }
-            .navigationTitle("New Blender Footage")
+            .navigationTitle("New 3D Film")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
@@ -107,7 +107,7 @@ struct BlenderCreationSheet: View {
         .interactiveDismissDisabled(creating != nil)
         .task { await service.refresh().value; checking = false }
         .sheet(isPresented: $setup) { BlenderSetupView {} }
-        .alert("Couldn’t create Blender footage", isPresented: Binding(
+        .alert("Couldn’t create 3D film", isPresented: Binding(
             get: { error != nil }, set: { if !$0 { error = nil } }
         )) { Button("OK") {} } message: { Text(error ?? "") }
         .onDisappear { creating?.cancel() }

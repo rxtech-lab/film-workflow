@@ -27,12 +27,12 @@ struct BlenderHost: ViewModifier {
                     Button { workspace.progressVisible = true } label: {
                         HStack {
                             ProgressView(value: job.progress?.fraction ?? 0).frame(width: 80)
-                            Text("Blender · \(Int((job.progress?.fraction ?? 0) * 100))%").monospacedDigit()
+                            Text("3D · \(Int((job.progress?.fraction ?? 0) * 100))%").monospacedDigit()
                         }.padding(8)
                     }.buttonStyle(.glass).padding()
                 }
             }
-            .alert("Blender source missing", isPresented: Binding(
+            .alert("3D film source missing", isPresented: Binding(
                 get: { workspace.missing != nil }, set: { if !$0 { workspace.missing = nil } }
             ), presenting: workspace.missing) { request in
                 Button("Relink…") { workspace.relink(request.asset, then: request.action) }
@@ -40,7 +40,7 @@ struct BlenderHost: ViewModifier {
             } message: { request in
                 Text("Locate the original scene for “\(request.asset.name)”. Existing footage will stay available.")
             }
-            .alert("Blender", isPresented: Binding(
+            .alert("3D Film", isPresented: Binding(
                 get: { workspace.error != nil && !workspace.progressVisible }, set: { if !$0 { workspace.error = nil } }
             )) {
                 if let retry = workspace.retry {
@@ -53,7 +53,7 @@ struct BlenderHost: ViewModifier {
 
 struct BlenderBadge: View {
     var body: some View {
-        Label("Blender", systemImage: "cube.fill")
+        Label("3D", systemImage: "cube.fill")
             .font(.system(size: 10, weight: .semibold))
             .padding(.horizontal, 6).padding(.vertical, 3)
             .foregroundStyle(.black)
@@ -198,7 +198,7 @@ struct BlenderInspector: View {
                                                     .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding()
                                             }
                                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                            .navigationTitle("Blender Details")
+                                            .navigationTitle("3D Film Details")
                                             .toolbar {
                                                 ToolbarItem(placement: .confirmationAction) {
                                                     Button("Done") { showDetails = false }
@@ -236,7 +236,7 @@ struct BlenderInspector: View {
                 .disabled(workspace.inspecting == asset.id)
                 .accessibilityIdentifier("blender.render")
             } else {
-                ContentUnavailableView("Unreadable Blender Link", systemImage: "exclamationmark.triangle")
+                ContentUnavailableView("Unreadable 3D Film Link", systemImage: "exclamationmark.triangle")
             }
         }
         .sheet(item: $editing) { draft in
@@ -290,7 +290,7 @@ private struct BlenderRenderSettings: View {
                 Toggle("Transparent background · ProRes 4444", isOn: $link.transparent)
             }
             .formStyle(.grouped)
-            .navigationTitle("Blender Render Settings")
+            .navigationTitle("3D Render Settings")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

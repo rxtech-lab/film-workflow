@@ -16,7 +16,7 @@ enum BlenderAuthoring {
     static func create(name: String, design: BlenderDesign, groupID: UUID? = nil,
                        context: ModelContext) async throws -> ImportedAsset {
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { throw BlenderFailure("Give the Blender footage a name.") }
+        guard !title.isEmpty else { throw BlenderFailure("Give the 3D film a name.") }
         let asset = ImportedAsset(name: title, kind: .video, originalPath: "")
         asset.groupID = groupID
         try await write(design, to: asset, replacing: nil, context: context)
@@ -26,7 +26,7 @@ enum BlenderAuthoring {
     static func load(_ asset: ImportedAsset) async throws -> BlenderDraft {
         guard let context = asset.modelContext, !asset.isDeleted, let link = asset.blenderLink,
               let source = asset.blenderSourceURL(), let fingerprint = BlenderFingerprint(source) else {
-            throw BlenderFailure("Relink the Blender project before editing it.")
+            throw BlenderFailure("Relink the 3D film before editing it.")
         }
         let storage = ProjectStorage.forContainer(context.container)
         let cache = source.deletingPathExtension().appendingPathExtension("json")
@@ -49,7 +49,7 @@ enum BlenderAuthoring {
 
     static func save(_ design: BlenderDesign, to asset: ImportedAsset, replacing draft: BlenderDraft) async throws {
         guard let context = asset.modelContext, design.scene.name == draft.design.scene.name else {
-            throw BlenderFailure("Reopen the selected Blender scene before editing.")
+            throw BlenderFailure("Reopen the selected 3D scene before editing.")
         }
         try await write(design, to: asset, replacing: draft, context: context)
     }
@@ -68,7 +68,7 @@ enum BlenderAuthoring {
         guard asset.modelContext === context, !asset.isDeleted, let link = asset.blenderLink,
               link.selected == nil || link.selected == draft.design.scene.name,
               BlenderFingerprint(asset.blenderSourceURL()) == draft.fingerprint else {
-            throw BlenderFailure("The Blender source or selected scene changed. Reopen it before saving.")
+            throw BlenderFailure("The 3D film source or selected scene changed. Reopen it before saving.")
         }
     }
 
@@ -105,7 +105,7 @@ enum BlenderAuthoring {
         let cache = file.deletingPathExtension().appendingPathExtension("json")
         let fm = FileManager.default
         guard storage.containsBlenderFile(file), storage.containsBlenderFile(cache) else {
-            throw BlenderFailure("Invalid Blender media folder.")
+            throw BlenderFailure("Invalid 3D film media folder.")
         }
         try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fm.moveItem(at: output, to: file)

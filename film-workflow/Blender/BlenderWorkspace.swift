@@ -25,7 +25,7 @@ final class BlenderWorkspace {
 
     var assets: [UUID: ImportedAsset] = [:]
     var badges: [String: String] {
-        Dictionary(uniqueKeysWithValues: assets.values.map { ($0.clipSource.id, "Blender") })
+        Dictionary(uniqueKeysWithValues: assets.values.map { ($0.clipSource.id, "3D") })
     }
     var setup: Request?
     var missing: Request?
@@ -157,7 +157,7 @@ final class BlenderWorkspace {
                 if let scene = link.scene { asset.setDimensions(scene) }
                 if let thumbnail = result.thumbnailURL {
                     let folder = storage.blenderFolder(for: asset.id)
-                    guard storage.containsBlenderFile(folder) else { throw BlenderFailure("Invalid Blender media folder.") }
+                    guard storage.containsBlenderFile(folder) else { throw BlenderFailure("Invalid 3D film media folder.") }
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     let destination = folder.appendingPathComponent("Thumbnail.jpg")
                     try Data(contentsOf: thumbnail).write(to: destination, options: .atomic)
@@ -228,14 +228,14 @@ final class BlenderWorkspace {
     /// Reserve the same job for the UI and agent before returning to either caller.
     func startRender(_ asset: ImportedAsset, installation: BlenderInstallation) throws {
         guard asset.modelContext != nil, !asset.isDeleted, let link = asset.blenderLink else {
-            throw BlenderFailure("The Blender link is unreadable.")
+            throw BlenderFailure("The 3D film link is unreadable.")
         }
         guard let url = asset.blenderSourceURL(), let fingerprint = BlenderFingerprint(url) else {
-            throw BlenderFailure("Relink the missing Blender source before rendering.")
+            throw BlenderFailure("Relink the missing 3D film source before rendering.")
         }
         if job?.asset.id == asset.id { return }
         guard Self.activeRender == nil else {
-            throw BlenderFailure("Another Blender render is running. Wait for it to finish or cancel it first.")
+            throw BlenderFailure("Another 3D render is running. Wait for it to finish or cancel it first.")
         }
         let id = UUID()
         Self.activeRender = id

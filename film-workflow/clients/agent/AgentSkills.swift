@@ -123,8 +123,8 @@ extension Skill {
     #if os(macOS)
     static func blenderAuthoring(tool: (String) -> String) -> Skill {
         Skill(
-            name: "Blender footage",
-            description: "Use for editable 3D scenes, Blender footage, camera moves and keyframed animation.",
+            name: "3D film",
+            description: "Use for editable 3D films, .blend files, camera moves and keyframed animation.",
             instructions: """
                 - Use \(tool("blender_create_scene")) for a new scene or \(tool("footage_import")) \
                 for an existing .blend. Both appear as imported footage with externalEditor blender.

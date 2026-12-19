@@ -72,7 +72,7 @@ nonisolated struct BlenderMovieEncoder {
               image.width == scene.width, image.height == scene.height,
               !transparent || [.first, .last, .premultipliedFirst, .premultipliedLast].contains(image.alphaInfo) else {
             let frame = scene.first + (number - 1) * scene.step
-            throw BlenderFailure("Blender frame \(frame) is missing, incomplete or has the wrong dimensions or alpha.")
+            throw BlenderFailure("3D frame \(frame) is missing, incomplete or has the wrong dimensions or alpha.")
         }
         return image
     }
@@ -84,9 +84,9 @@ nonisolated struct BlenderMovieEncoder {
         guard let source = CGImageSourceCreateWithURL(frameURL(frame) as CFURL, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
               let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil)
-        else { throw BlenderFailure("Could not create the Blender thumbnail.") }
+        else { throw BlenderFailure("Could not create the 3D film thumbnail.") }
         CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else { throw BlenderFailure("Could not save the Blender thumbnail.") }
+        guard CGImageDestinationFinalize(destination) else { throw BlenderFailure("Could not save the 3D film thumbnail.") }
         try (data as Data).write(to: url, options: .atomic)
     }
 
@@ -100,7 +100,7 @@ nonisolated struct BlenderMovieEncoder {
                   let context = CGContext(data: plane.bytes.baseAddress, width: image.width, height: image.height,
                                           bitsPerComponent: 8, bytesPerRow: plane.properties.bytesPerRow,
                                           space: space, bitmapInfo: info) else {
-                throw BlenderFailure("Cannot allocate a Blender video frame.")
+                throw BlenderFailure("Cannot allocate a 3D video frame.")
             }
             context.setBlendMode(.copy)
             context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
@@ -182,7 +182,7 @@ nonisolated struct BlenderMovieEncoder {
             report(index)
         }
         guard reader.status == .completed, index == scene.frameCount else {
-            throw reader.error ?? BlenderFailure("Decoded \(index) of \(scene.frameCount) expected Blender frames.")
+            throw reader.error ?? BlenderFailure("Decoded \(index) of \(scene.frameCount) expected 3D frames.")
         }
         return index
     }
@@ -202,7 +202,7 @@ nonisolated struct BlenderMovieEncoder {
                         let b = result[0].bytes
                         let alphaDelta = Int(a[i + 3]) - Int(b[j + 3])
                         guard abs(alphaDelta) <= 2 else {
-                            throw BlenderFailure("The rendered movie did not preserve the Blender frame's alpha.")
+                            throw BlenderFailure("The rendered movie did not preserve the 3D frame's alpha.")
                         }
                         for c in 0..<3 {
                             let delta = Int(a[i + c]) - Int(b[j + c])
@@ -214,7 +214,7 @@ nonisolated struct BlenderMovieEncoder {
             }
         }
         guard error < samples * 12 else {
-            throw BlenderFailure("The movie's colors differ from the reference Blender render.")
+            throw BlenderFailure("The movie's colors differ from the reference 3D render.")
         }
     }
 }

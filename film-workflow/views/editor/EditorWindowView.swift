@@ -263,7 +263,7 @@ struct EditorWindowView: View {
                 ForEach(FootageKind.creatable.filter { $0 != .screenRecording }) { kind in
                     Button { FilmFeatureTip.newFootage.didPerform(); create(kind, nil) } label: { Label(kind.displayName, systemImage: kind.systemImage) }
                 }
-                Button("Blender", systemImage: "cube") {
+                Button("3D", systemImage: "cube") {
                     FilmFeatureTip.newFootage.didPerform()
                     state.blenderEditing.newScene(groupID: nil)
                 }

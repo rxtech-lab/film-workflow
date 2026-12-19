@@ -29,7 +29,7 @@ struct MediaImportSheet: View {
             }
             .frame(height: min(200, CGFloat(supported.count) * 26 + 20))
             if supported.contains(where: \.isBlenderProject) {
-                Label("Blender scenes stay linked at their original location. Rendered movies are stored inside the film.", systemImage: "link")
+                Label("Blender files (.blend) become 3D films and stay linked at their original location. Rendered movies are stored inside the film.", systemImage: "link")
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
             }
             if supported.contains(where: { !$0.isBlenderProject }) {

@@ -30,6 +30,24 @@ struct BlenderWorkspaceTests {
         return BlenderRenderResult(scene: scene, frameCount: scene.frameCount, movieURL: movie, thumbnailURL: thumbnail)
     }
 
+    @Test("Existing Blender links keep their source paths and show the 3D film badge")
+    func legacyFilmLink() throws {
+        let asset = ImportedAsset(name: "Orbit", kind: .video, originalPath: "")
+        let revision = UUID()
+        // Use the saved format directly so a change to the encoder cannot also change the fixture.
+        asset.externalSourceData = Data("""
+            {"editor":"blender","managedSource":{"owner":"\(asset.id)","revision":"\(revision)"},
+             "scenes":[],"transparent":false,"incompatible":false}
+            """.utf8)
+        let link = try #require(asset.blenderLink)
+        #expect(link.editor == "blender")
+        #expect(link.managedSource?.relativePath == "Media/Blender/\(asset.id)/Sources/\(revision).blend")
+
+        let workspace = BlenderWorkspace()
+        workspace.assets = [asset.id: asset]
+        #expect(workspace.badges["imported:\(asset.id)"] == String(localized: "3D film"))
+    }
+
     @Test("Mixed imports only apply the storage choice to ordinary footage", arguments: [true, false])
     func mixedImport(copy: Bool) async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

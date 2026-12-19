@@ -99,9 +99,9 @@ that `sequence_add_clip` places on a track.
 `remotion_add_image`, `remotion_remove_image`, `remotion_add_audio`, `remotion_remove_audio`,
 `remotion_generate_image`, `remotion_take_screenshot`, `remotion_take_screenshots`
 
-**Blender**
+**3D film**
 
-`blender_create_scene` creates editable 3D footage. For example, this 2-second shot spins a cube around its Z axis.
+`blender_create_scene` creates an editable 3D film. For example, this 2-second shot spins a cube around its Z axis.
 
 ```json
 {
@@ -119,7 +119,7 @@ that `sequence_add_clip` places on a track.
 }
 ```
 
-The app adds a camera and light if omitted. Use `footage_import` for an existing `.blend`.
+The app adds a camera and light if omitted. Use `footage_import` for an existing Blender project (`.blend`).
 Both appear in `footage_list` as `imported` with `externalEditor` set to `blender`.
 Pass the item's `id` as `footage_id` to `blender_get_scene`. Send the returned `revision`
 and changed nodes to `blender_update_scene`, preserving each node's `id`. Omit the node

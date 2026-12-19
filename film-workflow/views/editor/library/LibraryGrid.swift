@@ -343,7 +343,7 @@ struct LibraryGrid: View {
                 Button { onCreate(kind, groupID) } label: { Label(kind.displayName, systemImage: kind.systemImage) }
             }
             if let blenderEditing {
-                Button("Blender", systemImage: "cube") { blenderEditing.newScene(groupID: groupID) }
+                Button("3D", systemImage: "cube") { blenderEditing.newScene(groupID: groupID) }
             }
         }
         Button { onCreateGroup() } label: { Label("New Folder…", systemImage: "folder.badge.plus") }

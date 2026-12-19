@@ -38,13 +38,13 @@ enum BlenderMCPHandlers {
     }
 
     static let descriptors: [MCPToolDescriptor] = {
-        let footage = ["type": "string", "description": "Blender footage id from footage_list (kind imported, externalEditor blender)."]
+        let footage = ["type": "string", "description": "ID of a 3D film from footage_list (kind imported, externalEditor blender)."]
         let read = object(["footage_id": footage], required: ["footage_id"])
         let coordinates = "Z is up. Use XYZ Euler degrees, sRGB #RRGGBB colors and unique integer frames. Keyframes interpolate linearly and hold at the ends. The first camera is active."
         return [
             MCPToolDescriptor(
                 name: "blender_create_scene",
-                description: "Create editable .blend footage inside this film. Defaults to a cube with camera and light, 1920×1080, 150 frames at 30 fps. Supply nodes for custom objects. A camera or light is added if omitted. Frames start at 1. \(coordinates) Call blender_render before placing a clip.",
+                description: "Create an editable 3D film in the project as a .blend file. Defaults to a cube with camera and light, 1920×1080, 150 frames at 30 fps. Supply nodes for custom objects. A camera or light is added if omitted. Frames start at 1. \(coordinates) Call blender_render before placing a clip.",
                 inputSchema: object([
                     "name": ["type": "string"], "folder_id": ["type": "string"],
                     "width": ["type": "integer", "minimum": 4, "maximum": 16384],
@@ -75,7 +75,7 @@ enum BlenderMCPHandlers {
             ),
             MCPToolDescriptor(
                 name: "blender_render_status",
-                description: "Check this item's Blender render. Returns status (rendering, ready, needs_render, missing_source or failed), progress during rendering and sourceId for sequence_add_clip only when ready.",
+                description: "Check the render status of this 3D film. Returns status (rendering, ready, needs_render, missing_source or failed), progress during rendering and sourceId for sequence_add_clip only when ready.",
                 inputSchema: object([
                     "footage_id": footage,
                     "wait_seconds": ["type": "integer", "minimum": 0, "maximum": 25, "description": "Wait up to this many seconds for the current job to finish. Defaults to 0."]
@@ -90,7 +90,7 @@ enum BlenderMCPHandlers {
         guard let tool = descriptors.first(where: { $0.name == name }),
               let fields = tool.inputSchema["properties"] as? JSON,
               arguments.keys.allSatisfy({ fields[$0] != nil }) else {
-            throw MCPToolError.invalidArguments("Use only the declared Blender scene fields.")
+            throw MCPToolError.invalidArguments("Use only the declared scene fields for a 3D film.")
         }
         let input = try Input(arguments)
         let document = ProjectDocumentController.shared.document(forContainer: context.container)
@@ -105,7 +105,7 @@ enum BlenderMCPHandlers {
 
         guard let id = input.footageID else { throw MCPToolError.invalidArguments("missing footage_id") }
         let asset = try MCPLibraryHandlers.fetchImported(id: id, context: context)
-        guard asset.isBlender else { throw MCPToolError.invalidArguments("Choose Blender footage.") }
+        guard asset.isBlender else { throw MCPToolError.invalidArguments("Choose a 3D film.") }
 
         switch name {
         case "blender_get_scene", "blender_update_scene":
@@ -140,7 +140,7 @@ enum BlenderMCPHandlers {
                     try await Task.sleep(for: .milliseconds(200))
                 }
             }
-        default: throw MCPToolError.invalidArguments("unknown Blender tool")
+        default: throw MCPToolError.invalidArguments("unknown 3D film tool")
         }
         guard asset.modelContext != nil, !asset.isDeleted else { throw MCPToolError.notFound(id) }
         return MCPToolRegistry.jsonResult(status(asset, workspace: workspace))
@@ -148,7 +148,7 @@ enum BlenderMCPHandlers {
 
     private static func sceneResult(_ asset: ImportedAsset, design: BlenderDesign, workspace: BlenderWorkspace?) throws -> JSON {
         guard let fingerprint = BlenderFingerprint(asset.blenderSourceURL()) else {
-            throw BlenderFailure("The Blender source is missing.")
+            throw BlenderFailure("The source file for this 3D film is missing.")
         }
         var result = status(asset, workspace: workspace)
         result["revision"] = try revision(fingerprint, scene: design.scene.name)
@@ -220,7 +220,7 @@ extension BlenderMCPHandlers {
             do {
                 self = try JSONDecoder().decode(Self.self, from: JSONSerialization.data(withJSONObject: arguments))
             } catch {
-                throw MCPToolError.invalidArguments("Check the Blender arguments, node kinds, UUIDs and XYZ coordinates. \(error)")
+                throw MCPToolError.invalidArguments("Check the 3D film arguments, node kinds, UUIDs and XYZ coordinates. \(error)")
             }
         }
 

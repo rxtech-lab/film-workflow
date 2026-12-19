@@ -2761,7 +2761,7 @@
     "Blender" : {
 
     },
-    "Blender · %lld%%" : {
+    "3D · %lld%%" : {
 
     },
     "Blender %@" : {
@@ -2770,22 +2770,22 @@
     "Blender %@ is ready" : {
 
     },
-    "Blender Details" : {
+    "3D Film Details" : {
 
     },
     "Blender did not complete the background test. Check macOS launch approval and retry." : {
 
     },
-    "Blender Render Settings" : {
+    "3D Render Settings" : {
 
     },
     "Blender Required" : {
 
     },
-    "Blender scenes stay linked at their original location. Rendered movies are stored inside the film." : {
+    "Blender files (.blend) become 3D films and stay linked at their original location. Rendered movies are stored inside the film." : {
 
     },
-    "Blender source missing" : {
+    "3D film source missing" : {
 
     },
     "Blues" : {
@@ -3637,7 +3637,7 @@
     "Checking the app signature, version and background rendering…" : {
 
     },
-    "Checking the Blender render…" : {
+    "Checking the 3D film render…" : {
 
     },
     "Chinese" : {
@@ -4696,7 +4696,7 @@
         }
       }
     },
-    "Couldn’t create Blender footage" : {
+    "Couldn’t create 3D film" : {
 
     },
     "Couldn’t create captions" : {
@@ -4719,7 +4719,7 @@
         }
       }
     },
-    "Couldn’t edit Blender scene" : {
+    "Couldn’t edit 3D scene" : {
 
     },
     "Couldn’t finish that" : {
@@ -5011,10 +5011,10 @@
     "Create Timing…" : {
 
     },
-    "Creating a Blender scene…" : {
+    "Creating a 3D film…" : {
 
     },
-    "Creating Blender scene…" : {
+    "Creating 3D film…" : {
 
     },
     "Creating the sequence…" : {
@@ -10354,7 +10354,7 @@
         }
       }
     },
-    "New Blender Footage" : {
+    "New 3D Film" : {
 
     },
     "New Broadcast" : {
@@ -11639,7 +11639,7 @@
         }
       }
     },
-    "Opening Blender scene…" : {
+    "Opening 3D scene…" : {
 
     },
     "Opening composition…" : {
@@ -12748,7 +12748,7 @@
     "Read Scene Again" : {
 
     },
-    "Reading a Blender scene…" : {
+    "Reading a 3D film…" : {
 
     },
     "Reading a file…" : {
@@ -13659,7 +13659,7 @@
     "Rendering %lld item(s) in the background" : {
 
     },
-    "Rendering Blender footage…" : {
+    "Rendering a 3D film…" : {
 
     },
     "Rendering composition…" : {
@@ -14405,7 +14405,7 @@
     "Save changes and render the scene as footage" : {
 
     },
-    "Save changes to the Blender scene?" : {
+    "Save changes to the 3D scene?" : {
 
     },
     "Save Draft" : {
@@ -14479,10 +14479,10 @@
     "Saving 3D edits creates a copy in this film and keeps the original file unchanged." : {
 
     },
-    "Saving a Blender scene…" : {
+    "Saving a 3D film…" : {
 
     },
-    "Saving Blender scene…" : {
+    "Saving 3D scene…" : {
 
     },
     "Saving caption translations…" : {
@@ -18206,7 +18206,7 @@
     "Unpublished edits" : {
 
     },
-    "Unreadable Blender Link" : {
+    "Unreadable 3D Film Link" : {
 
     },
     "Unsaved changes" : {
@@ -18638,7 +18638,7 @@
     "Use the preview to inspect this item. Installing adds it to your library; Add to Film brings supported items into your open film." : {
 
     },
-    "Use the previous Blender render?" : {
+    "Use the previous 3D render?" : {
 
     },
     "Use this model" : {

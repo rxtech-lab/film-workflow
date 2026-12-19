@@ -28,7 +28,7 @@ extension ProjectStorage {
     /// volume lets publication rename even multi-GB movies without a copy.
     func blenderJob(_ id: UUID) throws -> URL {
         let directory = blenderRoot.appendingPathComponent(".job-" + id.uuidString)
-        guard containsBlenderFile(directory) else { throw BlenderFailure("Invalid Blender media folder.") }
+        guard containsBlenderFile(directory) else { throw BlenderFailure("Invalid 3D film media folder.") }
         try FileManager.default.createDirectory(at: blenderRoot, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         return directory
@@ -137,7 +137,7 @@ enum BlenderPublication {
             throw BlenderFailure("The asset or render settings changed. Render again.")
         }
         guard let byteCount = BlenderFingerprint(result.movieURL)?.size, byteCount > 0 else {
-            throw BlenderFailure("The completed Blender movie is unavailable.")
+            throw BlenderFailure("The rendered 3D film movie is unavailable.")
         }
         try context.save()
         let scene = result.scene
@@ -239,7 +239,7 @@ struct BlenderExportSnapshot {
             guard let asset = try reader.fetch(descriptor).first ?? pending, asset.isBlender else { continue }
             guard let url = asset.resolveURL(), let link = asset.blenderLink, let movie = link.movie,
                   let file = BlenderFingerprint(url), file.size == movie.byteCount else {
-                throw BlenderFailure("Render “\(asset.name)” in Film Studio before exporting. Its Blender movie is unavailable.")
+                throw BlenderFailure("Render “\(asset.name)” in Film Studio before exporting. Its rendered movie is unavailable.")
             }
             try movie.scene.validate()
             guard movie.timing == BlenderTiming(movie.scene, frameCount: movie.scene.frameCount) else {
@@ -276,7 +276,7 @@ struct BlenderExportSnapshot {
         }
         for (url, fingerprint) in pinnedFiles {
             guard storage.containsBlenderFile(url), BlenderFingerprint(url) == fingerprint else {
-                throw BlenderFailure("The selected Blender movie changed or is missing. Review the sequence and render again.")
+                throw BlenderFailure("The selected 3D film render changed or is missing. Review the sequence and render again.")
             }
         }
     }

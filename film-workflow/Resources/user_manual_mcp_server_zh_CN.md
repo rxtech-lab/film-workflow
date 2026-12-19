@@ -94,9 +94,9 @@ claude mcp add --transport http film http://127.0.0.1:7711/mcp
 `remotion_add_image`、`remotion_remove_image`、`remotion_add_audio`、`remotion_remove_audio`、
 `remotion_generate_image`、`remotion_take_screenshot`、`remotion_take_screenshots`
 
-**Blender**
+**3D 影片**
 
-使用 `blender_create_scene` 创建可编辑的 3D 素材。下面的示例让立方体在两秒内绕 Z 轴旋转一周。
+使用 `blender_create_scene` 创建可编辑的 3D 影片。下面的示例让立方体在两秒内绕 Z 轴旋转一周。
 
 ```json
 {
@@ -114,7 +114,7 @@ claude mcp add --transport http film http://127.0.0.1:7711/mcp
 }
 ```
 
-未指定相机或灯光时，应用会自动补齐。已有的 `.blend` 文件可通过 `footage_import` 导入。
+未指定相机或灯光时，应用会自动补齐。已有的 Blender 工程文件（`.blend`）可通过 `footage_import` 导入。
 新建和导入的素材在 `footage_list` 中的类型都是 `imported`，`externalEditor` 为 `blender`。
 将素材的 `id` 作为 `footage_id` 传给 `blender_get_scene`，再把返回的 `revision` 和有改动的节点
 传给 `blender_update_scene`。修改现有节点时请保留其 `id`，新增节点时省略 `id`。
