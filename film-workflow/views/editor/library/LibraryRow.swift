@@ -97,8 +97,11 @@ struct LibraryIndex {
                        supportsTranslation: true, sourceLanguage: p.sourceLanguage, activeLanguage: p.activeLanguage, supportedLanguages: p.supportedLanguages)
         }
         rows += imported.map { a in
-            LibraryRow(id: LibraryItemID(kind: .imported, id: a.id), name: a.name, subtitle: a.dimensionsLabel, updatedAt: a.updatedAt, groupID: a.groupID,
-                       dragItem: a.canDrag ? a.dragItem : nil, versions: [], isFromMarketplace: a.marketplaceItemId != nil, isBlender: a.isBlender)
+            let link = a.blenderLink
+            return LibraryRow(id: LibraryItemID(kind: .imported, id: a.id), name: a.name, subtitle: a.dimensionsLabel, updatedAt: a.updatedAt, groupID: a.groupID,
+                              dragItem: a.canDrag ? a.dragItem : nil, versions: [], isFromMarketplace: a.marketplaceItemId != nil, isBlender: a.isBlender,
+                              supportsTranslation: link != nil, sourceLanguage: link?.sourceLanguage ?? "",
+                              activeLanguage: link?.activeLanguage ?? "", supportedLanguages: link?.languages ?? [])
         }
         rows += recordings.map { p in
             let newest = p.visibleTakes.max { $0.createdAt < $1.createdAt }
@@ -236,6 +239,8 @@ struct LibraryIndex {
                 }
             case .caption:
                 if let p = caption(uuid) { codes.formUnion(p.translatedLanguages) }
+            case .imported:
+                if let a = imported(uuid) { codes.formUnion(a.blenderLink?.languages ?? []) }
             default:
                 break
             }
@@ -297,7 +302,8 @@ struct LibraryIndex {
             return renders.map { FootageCell(render: $0, project: p) }
         case .imported:
             guard let a = imported(item.id) else { return [] }
-            return [FootageCell(id: a.id, title: a.name, subtitle: a.dimensionsLabel, footage: a, thumbnailURL: a.dragThumbnailURL)]
+            return [FootageCell(id: a.id, title: a.name, subtitle: a.dimensionsLabel, footage: a, thumbnailURL: a.dragThumbnailURL,
+                                mediaURL: a.isBlender ? a.blenderPreviewURL : nil)]
         case .sequence:
             guard let seq = sequence(item.id),
                   let preview = SequenceLibraryPreview.build(for: seq, index: self) else { return [] }
@@ -386,13 +392,14 @@ struct FootageCell: Identifiable, Hashable {
     }
 
     @MainActor
-    init(id: UUID, title: String, subtitle: String, footage: some TimelineDraggable, thumbnailURL: URL? = nil) {
+    init(id: UUID, title: String, subtitle: String, footage: some TimelineDraggable, thumbnailURL: URL? = nil,
+         mediaURL: URL? = nil) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.kind = footage.timelineKind
         self.thumbnailURL = thumbnailURL ?? footage.thumbnailURL
-        self.mediaURL = footage.mediaURL
+        self.mediaURL = mediaURL ?? footage.mediaURL
         self.previewSource = (footage as? any LibPreviewableProtocol)?.makeLibPreviewSource()
         self.duration = previewSource?.duration ?? footage.knownDuration
         self.drag = footage.dragItem

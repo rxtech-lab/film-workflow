@@ -1,4 +1,5 @@
 import AppKit
+import SwiftData
 import SwiftUI
 
 struct BlenderHost: ViewModifier {
@@ -221,6 +222,10 @@ struct BlenderInspector: View {
                         if link.movie != nil && asset.canDrag && (link.needsRender || status != "Ready") {
                             Text("Preview and export use the last successful render.").font(.caption).foregroundStyle(.secondary)
                         }
+                        Divider()
+                        BlenderLanguages(asset: asset, link: link, workspace: workspace) {
+                            context.state.openTranslationSheet(for: .blender(asset.id))
+                        }
                     }.padding(16)
                 }
                 Divider()
@@ -241,7 +246,7 @@ struct BlenderInspector: View {
         }
         .sheet(item: $editing) { draft in
             BlenderRenderSettings(link: draft.original) { settings in
-                guard asset.blenderLink == draft.original else {
+                guard asset.blenderLink?.withoutLanguages == draft.original.withoutLanguages else {
                     workspace.error = "The scene changed. Review the latest settings."
                     return
                 }
@@ -251,6 +256,82 @@ struct BlenderInspector: View {
         .confirmationDialog("Render the new timing as a separate asset?", isPresented: $confirmSeparate) {
             Button("Import and Render") { workspace.importSeparately(asset, state: context.state) }
         } message: { Text("Existing clips will continue to use “\(asset.name)”.") }
+    }
+}
+
+/// Each language replaces the film's text objects and renders its own movie.
+private struct BlenderLanguages: View {
+    let asset: ImportedAsset
+    let link: BlenderLink
+    let workspace: BlenderWorkspace
+    let addLanguage: () -> Void
+    @Environment(\.modelContext) private var modelContext
+    @State private var removing: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Languages").font(.headline)
+                Spacer()
+                Button("Add Language…", systemImage: "globe", action: addLanguage)
+                    .accessibilityIdentifier("blender.language.add")
+            }
+            if link.languages.isEmpty {
+                Text("Translate the text objects in this film. Each language renders its own movie, and sequences in that language use it.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(link.languages, id: \.self) { code in
+                let status = workspace.status(asset, language: code)
+                HStack {
+                    Text(CaptionTranslationAvailability.displayName(code))
+                    if link.activeLanguage == code {
+                        Image(systemName: "eye").foregroundStyle(.secondary).help("Shown in the library")
+                    }
+                    Spacer()
+                    Text(status).font(.caption.weight(.medium))
+                        .foregroundStyle(status == "Ready" ? Color.secondary : Color.orange)
+                    Menu {
+                        Button("Show in Library", systemImage: "eye") { setActive(code) }
+                            .disabled(link.activeLanguage == code)
+                        Button("Render Again", systemImage: "film") { workspace.renderLanguage(code, of: asset) }
+                            .disabled(workspace.job?.asset.id == asset.id || link.movie == nil)
+                        Divider()
+                        Button("Remove…", systemImage: "trash", role: .destructive) { removing = code }
+                    } label: { Image(systemName: "ellipsis.circle") }
+                        .menuStyle(.borderlessButton).fixedSize()
+                        .accessibilityLabel("Language actions")
+                }
+                if let failure = link.translation(code)?.failure {
+                    Text(BlenderWorkspace.summary(failure)).font(.caption).foregroundStyle(.secondary)
+                        .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .confirmationDialog("Remove this language and its render?", isPresented: Binding(
+            get: { removing != nil }, set: { if !$0 { removing = nil } }
+        ), titleVisibility: .visible, presenting: removing) { code in
+            Button("Remove \(CaptionTranslationAvailability.displayName(code))", role: .destructive) { remove(code) }
+        }
+    }
+
+    private func setActive(_ code: String) {
+        guard var current = asset.blenderLink else { return }
+        current.activeLanguage = code
+        save(current)
+    }
+
+    private func remove(_ code: String) {
+        guard var current = asset.blenderLink else { return }
+        current.removeTranslation(code)
+        save(current)
+    }
+
+    private func save(_ current: BlenderLink) {
+        do {
+            try asset.setBlenderLink(current)
+            asset.updatedAt = Date()
+            try modelContext.save()
+        } catch { workspace.error = error.localizedDescription }
     }
 }
 

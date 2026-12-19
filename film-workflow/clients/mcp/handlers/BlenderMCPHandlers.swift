@@ -27,7 +27,8 @@ enum BlenderMCPHandlers {
         var properties: JSON = [
             "name": ["type": "string", "description": "Unique object name. Required for new objects."],
             "kind": ["type": "string", "enum": kinds.map(\.rawValue)],
-            "color": ["type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "Primitive material or light color. Read-only on imported meshes and cameras."],
+            "color": ["type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "description": "Primitive, text or light color. Read-only on imported meshes and cameras."],
+            "text": ["type": "string", "maxLength": BlenderNode.maximumTextLength, "description": "Text objects only: the displayed string in the original language. New text stands upright (rotation x 90) and is centered on its location. Use blender_set_translation for other languages."],
             "pose": pose,
             "keyframes": ["type": "array", "items": key, "description": "Replace this object's animation. Each frame inherits missing fields from the base pose. Send [] to clear."]
         ]
@@ -67,6 +68,21 @@ enum BlenderMCPHandlers {
                     "nodes": nodes(editing: true),
                     "active_camera": ["type": "string", "description": "Camera name after edits."]
                 ], required: ["footage_id", "revision"])
+            ),
+            MCPToolDescriptor(
+                name: "blender_set_translation",
+                description: "Save one language of a 3D film: translated text for its text objects (kind text), by node id from blender_get_scene. The scene itself is unchanged; the app renders that language automatically once the original render is current. A sequence in that language uses this render. Omitted text objects keep the original text.",
+                inputSchema: object([
+                    "footage_id": footage,
+                    "language": ["type": "string", "description": "BCP-47 code, e.g. ja, zh-Hans, es."],
+                    "texts": ["type": "array", "items": object([
+                        "id": ["type": "string", "description": "Text object node id."],
+                        "text": ["type": "string", "maxLength": BlenderNode.maximumTextLength]
+                    ], required: ["id", "text"])],
+                    "activate": ["type": "boolean", "description": "Show this language in the library. Defaults to true."],
+                    "remove": ["type": "boolean", "description": "Delete this language instead of saving texts."],
+                    "engine": ["type": "string"], "model": ["type": "string"]
+                ], required: ["footage_id", "language"])
             ),
             MCPToolDescriptor(
                 name: "blender_render",
@@ -120,6 +136,10 @@ enum BlenderMCPHandlers {
             try await BlenderAuthoring.save(design, to: asset, replacing: draft)
             return try sceneResult(asset, design: design, workspace: workspace)
 
+        case "blender_set_translation":
+            try await setTranslation(asset, arguments: arguments, context: context)
+            return MCPToolRegistry.jsonResult(status(asset, workspace: workspace))
+
         case "blender_render":
             guard let workspace else { throw MCPToolError.invalidArguments("Open this film before rendering.") }
             if workspace.job?.asset.id != asset.id {
@@ -144,6 +164,42 @@ enum BlenderMCPHandlers {
         }
         guard asset.modelContext != nil, !asset.isDeleted else { throw MCPToolError.notFound(id) }
         return MCPToolRegistry.jsonResult(status(asset, workspace: workspace))
+    }
+
+    private static func setTranslation(_ asset: ImportedAsset, arguments: JSON, context: ModelContext) async throws {
+        guard let raw = arguments["language"] as? String,
+              let language = try? CaptionLanguage.normalized(raw), !language.isEmpty else {
+            throw MCPToolError.invalidArguments("Provide a BCP-47 language, e.g. ja or zh-Hans.")
+        }
+        guard var link = asset.blenderLink else { throw BlenderFailure("The 3D film link is unreadable.") }
+        if arguments["remove"] as? Bool == true {
+            guard link.translation(language) != nil else { throw MCPToolError.invalidArguments("No \(language) translation to remove.") }
+            link.removeTranslation(language)
+        } else {
+            let draft = try await BlenderAuthoring.load(asset)
+            let nodes = Dictionary(uniqueKeysWithValues: draft.design.textNodes.map { ($0.id.uuidString, $0) })
+            guard !nodes.isEmpty else {
+                throw MCPToolError.invalidArguments("This 3D film has no text objects to translate.")
+            }
+            guard let items = arguments["texts"] as? [JSON], !items.isEmpty else {
+                throw MCPToolError.invalidArguments("Provide texts: [{id, text}] for the text objects.")
+            }
+            var texts = link.translation(language)?.texts ?? [:]
+            for item in items {
+                guard let id = (item["id"] as? String).flatMap(UUID.init(uuidString:))?.uuidString,
+                      let node = nodes[id], let text = item["text"] as? String else {
+                    throw MCPToolError.invalidArguments("Each text needs the id of a text object from blender_get_scene.")
+                }
+                try BlenderDesign.validate(text: text, name: node.name)
+                texts[id] = text
+            }
+            link.setTranslation(language, texts: texts, engine: arguments["engine"] as? String,
+                                model: arguments["model"] as? String)
+            if arguments["activate"] as? Bool ?? true { link.activeLanguage = language }
+        }
+        try asset.setBlenderLink(link)
+        asset.updatedAt = Date()
+        try context.save()
     }
 
     private static func sceneResult(_ asset: ImportedAsset, design: BlenderDesign, workspace: BlenderWorkspace?) throws -> JSON {
@@ -187,6 +243,23 @@ enum BlenderMCPHandlers {
             result["durationSeconds"] = asset.durationSeconds
         } else {
             result["status"] = "needs_render"
+        }
+        if let link, let translations = link.translations, !translations.isEmpty {
+            result["activeLanguage"] = link.activeLanguage ?? ""
+            result["translations"] = translations.map { translation -> JSON in
+                var item: JSON = ["language": translation.languageCode, "texts": translation.texts]
+                if let job = workspace?.job, job.asset.id == asset.id, job.language == translation.languageCode {
+                    item["status"] = "rendering"
+                } else if let failure = translation.failure {
+                    item["status"] = "failed"
+                    item["error"] = BlenderWorkspace.summary(failure)
+                } else if !link.needsRender(translation), asset.blenderURL(language: translation.languageCode) != nil {
+                    item["status"] = "ready"
+                } else {
+                    item["status"] = "needs_render"
+                }
+                return item
+            }
         }
         return result
     }
@@ -281,6 +354,7 @@ extension BlenderMCPHandlers {
         var color: String?
         var pose: Pose?
         var keyframes: [Key]?
+        var text: String?
 
         func applying(to existing: BlenderNode?, defaults: [BlenderNode]) throws -> BlenderNode {
             var node: BlenderNode
@@ -294,7 +368,7 @@ extension BlenderMCPHandlers {
                 guard id == nil, let name, let kind, kind != .mesh else {
                     throw MCPToolError.invalidArguments("New objects require name and kind. Omit id. Custom meshes require import.")
                 }
-                node = BlenderNode(name: name, kind: kind)
+                node = BlenderNode.new(name: name, kind: kind)
                 if let template = defaults.first(where: { $0.kind == kind }) {
                     node.pose = template.pose
                     node.color = template.color
@@ -305,6 +379,10 @@ extension BlenderMCPHandlers {
                     throw MCPToolError.invalidArguments("Only primitives and lights have editable colors.")
                 }
                 node.color = color
+            }
+            if let text {
+                guard node.kind == .text else { throw MCPToolError.invalidArguments("Only text objects have text.") }
+                node.text = text
             }
             if let pose { node.pose = pose.applying(to: node.pose) }
             if let keyframes {

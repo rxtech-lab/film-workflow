@@ -168,6 +168,19 @@ final class AgentController {
     /// changes, because the SDK composer sends without coming back through
     /// this controller.
     func prepare(thread: AgentThread, context: ModelContext) async {
+        #if DEBUG
+        // Exercise the real SDK queue, transcript, and persistence in UI tests
+        // without sending a draft to a provider or starting a local CLI.
+        if ProcessInfo.processInfo.arguments.contains("-agentPresetUITest") {
+            guard agents[thread.id] == nil else { return }
+            let client = PreviewAgentClient(script: [.event(.turnEnded(TurnResult()))])
+            let agent = Agent(clients: [client])
+            agent.resume(AgentTranscriptStore.load(thread))
+            agent.onEvent = { [weak self] event in self?.record(event, thread: thread) }
+            agents[thread.id] = agent
+            return
+        }
+        #endif
         _ = await MarketplaceAuthoringService.shared.refreshAccess()
         guard !Task.isCancelled else { return }
         let container = ProjectDocumentController.shared.document(for: thread)?.container

@@ -8,7 +8,14 @@ extension GeneratedMusic: LibPreviewableProtocol {}
 extension GeneratedNarrative: LibPreviewableProtocol {}
 extension GeneratedImage: LibPreviewableProtocol {}
 extension GeneratedVideo: LibPreviewableProtocol {}
-extension ImportedAsset: LibPreviewableProtocol {}
+extension ImportedAsset: LibPreviewableProtocol {
+    /// A 3D film previews its active language's render, like a translated Remotion clip.
+    func makeLibPreviewSource() -> LibPreviewSource {
+        let url = isBlender ? blenderPreviewURL : mediaURL
+        return .file(id: clipSource.id, kind: timelineKind, mediaURL: url,
+                     thumbnailURL: thumbnailURL, duration: knownDuration)
+    }
+}
 
 extension CaptionProject: LibPreviewableProtocol {
     func makeLibPreviewSource() -> LibPreviewSource {

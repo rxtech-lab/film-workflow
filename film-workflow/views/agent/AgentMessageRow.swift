@@ -103,7 +103,8 @@ struct AgentMessageRow: View {
             } else {
                 HStack {
                     Spacer(minLength: 40)
-                    Text(text)
+                    Text(AgentPreset.displayText(text))
+                        .accessibilityIdentifier("agent-user-message")
                         .font(.body)
                         .textSelection(.enabled)
                         .padding()

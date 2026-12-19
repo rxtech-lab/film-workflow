@@ -31,7 +31,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .none: return "Whole film"
         case .caption: return "Captions"
         case .remotion: return "Remotion"
-        case .blender: return "3D"
+        case .blender: return "3D film"
         case .music: return "Music"
         case .narrative: return "Narration"
         case .imageGen: return "Images"

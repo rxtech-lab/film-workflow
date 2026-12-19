@@ -64,6 +64,8 @@ nonisolated enum ProjectTranslationTarget: Identifiable, Hashable, Sendable {
     case narrative(UUID)
     case caption(UUID)
     case sequence(UUID)
+    /// A 3D film: its text objects are translated and rendered once per language.
+    case blender(UUID)
 
     var id: String {
         switch self {
@@ -71,12 +73,13 @@ nonisolated enum ProjectTranslationTarget: Identifiable, Hashable, Sendable {
         case .narrative(let uuid): return "narrative:\(uuid.uuidString)"
         case .caption(let uuid): return "caption:\(uuid.uuidString)"
         case .sequence(let uuid): return "sequence:\(uuid.uuidString)"
+        case .blender(let uuid): return "blender:\(uuid.uuidString)"
         }
     }
 
     var uuid: UUID {
         switch self {
-        case .remotion(let id), .narrative(let id), .caption(let id), .sequence(let id): return id
+        case .remotion(let id), .narrative(let id), .caption(let id), .sequence(let id), .blender(let id): return id
         }
     }
 
@@ -86,6 +89,7 @@ nonisolated enum ProjectTranslationTarget: Identifiable, Hashable, Sendable {
         case .narrative: return .narration
         case .caption: return .caption
         case .sequence: return .sequence
+        case .blender: return .imported
         }
     }
 
@@ -99,6 +103,7 @@ nonisolated enum ProjectTranslationTarget: Identifiable, Hashable, Sendable {
         case .narrative(let id): return AgentTarget(kind: .narrative, projectUUID: id)
         case .caption(let id): return AgentTarget(kind: .caption, projectUUID: id)
         case .sequence(let id): return AgentTarget(kind: .sequence, projectUUID: id)
+        case .blender(let id): return AgentTarget(kind: .blender, projectUUID: id)
         }
     }
 
@@ -108,6 +113,8 @@ nonisolated enum ProjectTranslationTarget: Identifiable, Hashable, Sendable {
         case .narration: self = .narrative(libraryItem.id)
         case .caption: self = .caption(libraryItem.id)
         case .sequence: self = .sequence(libraryItem.id)
+        // Only 3D films offer languages among imported footage.
+        case .imported: self = .blender(libraryItem.id)
         default: return nil
         }
     }

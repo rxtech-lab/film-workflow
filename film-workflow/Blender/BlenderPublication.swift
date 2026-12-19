@@ -61,6 +61,7 @@ extension ProjectStorage {
               !assets.contains(where: { $0.isBlender && $0.blenderLink == nil }) else { return }
         var referenced = Set(assets.flatMap {
             [$0.relativePath, $0.thumbnailFilePath, $0.blenderLink?.movie?.relativePath, $0.blenderLink?.managedSource?.relativePath]
+                + ($0.blenderLink?.translations ?? []).map(\.movie?.relativePath)
         }.compactMap { $0 })
         // An older version may have been imported separately as referenced
         // footage. Its bookmark can follow a renamed or moved film package.
@@ -130,7 +131,7 @@ enum BlenderPublication {
                         fingerprint: BlenderFingerprint, expected: BlenderLink,
                         context: ModelContext, commit: (ModelContext) throws -> Void = { try $0.save() }) throws {
         try Task.checkCancellation()
-        guard asset.modelContext === context, !asset.isDeleted, expected == asset.blenderLink,
+        guard asset.modelContext === context, !asset.isDeleted, expected.withoutLanguages == asset.blenderLink?.withoutLanguages,
               expected.inspected == fingerprint,
               expected.scene == result.scene,
               result.frameCount == result.scene.frameCount, result.frameCount > 0 else {
@@ -148,7 +149,7 @@ enum BlenderPublication {
         let reader = ModelContext(context.container)
         let id = asset.id
         guard let saved = try reader.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })).first,
-              saved.blenderLink == expected, saved.originalPath == asset.originalPath else {
+              saved.blenderLink?.withoutLanguages == expected.withoutLanguages, saved.originalPath == asset.originalPath else {
             throw BlenderFailure("The linked asset changed during rendering. Render again.")
         }
         let persisted = try reader.fetch(FetchDescriptor<SequenceProject>())
@@ -168,7 +169,7 @@ enum BlenderPublication {
             throw BlenderFailure("Invalid film package path.")
         }
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        var next = expected
+        var next = expected.adoptingLanguages(of: asset.blenderLink)
         next.movie = BlenderMovie(relativePath: path, fingerprint: fingerprint, timing: timing,
                                   scene: scene, transparent: expected.transparent, byteCount: byteCount)
         next.failure = nil
@@ -204,6 +205,50 @@ enum BlenderPublication {
         }
         BlenderCompatibility.refreshUndo(for: asset.id, previous: previous, proposed: timing, sequences: sequences)
     }
+
+    /// A language render never changes cuts: it must match the original's timing,
+    /// and only replaces that language's movie.
+    static func publishTranslation(_ result: BlenderRenderResult, to asset: ImportedAsset, language: String,
+                                   texts: [String: String], job: UUID, fingerprint: BlenderFingerprint,
+                                   context: ModelContext) throws {
+        try Task.checkCancellation()
+        guard asset.modelContext === context, !asset.isDeleted, var link = asset.blenderLink,
+              link.inspected == fingerprint, link.scene == result.scene,
+              link.translation(language)?.texts == texts,
+              result.frameCount == result.scene.frameCount, result.frameCount > 0,
+              fingerprint == BlenderFingerprint(asset.blenderSourceURL()) else {
+            throw BlenderFailure("The 3D film or its translation changed during rendering. Render again.")
+        }
+        guard let byteCount = BlenderFingerprint(result.movieURL)?.size, byteCount > 0 else {
+            throw BlenderFailure("The rendered 3D film movie is unavailable.")
+        }
+        let storage = ProjectStorage.for(model: asset)
+        let folder = storage.blenderFolder(for: asset.id).appendingPathComponent("Renders")
+        let movie = folder.appendingPathComponent(job.uuidString + ".mov")
+        guard storage.containsBlenderFile(folder), let path = storage.relativePath(for: movie) else {
+            throw BlenderFailure("Invalid film package path.")
+        }
+        let fm = FileManager.default
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try fm.moveItem(at: result.movieURL, to: movie)
+        do {
+            let rendered = BlenderMovie(relativePath: path, fingerprint: fingerprint,
+                                        timing: BlenderTiming(result.scene, frameCount: result.frameCount),
+                                        scene: result.scene, transparent: link.transparent, byteCount: byteCount)
+            link.updateTranslation(language) {
+                $0.movie = rendered
+                $0.renderedTexts = texts
+                $0.failure = nil
+            }
+            try asset.setBlenderLink(link)
+            asset.updatedAt = Date()
+            try context.save()
+        } catch {
+            context.rollback()
+            try? fm.removeItem(at: movie)
+            throw error
+        }
+    }
 }
 
 private extension BlenderLink {
@@ -220,7 +265,8 @@ struct BlenderExportSnapshot {
     private(set) var outdated: [String] = []
     private var pinnedFiles: [URL: BlenderFingerprint] = [:]
 
-    init(timeline: Timeline, context: ModelContext) throws {
+    /// With a `language`, 3D films that have a matching render of that language export it instead.
+    init(timeline: Timeline, context: ModelContext, language: String = "") throws {
         self.timeline = timeline
         storage = ProjectStorage.forContainer(context.container)
         // Read the committed generation, even when another context started
@@ -251,9 +297,17 @@ struct BlenderExportSnapshot {
                 BlenderFingerprint(asset.blenderSourceURL()) != movie.fingerprint {
                 outdated.append(asset.name)
             }
-            media[id] = .file(url, naturalDuration: movie.timing.duration,
+            var exported = (url, file)
+            if !language.isEmpty, let translated = asset.blenderURL(language: language),
+               let translatedFile = BlenderFingerprint(translated) {
+                if let translation = link.translation(language), link.needsRender(translation) {
+                    outdated.append("\(asset.name) (\(ProjectLanguageBadge.shortCode(language)))")
+                }
+                exported = (translated, translatedFile)
+            }
+            media[id] = .file(exported.0, naturalDuration: movie.timing.duration,
                               naturalSize: CGSize(width: movie.scene.width, height: movie.scene.height))
-            pinnedFiles[url] = file
+            pinnedFiles[exported.0] = exported.1
         }
     }
 

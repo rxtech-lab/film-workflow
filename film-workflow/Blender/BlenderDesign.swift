@@ -42,8 +42,11 @@ nonisolated struct BlenderKeyframe: Codable, Equatable, Sendable {
 
 nonisolated struct BlenderNode: Codable, Equatable, Identifiable, Sendable {
     enum Kind: String, Codable, CaseIterable, Sendable {
-        case cube, sphere, cylinder, cone, plane, camera, light, mesh
+        case cube, sphere, cylinder, cone, plane, text, camera, light, mesh
     }
+
+    static let defaultText = "Title"
+    static let maximumTextLength = 1_000
 
     var id: UUID = UUID()
     var name: String
@@ -59,6 +62,19 @@ nonisolated struct BlenderNode: Codable, Equatable, Identifiable, Sendable {
     var parentInverse: [Double]?
     /// Unindexed triangles. Each vertex is a position relative to center and a normal (six Float32s).
     var preview: Data?
+    /// The displayed string of a text object, in the film's original language.
+    var text: String?
+
+    /// A new object stands upright facing the default camera; text lies flat otherwise.
+    static func new(name: String, kind: Kind) -> BlenderNode {
+        var node = BlenderNode(name: name, kind: kind)
+        if kind == .text {
+            node.text = defaultText
+            node.pose.rotation.x = 90
+            node.color = "#FFFFFF"
+        }
+        return node
+    }
 
     /// Match Blender's linear channels, including constant extrapolation before and after the keys.
     func pose(at frame: Int) -> BlenderPose {
@@ -146,6 +162,12 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
                 }
             }
             guard node.center?.isValid != false else { throw BlenderFailure("Invalid center for \(node.name).") }
+            if node.kind == .text {
+                guard let text = node.text else { throw BlenderFailure("Enter text for \(node.name).") }
+                try Self.validate(text: text, name: node.name)
+            } else if node.text != nil {
+                throw BlenderFailure("Only text objects have text. Remove it from \(node.name).")
+            }
             if let preview = node.preview {
                 let bytesPerTriangle = 3 * 6 * MemoryLayout<Float>.size
                 let count = preview.count / bytesPerTriangle
@@ -161,6 +183,20 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
             }
         }
     }
+}
+
+extension BlenderDesign {
+    /// Shared by the editor, translations and agent tools.
+    static func validate(text: String, name: String) throws {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              text.count <= BlenderNode.maximumTextLength,
+              !text.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) && $0 != "\n" })
+        else {
+            throw BlenderFailure("Use 1–\(BlenderNode.maximumTextLength) characters of text for \(name), without control characters.")
+        }
+    }
+
+    var textNodes: [BlenderNode] { nodes.filter { $0.kind == .text } }
 }
 
 private extension String {

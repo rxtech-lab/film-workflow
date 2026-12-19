@@ -68,8 +68,10 @@ nonisolated enum BlenderRenderService {
                                  thumbnailURL: FileManager.default.fileExists(atPath: preview.path) ? preview : nil)
     }
 
+    /// `texts` and `fonts` replace text-object bodies by node ID for a language variant.
     @concurrent static func render(
         executable: URL, source: URL, directory: URL, scene: BlenderScene, transparent: Bool,
+        texts: [String: String] = [:], fonts: [String: String] = [:],
         progress: @escaping @Sendable (BlenderRenderProgress) -> Void
     ) async throws -> BlenderRenderResult {
         try scene.validate()
@@ -81,7 +83,7 @@ nonisolated enum BlenderRenderService {
         }
         report(0)
         try await run(executable: executable, source: source, directory: directory, scene: scene,
-                      transparent: transparent, completed: report)
+                      transparent: transparent, texts: texts, fonts: fonts, completed: report)
         return try await movie.encode(progress: progress)
     }
 
@@ -89,15 +91,30 @@ nonisolated enum BlenderRenderService {
         let source: String
         let scene: BlenderScene?
         let transparent: Bool
+        var texts: [String: String] = [:]
+        var fonts: [String: String] = [:]
     }
 
     private static func run(
         executable: URL, source: URL, directory: URL, scene: BlenderScene?, transparent: Bool,
+        texts: [String: String] = [:], fonts: [String: String] = [:],
         completed: (Int) -> Void
     ) async throws {
-        let request = Request(source: source.path, scene: scene, transparent: transparent)
+        let request = Request(source: source.path, scene: scene, transparent: transparent, texts: texts, fonts: fonts)
         try await launch(executable: executable, directory: directory, python: python,
                          request: request, scene: scene, completed: completed)
+    }
+
+    /// Blender ignores PYTHONDONTWRITEBYTECODE. Stop imports from modifying the signed
+    /// bundle and redirect cache lookups away from bytecode left by earlier runs.
+    /// The last argument is a fresh job file (render.py or the setup test's PNG).
+    static func isolatedPython(_ script: String) -> String {
+        """
+        import sys
+        sys.dont_write_bytecode = True
+        sys.pycache_prefix = sys.argv[-1] + ".pycache"
+        \(script)
+        """
     }
 
     /// Shared, isolated runner for the built-in render and scene authoring scripts.
@@ -109,10 +126,7 @@ nonisolated enum BlenderRenderService {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let script = directory.appendingPathComponent("render.py")
         try JSONEncoder().encode(request).write(to: directory.appendingPathComponent("request.json"), options: .withoutOverwriting)
-        // Blender ignores PYTHONDONTWRITEBYTECODE. Without this, imports write `__pycache__`
-        // into the signed app bundle and invalidate its code signature.
-        let guarded = "import sys\nsys.dont_write_bytecode = True\n" + python
-        try Data(guarded.utf8).write(to: script, options: .withoutOverwriting)
+        try Data(isolatedPython(python).utf8).write(to: script, options: .withoutOverwriting)
         let log = directory.appendingPathComponent("blender.log")
         try Data().write(to: log, options: .withoutOverwriting)
         let output = try FileHandle(forWritingTo: log)

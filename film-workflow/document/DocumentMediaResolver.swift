@@ -145,6 +145,10 @@ struct DocumentMediaResolver: MediaResolver {
         case .imported:
             if let pinned = blenderMovies[uuid] { return pinned }
             let rows = try context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == uuid }))
+            if !language.isEmpty, let row = rows.first, row.isBlender, let url = row.blenderURL(language: language) {
+                return .file(url, naturalDuration: row.durationSeconds > 0 ? row.durationSeconds : nil,
+                             naturalSize: row.width > 0 ? CGSize(width: row.width, height: row.height) : nil)
+            }
             if let row = rows.first, row.isBlender, row.blenderLink?.movie == nil { throw MediaResolverError.unrendered(source) }
             guard let row = rows.first, let url = row.resolveURL() else { throw MediaResolverError.missing(source) }
             if row.kindEnum == .image { return .file(url, naturalDuration: nil, naturalSize: nil) }

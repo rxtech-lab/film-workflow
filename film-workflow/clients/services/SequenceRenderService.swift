@@ -123,7 +123,7 @@ enum SequenceRenderService {
         let context = sequence.modelContext ?? document.container.mainContext
         // The sheet can be waiting for confirmation while a replacement
         // finishes. Export the versions the user reviewed, never a mix.
-        let snapshot = try blenderSnapshot ?? BlenderExportSnapshot(timeline: sequence.timeline, context: context)
+        let snapshot = try blenderSnapshot ?? BlenderExportSnapshot(timeline: sequence.timeline, context: context, language: sequence.activeLanguage)
         try snapshot.validate(for: sequence.timeline, in: document.storage)
         if blenderSnapshot == nil, !snapshot.outdated.isEmpty {
             throw BlenderFailure("These 3D films are outdated: \(snapshot.outdated.joined(separator: ", ")). Review it in the render sheet before exporting.")

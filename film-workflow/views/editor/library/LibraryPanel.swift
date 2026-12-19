@@ -267,6 +267,12 @@ struct LibraryPanel: View {
             guard let sequence = index.sequence(row.id.id) else { return }
             sequence.setActiveLanguage(language)
             try? libraryContext.save()
+        case .imported:
+            guard let asset = index.imported(row.id.id), var link = asset.blenderLink else { return }
+            link.activeLanguage = language.isEmpty ? nil : language
+            try? asset.setBlenderLink(link)
+            asset.updatedAt = Date()
+            try? libraryContext.save()
         default:
             break
         }

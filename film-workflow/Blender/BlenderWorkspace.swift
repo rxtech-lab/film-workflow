@@ -20,12 +20,16 @@ final class BlenderWorkspace {
         let start = Date()
         var progress: BlenderRenderProgress?
         var preview: NSImage?
+        /// Started automatically: a failure shows on the card, not in an alert.
+        var quiet = false
+        /// A translated variant. Nil renders the original text.
+        var language: String?
     }
     enum SourceState { case missing, changed, current }
 
     var assets: [UUID: ImportedAsset] = [:]
     var badges: [String: String] {
-        Dictionary(uniqueKeysWithValues: assets.values.map { ($0.clipSource.id, "3D") })
+        Dictionary(uniqueKeysWithValues: assets.values.map { ($0.clipSource.id, String(localized: "3D")) })
     }
     var setup: Request?
     var missing: Request?
@@ -42,6 +46,8 @@ final class BlenderWorkspace {
     @ObservationIgnored private var inspectionTask: Task<Void, Never>?
     @ObservationIgnored private var pendingActions: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private var attempted: [UUID: BlenderFingerprint] = [:]
+    @ObservationIgnored private var autoRendered: [UUID: BlenderFingerprint] = [:]
+    @ObservationIgnored private var autoRenderedLanguages: [String: String] = [:]
     @ObservationIgnored private static var activeRender: UUID?
     private let resolveInstallation: (@MainActor () -> BlenderInstallation?)?
     private let open: @MainActor (URL, BlenderInstallation) async throws -> Void
@@ -74,6 +80,30 @@ final class BlenderWorkspace {
             return link.needsRender ? "Settings Changed" : "Ready"
         }
         return BlenderInstallationService.shared.installation == nil ? "Blender Required" : "Not Rendered"
+    }
+
+    func status(_ asset: ImportedAsset, language: String) -> String {
+        if let job, job.asset.id == asset.id, job.language == language { return "Rendering" }
+        guard let link = asset.blenderLink, let translation = link.translation(language) else { return "" }
+        if translation.failure != nil { return "Render Failed" }
+        if link.movie == nil || link.needsRender { return "Waiting for Original" }
+        if link.needsRender(translation) { return "Not Rendered" }
+        return asset.blenderURL(language: language) == nil ? "Movie Missing" : "Ready"
+    }
+
+    /// Render one language now, e.g. to retry after a failure.
+    func renderLanguage(_ language: String, of asset: ImportedAsset) {
+        let service = BlenderInstallationService.shared
+        Task {
+            await service.refresh().value
+            guard asset.modelContext != nil, !asset.isDeleted else { return }
+            guard let installation = service.installation else {
+                setup = Request(asset: asset, action: .render)
+                return
+            }
+            do { try startRender(asset, installation: installation, language: language) }
+            catch { self.error = error.localizedDescription }
+        }
     }
 
     /// Blender may return several kilobytes of diagnostics. The File inspector
@@ -113,9 +143,44 @@ final class BlenderWorkspace {
                         inspect(asset, installation: installation)
                         break
                     }
+                    if inspecting == nil, job == nil, Self.activeRender == nil {
+                        autoRender(assets, installation: installation)
+                    }
                 }
             }
             try? await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    /// A 3D film created in the app has no movie until it renders, and without
+    /// one the library can only show a poster. Render it once per source revision,
+    /// quietly, so it can be skimmed like any other footage. Imported .blend files
+    /// may be expensive and stay manual.
+    private func autoRender(_ assets: [ImportedAsset], installation: BlenderInstallation) {
+        for asset in assets where asset.modelContext != nil && !asset.isDeleted {
+            guard let link = asset.blenderLink, link.managedSource != nil, link.movie == nil,
+                  link.failure == nil, !link.incompatible,
+                  let fingerprint = BlenderFingerprint(asset.blenderSourceURL()),
+                  link.inspected == fingerprint, autoRendered[asset.id] != fingerprint else { continue }
+            autoRendered[asset.id] = fingerprint
+            do { try startRender(asset, installation: installation, showProgress: false) } catch {}
+            return
+        }
+        // Translations follow a current original render, so each language keeps its timing.
+        for asset in assets where asset.modelContext != nil && !asset.isDeleted {
+            guard let link = asset.blenderLink, link.movie != nil, !link.needsRender,
+                  link.failure == nil, !link.incompatible,
+                  let fingerprint = BlenderFingerprint(asset.blenderSourceURL()), link.inspected == fingerprint else { continue }
+            for translation in link.translations ?? [] where translation.failure == nil && link.needsRender(translation) {
+                let key = "\(asset.id)|\(translation.languageCode)"
+                let signature = "\(fingerprint)|\(translation.texts.sorted { $0.key < $1.key })|\(String(describing: link.scene))|\(link.transparent)"
+                guard autoRenderedLanguages[key] != signature else { continue }
+                autoRenderedLanguages[key] = signature
+                do {
+                    try startRender(asset, installation: installation, language: translation.languageCode, showProgress: false)
+                } catch {}
+                return
+            }
         }
     }
 
@@ -144,12 +209,12 @@ final class BlenderWorkspace {
             defer { try? FileManager.default.removeItem(at: directory) }
             let result = try await BlenderProvider.inspect(installation: installation, source: url, directory: directory)
             try Task.checkCancellation()
-            guard asset.modelContext != nil, !asset.isDeleted, old == asset.blenderLink,
+            guard asset.modelContext != nil, !asset.isDeleted, old.withoutLanguages == asset.blenderLink?.withoutLanguages,
                   fingerprint == BlenderFingerprint(asset.blenderSourceURL()) else {
                 attempted[asset.id] = nil
                 return
             }
-            var link = old
+            var link = old.adoptingLanguages(of: asset.blenderLink)
             link.apply(result, fingerprint: fingerprint)
             link.failure = nil
             link.incompatible = false
@@ -226,9 +291,13 @@ final class BlenderWorkspace {
     }
 
     /// Reserve the same job for the UI and agent before returning to either caller.
-    func startRender(_ asset: ImportedAsset, installation: BlenderInstallation) throws {
+    func startRender(_ asset: ImportedAsset, installation: BlenderInstallation, language: String? = nil,
+                     showProgress: Bool = true) throws {
         guard asset.modelContext != nil, !asset.isDeleted, let link = asset.blenderLink else {
             throw BlenderFailure("The 3D film link is unreadable.")
+        }
+        if let language, link.translation(language) == nil {
+            throw BlenderFailure("This 3D film has no \(ProjectLanguageBadge.displayName(language)) translation.")
         }
         guard let url = asset.blenderSourceURL(), let fingerprint = BlenderFingerprint(url) else {
             throw BlenderFailure("Relink the missing 3D film source before rendering.")
@@ -239,14 +308,15 @@ final class BlenderWorkspace {
         }
         let id = UUID()
         Self.activeRender = id
-        job = Job(id: id, asset: asset)
-        progressVisible = true
+        job = Job(id: id, asset: asset, quiet: !showProgress, language: language)
+        if showProgress { progressVisible = true }
         // A library action can arrive partway through automatic inspection.
         // Only the render may apply metadata once the job owns this asset.
         inspectionTask?.cancel()
         renderTask = Task { [inspectionTask] in
             await inspectionTask?.value
-            await render(asset, id: id, installation: installation, url: url, fingerprint: fingerprint, settings: link)
+            await render(asset, id: id, installation: installation, url: url, fingerprint: fingerprint, settings: link,
+                         language: language)
         }
     }
 
@@ -290,7 +360,7 @@ final class BlenderWorkspace {
     func save(_ link: BlenderLink, for asset: ImportedAsset) {
         guard let context = asset.modelContext, !asset.isDeleted, asset.blenderLink?.movie == link.movie else { return }
         do {
-            var next = link
+            var next = link.adoptingLanguages(of: asset.blenderLink)
             next.failure = nil
             next.incompatible = false
             try context.save()
@@ -326,7 +396,8 @@ final class BlenderWorkspace {
     }
 
     private func render(_ asset: ImportedAsset, id: UUID, installation: BlenderInstallation,
-                        url: URL, fingerprint: BlenderFingerprint, settings: BlenderLink) async {
+                        url: URL, fingerprint: BlenderFingerprint, settings: BlenderLink, language: String? = nil) async {
+        let quiet = job?.id == id && job?.quiet == true
         defer {
             if Self.activeRender == id { Self.activeRender = nil }
             if job?.id == id {
@@ -338,7 +409,7 @@ final class BlenderWorkspace {
         guard !Task.isCancelled, let context = asset.modelContext, !asset.isDeleted else { return }
         var link = settings
         do {
-            guard asset.blenderLink == settings, asset.blenderSourceURL() == url,
+            guard asset.blenderLink?.withoutLanguages == settings.withoutLanguages, asset.blenderSourceURL() == url,
                   BlenderFingerprint(url) == fingerprint else {
                 throw BlenderFailure("The source or settings changed. Render again.")
             }
@@ -348,20 +419,15 @@ final class BlenderWorkspace {
                 defer { try? FileManager.default.removeItem(at: probe) }
                 let result = try await BlenderProvider.inspect(installation: installation, source: url, directory: probe)
                 try Task.checkCancellation()
-                guard asset.modelContext === context, !asset.isDeleted, asset.blenderLink == link, asset.blenderSourceURL() == url,
+                guard asset.modelContext === context, !asset.isDeleted,
+                      asset.blenderLink?.withoutLanguages == link.withoutLanguages, asset.blenderSourceURL() == url,
                       BlenderFingerprint(url) == fingerprint else { throw BlenderFailure("Source Changed. Render again.") }
                 link.apply(result, fingerprint: fingerprint)
             }
             guard let scene = link.scene, link.scenes.contains(where: { $0.name == scene.name }) else {
                 throw BlenderFailure("The selected scene is missing. Choose a scene in the File inspector.")
             }
-            link.failure = nil
-            link.incompatible = false
-            try asset.setBlenderLink(link)
-            let directory = try storage.blenderJob(id)
-            defer { try? FileManager.default.removeItem(at: directory) }
-            let result = try await BlenderProvider.render(installation: installation, source: url,
-                directory: directory, scene: scene, transparent: link.transparent) { [weak self] value in
+            let report: @Sendable (BlenderRenderProgress) -> Void = { [weak self] value in
                 Task { @MainActor [weak self] in
                     guard let self, self.job?.id == id, value.fraction >= (self.job?.progress?.fraction ?? 0) else { return }
                     self.job?.progress = value
@@ -370,6 +436,36 @@ final class BlenderWorkspace {
                     }
                 }
             }
+            if let language {
+                guard let texts = link.translation(language)?.texts else {
+                    throw BlenderFailure("This language was removed. Translate the 3D film again.")
+                }
+                link = link.adoptingLanguages(of: asset.blenderLink)
+                if asset.blenderLink != link { try asset.setBlenderLink(link) }
+                let directory = try storage.blenderJob(id)
+                defer { try? FileManager.default.removeItem(at: directory) }
+                let result = try await BlenderProvider.render(
+                    installation: installation, source: url, directory: directory, scene: scene,
+                    transparent: link.transparent, texts: texts,
+                    fonts: BlenderTextFont.paths(for: texts, language: language), progress: report)
+                try Task.checkCancellation()
+                guard job?.id == id, !asset.isDeleted, asset.modelContext === context else {
+                    throw BlenderFailure("Source Changed. Render again to use the latest save.")
+                }
+                try BlenderPublication.publishTranslation(result, to: asset, language: language, texts: texts,
+                                                          job: id, fingerprint: fingerprint, context: context)
+                updateState(asset)
+                revision += 1
+                return
+            }
+            link.failure = nil
+            link.incompatible = false
+            link = link.adoptingLanguages(of: asset.blenderLink)
+            try asset.setBlenderLink(link)
+            let directory = try storage.blenderJob(id)
+            defer { try? FileManager.default.removeItem(at: directory) }
+            let result = try await BlenderProvider.render(installation: installation, source: url,
+                directory: directory, scene: scene, transparent: link.transparent, progress: report)
             try Task.checkCancellation()
             guard job?.id == id, !asset.isDeleted, asset.modelContext === context,
                   asset.blenderSourceURL() == url, BlenderFingerprint(url) == fingerprint else {
@@ -382,11 +478,18 @@ final class BlenderWorkspace {
         } catch {
             guard !Task.isCancelled, asset.modelContext != nil, !asset.isDeleted else { return }
             updateState(asset)
-            if asset.blenderLink == settings || asset.blenderLink == link {
+            if let language {
+                // A language failure leaves the original and other languages usable.
+                if var current = asset.blenderLink {
+                    current.updateTranslation(language) { $0.failure = error.localizedDescription }
+                    try? asset.setBlenderLink(current)
+                }
+            } else if asset.blenderLink?.withoutLanguages == settings.withoutLanguages
+                        || asset.blenderLink?.withoutLanguages == link.withoutLanguages {
                 record(error, asset: asset)
                 retry = Request(asset: asset, action: .render)
             }
-            self.error = Self.summary(error.localizedDescription)
+            if !quiet { self.error = Self.summary(error.localizedDescription) }
         }
     }
 

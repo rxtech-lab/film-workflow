@@ -45,7 +45,7 @@ struct BlenderWorkspaceTests {
 
         let workspace = BlenderWorkspace()
         workspace.assets = [asset.id: asset]
-        #expect(workspace.badges["imported:\(asset.id)"] == String(localized: "3D film"))
+        #expect(workspace.badges["imported:\(asset.id)"] == String(localized: "3D"))
     }
 
     @Test("Mixed imports only apply the storage choice to ordinary footage", arguments: [true, false])

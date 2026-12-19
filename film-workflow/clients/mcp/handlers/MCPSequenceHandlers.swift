@@ -643,7 +643,7 @@ enum MCPSequenceHandlers {
             }
             destination = .folder(URL(fileURLWithPath: dir, isDirectory: true))
         }
-        let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: context)
+        let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: context, language: sequence.activeLanguage)
         if !snapshot.outdated.isEmpty, arguments["allow_outdated_blender"] as? Bool != true {
             throw MCPToolError.invalidArguments("Review the 3D film footage for \(snapshot.outdated.joined(separator: ", ")). A scene or its settings changed, a source is missing, or a render failed. Render again or set allow_outdated_blender to true to use the last successful footage.")
         }

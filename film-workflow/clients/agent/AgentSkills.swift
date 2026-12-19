@@ -137,6 +137,9 @@ extension Skill {
                 with wait_seconds. Resolve any failure before using the result. A successful \
                 render updates every clip that uses this item. \
                 Pass its sourceId to \(tool("sequence_add_clip")) only for a new clip.
+                - Text objects (kind text) carry a `text` string; new text stands upright facing -Y. \
+                For another language, save translated text by node id with \(tool("blender_set_translation")). \
+                The app renders each language; a sequence in that language uses it.
                 """
         )
     }

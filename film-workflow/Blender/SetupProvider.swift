@@ -122,11 +122,22 @@ nonisolated enum BlenderProvider: ExternalEditorProvider {
         installation: BlenderInstallation, source: URL, directory: URL, scene: BlenderScene,
         transparent: Bool, progress: @escaping @Sendable (BlenderRenderProgress) -> Void
     ) async throws -> BlenderRenderResult {
+        try await render(installation: installation, source: source, directory: directory, scene: scene,
+                         transparent: transparent, texts: [:], fonts: [:], progress: progress)
+    }
+
+    /// A language variant: replace text-object bodies and fonts by node ID before rendering.
+    @concurrent
+    static func render(
+        installation: BlenderInstallation, source: URL, directory: URL, scene: BlenderScene,
+        transparent: Bool, texts: [String: String], fonts: [String: String],
+        progress: @escaping @Sendable (BlenderRenderProgress) -> Void
+    ) async throws -> BlenderRenderResult {
         try Task.checkCancellation()
         _ = try validate(installation.appURL, fullCheck: true)
         return try await BlenderRenderService.render(
             executable: installation.executableURL, source: source, directory: directory,
-            scene: scene, transparent: transparent, progress: progress
+            scene: scene, transparent: transparent, texts: texts, fonts: fonts, progress: progress
         )
     }
 }

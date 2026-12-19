@@ -9,6 +9,8 @@ nonisolated enum BlenderDesignService {
         var previous: BlenderDesign?
         var previewTriangles = BlenderDesign.previewTriangles
         var previewTrianglesPerMesh = BlenderDesign.previewTrianglesPerMesh
+        /// Font files for text objects whose script the built-in font lacks, by node ID.
+        var fonts: [String: String] = [:]
     }
 
     @concurrent static func read(
@@ -43,8 +45,11 @@ nonisolated enum BlenderDesignService {
         func payload(_ value: BlenderDesign) -> BlenderDesign {
             BlenderDesign(scene: value.scene, nodes: value.nodesWithoutPreviews)
         }
-        let request = Request(source: source?.path, scene: previous?.scene.name,
+        var request = Request(source: source?.path, scene: previous?.scene.name,
                               design: payload(design), previous: previous.map(payload))
+        for node in design.textNodes {
+            request.fonts[node.id.uuidString] = BlenderTextFont.path(for: node.text ?? "")
+        }
         try await run(request, installation: installation, directory: directory)
         let output = directory.appendingPathComponent("Scene.blend")
         guard let file = BlenderFingerprint(output), file.size > 0 else {

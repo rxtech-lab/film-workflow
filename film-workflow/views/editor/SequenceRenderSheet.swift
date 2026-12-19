@@ -274,7 +274,7 @@ struct SequenceRenderSheet: View {
             Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
             Button("Render") {
                 do {
-                    let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: modelContext)
+                    let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: modelContext, language: sequence.activeLanguage)
                     if snapshot.outdated.isEmpty { startRender(snapshot) }
                     else { pendingSnapshot = snapshot }
                 } catch {

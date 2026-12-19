@@ -54,6 +54,8 @@ struct TranslationSheet: View {
             return fetchCaption(id)?.name ?? String(localized: "Captions")
         case .sequence(let id):
             return fetchSequence(id)?.name ?? String(localized: "Sequence")
+        case .blender(let id):
+            return fetchImported(id)?.name ?? String(localized: "3D Film")
         }
     }
 
@@ -63,6 +65,7 @@ struct TranslationSheet: View {
         case .narrative(let id): return fetchNarrative(id)?.sourceLanguage ?? ""
         case .caption(let id): return fetchCaption(id)?.sourceLanguageCode ?? ""
         case .sequence(let id): return fetchSequence(id)?.sourceLanguage ?? ""
+        case .blender(let id): return fetchImported(id)?.blenderLink?.sourceLanguage ?? ""
         }
     }
 
@@ -72,6 +75,7 @@ struct TranslationSheet: View {
         case .narrative(let id): return fetchNarrative(id)?.supportedLanguages ?? []
         case .caption(let id): return fetchCaption(id)?.translatedLanguages ?? []
         case .sequence(let id): return fetchSequence(id)?.availableLanguages(in: modelContext) ?? []
+        case .blender(let id): return fetchImported(id)?.blenderLink?.languages ?? []
         }
     }
 
@@ -80,7 +84,8 @@ struct TranslationSheet: View {
             return (0, 0, 0)
         }
         return (
-            sequence.referencedRemotionProjects(in: modelContext).count,
+            sequence.referencedRemotionProjects(in: modelContext).count
+                + sequence.referencedBlenderAssets(in: modelContext).count,
             sequence.referencedNarrativeProjects(in: modelContext).count,
             sequence.referencedCaptionProjects(in: modelContext).count
         )
@@ -161,6 +166,7 @@ struct TranslationSheet: View {
         case .narrative: return String(localized: "Translate Narrative")
         case .caption: return String(localized: "Translate Captions")
         case .sequence: return String(localized: "Translate Sequence")
+        case .blender: return String(localized: "Translate 3D Film")
         }
     }
 
@@ -519,6 +525,10 @@ struct TranslationSheet: View {
 
     private func fetchCaption(_ id: UUID) -> CaptionProject? {
         try? modelContext.fetch(FetchDescriptor<CaptionProject>(predicate: #Predicate { $0.projectUUID == id })).first
+    }
+
+    private func fetchImported(_ id: UUID) -> ImportedAsset? {
+        try? modelContext.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })).first
     }
 
     private func fetchSequence(_ id: UUID) -> SequenceProject? {

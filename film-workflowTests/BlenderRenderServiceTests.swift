@@ -76,6 +76,28 @@ struct BlenderRenderServiceTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
     }
 
+    @Test("Python imports look up bytecode inside the job and never write it",
+          .enabled(if: FileManager.default.isExecutableFile(atPath: "/Applications/Blender.app/Contents/MacOS/Blender"),
+                   "Requires a local Blender installation"))
+    func isolatedBytecode() async throws {
+        let folder = try directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data().write(to: folder.appendingPathComponent("film_studio_probe.py"))
+        _ = try await makeFixture(in: folder, script: #"""
+        import sys
+        from pathlib import Path
+        root = Path(__file__).parent
+        sys.path.insert(0, str(root))
+        import film_studio_probe
+        cache = Path(film_studio_probe.__cached__)
+        if Path(sys.pycache_prefix).parent.resolve() != root.resolve() or not cache.is_relative_to(sys.pycache_prefix):
+            raise RuntimeError(f"Unexpected bytecode lookup path: {cache}")
+        if not sys.dont_write_bytecode or cache.exists():
+            raise RuntimeError("Python bytecode writes must stay disabled")
+        """#)
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("__pycache__").path))
+    }
+
     @Test("A gap in a baked cloth simulation prevents movie publication",
           .enabled(if: FileManager.default.isExecutableFile(atPath: "/Applications/Blender.app/Contents/MacOS/Blender"),
                    "Requires a local Blender installation"))
@@ -146,7 +168,7 @@ struct BlenderRenderServiceTests {
         let source = folder.appendingPathComponent("Scenes.blend")
         let texture = folder.appendingPathComponent("Missing.png")
         try image(at: texture, alpha: false)
-        let executable = try makeFixture(in: folder, script: #"""
+        let executable = try await makeFixture(in: folder, script: #"""
         import bpy
         from pathlib import Path
         root = Path(__file__).parent
@@ -182,24 +204,15 @@ struct BlenderRenderServiceTests {
         #expect(try Data(contentsOf: source) == original)
     }
 
-    private func makeFixture(in folder: URL, script fixture: String) throws -> URL {
-        let script = folder.appendingPathComponent("create.py")
-        try fixture.write(to: script, atomically: true, encoding: .utf8)
+    private func makeFixture(in folder: URL, script fixture: String) async throws -> URL {
         let executable = URL(filePath: "/Applications/Blender.app/Contents/MacOS/Blender")
-        let create = Process()
-        create.executableURL = executable
-        create.arguments = ["--background", "--factory-startup", "--disable-autoexec", "--offline-mode",
-                            "--python-exit-code", "1", "--python", script.path]
-        create.environment = ["HOME": NSHomeDirectory(), "TMPDIR": folder.path,
-                              "BLENDER_USER_RESOURCES": folder.appendingPathComponent("preferences").path]
-        try create.run()
-        create.waitUntilExit()
-        try #require(create.terminationStatus == 0)
+        try await BlenderRenderService.launch(executable: executable, directory: folder,
+                                              python: fixture, request: [String: String]())
         return executable
     }
 
     private func checkMissingDependency(in folder: URL, source: URL, missing: String, fixture: String) async throws {
-        let executable = try makeFixture(in: folder, script: fixture)
+        let executable = try await makeFixture(in: folder, script: fixture)
         let job = folder.appendingPathComponent("job")
         var settings = scene
         settings.name = "Scene"

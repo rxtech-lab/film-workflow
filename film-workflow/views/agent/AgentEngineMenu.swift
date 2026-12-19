@@ -19,7 +19,7 @@ struct AgentTargetOption: Identifiable, Hashable {
 /// Picks the engine (and, for engines whose model id says more than their name
 /// does, the model) for one thread.
 ///
-/// Sits under the composer as an `AgentChatView` accessory. It is per-thread
+/// Sits under the message field. It is per-thread
 /// rather than global on purpose: a thread started on Codex keeps answering on
 /// Codex after the app default changes, and can pin a model Settings never
 /// named.

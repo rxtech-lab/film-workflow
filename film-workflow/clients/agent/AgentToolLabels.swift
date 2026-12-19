@@ -44,6 +44,7 @@ nonisolated enum AgentToolLabels {
         "blender_update_scene": String(localized: "Saving a 3D film…"),
         "blender_render": String(localized: "Rendering a 3D film…"),
         "blender_render_status": String(localized: "Checking the 3D film render…"),
+        "blender_set_translation": String(localized: "Translating a 3D film…"),
         "remotion_write_file": String(localized: "Writing a card…"),
         "remotion_edit_file": String(localized: "Editing a card…"),
         "remotion_generate_image": String(localized: "Generating an image…"),

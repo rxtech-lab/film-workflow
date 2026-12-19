@@ -124,6 +124,10 @@ claude mcp add --transport http film http://127.0.0.1:7711/mcp
 状态为 `ready` 时，将返回的 `sourceId` 作为 `source_id` 传给 `sequence_add_clip`。
 重新渲染成功后，已有片段会自动更新。
 
+文字对象使用 `"kind": "text"` 和 `text` 字段。翻译 3D 影片时，将每个文字对象的 `id` 与译文 `text`
+连同 `language` 语言代码发送给 `blender_set_translation`。原始渲染为最新后，应用会自动渲染该语言版本，
+该语言的序列会使用这一版本。
+
 **序列**
 
 `sequence_create`、`sequence_list`、`sequence_get`、`sequence_set_timeline`、`sequence_add_clip`、

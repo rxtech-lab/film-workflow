@@ -45,7 +45,7 @@ enum FilmWorkflowTips {
     struct AgentComposerTip: Tip {
         var title: Text { Text("Mention footage and use chat commands") }
         var message: Text? {
-            Text("Type @ to mention footage from your film. Type / for commands such as /new, /compact or /stop. Use the target menu above to choose what this conversation works on.")
+            Text("Type @ to choose a creative preset or mention footage from your film. Type / for commands such as /new, /compact or /stop.")
         }
         var image: Image? { Image(systemName: "scope") }
         var options: [any TipOption] { Tips.MaxDisplayCount(1) }

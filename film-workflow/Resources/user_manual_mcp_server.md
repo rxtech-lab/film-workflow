@@ -129,6 +129,10 @@ Start `blender_render` and check `blender_render_status` until it reports `ready
 Pass its `sourceId` as `source_id` to `sequence_add_clip`. Existing clips follow a successful
 replacement render automatically.
 
+Text objects use `"kind": "text"` with a `text` string. To translate a 3D film, send each text
+object's `id` and translated `text` to `blender_set_translation` with a `language` code. The app
+renders that language once the original render is current, and sequences in that language use it.
+
 **Sequences**
 
 `sequence_create`, `sequence_list`, `sequence_get`, `sequence_set_timeline`, `sequence_add_clip`,

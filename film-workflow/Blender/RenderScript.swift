@@ -5,6 +5,7 @@ extension BlenderRenderService {
     import json
     import math
     import os
+    import uuid
     from fractions import Fraction
     from pathlib import Path
 
@@ -159,11 +160,34 @@ extension BlenderRenderService {
         r.filepath = str(root / "preview.jpg")
         bpy.ops.render.render(write_still=True, scene=s.name)
 
+    def text_id(obj):
+        # Matches the editor's IDs: a Film Studio ID, else one derived from the name.
+        try:
+            return str(uuid.UUID(str(obj.get("_filmstudio_id"))))
+        except ValueError:
+            return str(uuid.uuid5(uuid.NAMESPACE_URL, "filmstudio:blender:" + obj.name))
+
+    def translate(s):
+        # A language variant replaces text bodies in memory only; the source file is never saved.
+        texts = {str(uuid.UUID(k)): v for k, v in request.get("texts", {}).items()}
+        fonts = {str(uuid.UUID(k)): v for k, v in request.get("fonts", {}).items()}
+        for obj in s.objects:
+            uid = text_id(obj) if obj.type == "FONT" and not obj.library else None
+            if uid not in texts:
+                continue
+            if obj.data.users > 1:
+                obj.data = obj.data.copy()
+            obj.data.body = texts[uid]
+            if uid in fonts:
+                font = bpy.data.fonts.load(fonts[uid], check_existing=True)
+                obj.data.font = obj.data.font_bold = obj.data.font_italic = obj.data.font_bold_italic = font
+
     def render(options):
         scenes = [s for s in bpy.data.scenes if not s.library and s.name == options["name"]]
         if len(scenes) != 1:
             raise RuntimeError("The selected scene has moved or been renamed.")
         s = scenes[0]
+        translate(s)
         has_sequences = check_dependencies(s)
         if has_sequences:
             bpy.context.window.scene = s

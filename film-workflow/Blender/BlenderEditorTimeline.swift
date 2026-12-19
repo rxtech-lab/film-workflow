@@ -8,6 +8,7 @@ extension BlenderNode.Kind {
         case .cylinder: "cylinder"
         case .cone: "cone"
         case .plane: "square"
+        case .text: "textformat"
         case .camera: "video"
         case .light: "lightbulb"
         case .mesh: "square.3.layers.3d"

@@ -64,6 +64,20 @@ nonisolated struct BlenderSource: Codable, Equatable, Sendable {
     }
 }
 
+/// One language of a 3D film: translated text-object bodies and the movie rendered with them.
+nonisolated struct BlenderTranslation: Codable, Equatable, Sendable {
+    var languageCode: String
+    /// Translated text by text-object node ID (`UUID.uuidString`).
+    var texts: [String: String]
+    var movie: BlenderMovie?
+    /// The texts `movie` was rendered with.
+    var renderedTexts: [String: String]?
+    var failure: String?
+    var updatedAt: Date?
+    var engine: String?
+    var model: String?
+}
+
 /// Nil overrides follow new saved scene defaults on the next render.
 nonisolated struct BlenderLink: Codable, Equatable, Sendable {
     private(set) var editor = "blender"
@@ -76,8 +90,71 @@ nonisolated struct BlenderLink: Codable, Equatable, Sendable {
     var movie: BlenderMovie?
     var failure: String?
     var incompatible = false
+    /// Language of the text in the .blend itself. Empty or nil when unknown.
+    var sourceLanguage: String?
+    /// The language the library previews. Empty or nil for the original.
+    var activeLanguage: String?
+    var translations: [BlenderTranslation]?
 
     var scene: BlenderScene? { override ?? scenes.first { $0.name == selected } }
+
+    var languages: [String] { (translations ?? []).map(\.languageCode).sorted() }
+
+    /// Language changes never invalidate a render of the original.
+    var withoutLanguages: BlenderLink {
+        var copy = self
+        copy.sourceLanguage = nil
+        copy.activeLanguage = nil
+        copy.translations = nil
+        return copy
+    }
+
+    /// `self` with the language state of `other`.
+    func adoptingLanguages(of other: BlenderLink?) -> BlenderLink {
+        var copy = self
+        copy.sourceLanguage = other?.sourceLanguage
+        copy.activeLanguage = other?.activeLanguage
+        copy.translations = other?.translations
+        return copy
+    }
+
+    func translation(_ language: String) -> BlenderTranslation? {
+        guard !language.isEmpty else { return nil }
+        return translations?.first { $0.languageCode == language }
+    }
+
+    /// A language renders with the same scene, timing and source revision as the original.
+    func needsRender(_ translation: BlenderTranslation) -> Bool {
+        guard let movie = translation.movie else { return true }
+        return movie.scene != scene || movie.transparent != transparent || movie.fingerprint != inspected
+            || translation.renderedTexts != translation.texts
+    }
+
+    /// Store or replace one language's texts. Unchanged texts keep their render.
+    mutating func setTranslation(_ language: String, texts: [String: String], engine: String? = nil, model: String? = nil) {
+        var list = translations ?? []
+        if let index = list.firstIndex(where: { $0.languageCode == language }) {
+            if list[index].texts != texts { list[index].failure = nil }
+            list[index].texts = texts
+            list[index].updatedAt = Date()
+            if let engine, !engine.isEmpty { list[index].engine = engine }
+            if let model, !model.isEmpty { list[index].model = model }
+        } else {
+            list.append(BlenderTranslation(languageCode: language, texts: texts, updatedAt: Date(),
+                                           engine: engine, model: model))
+        }
+        translations = list.sorted { $0.languageCode < $1.languageCode }
+    }
+
+    mutating func removeTranslation(_ language: String) {
+        translations?.removeAll { $0.languageCode == language }
+        if activeLanguage == language { activeLanguage = nil }
+    }
+
+    mutating func updateTranslation(_ language: String, _ change: (inout BlenderTranslation) -> Void) {
+        guard let index = translations?.firstIndex(where: { $0.languageCode == language }) else { return }
+        change(&translations![index])
+    }
     var needsRender: Bool {
         guard let movie else { return true }
         return movie.scene != scene || movie.transparent != transparent || movie.fingerprint != inspected

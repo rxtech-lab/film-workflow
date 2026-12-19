@@ -133,6 +133,21 @@ final class SequenceProject: GroupableProject {
         }
     }
 
+    /// Unique 3D films referenced by clips on this sequence.
+    @MainActor
+    func referencedBlenderAssets(in context: ModelContext) -> [ImportedAsset] {
+        var ids: [UUID] = []
+        for clip in timeline.allClips {
+            if let (prefix, uuid) = DocumentMediaResolver.parse(clip.source.id),
+               prefix == .imported, !ids.contains(uuid) {
+                ids.append(uuid)
+            }
+        }
+        return ids.compactMap { id in
+            try? context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })).first
+        }.filter(\.isBlender)
+    }
+
     /// Unique Narrative projects referenced by narration clips on this sequence.
     @MainActor
     func referencedNarrativeProjects(in context: ModelContext) -> [NarrativeProject] {
@@ -177,6 +192,9 @@ final class SequenceProject: GroupableProject {
         }
         for project in referencedCaptionProjects(in: context) {
             codes.formUnion(project.translatedLanguages)
+        }
+        for asset in referencedBlenderAssets(in: context) {
+            codes.formUnion(asset.blenderLink?.languages ?? [])
         }
         if !activeLanguage.isEmpty { codes.insert(activeLanguage) }
         return codes.sorted()

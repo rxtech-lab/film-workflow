@@ -1,6 +1,7 @@
 import Foundation
 import RxAgentSDK
 import SwiftData
+import SwiftUI
 import Testing
 import VideoEditorCore
 @testable import film_workflow
@@ -84,7 +85,7 @@ struct BlenderMCPTests {
         try Data("fixture".utf8).write(to: output)
         let design = try BlenderMCPHandlers.Input(creation).newDesign()
         try BlenderAuthoring.publish(output, design: design, to: asset, context: context)
-        let thread = AgentThread()
+        let thread = film_workflow.AgentThread()
         thread.targetKind = "blender"
         thread.targetUUID = asset.id
         let target = thread.target

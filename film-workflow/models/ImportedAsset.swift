@@ -61,18 +61,35 @@ final class ImportedAsset: GroupableProject {
 
     var thumbnailURL: URL? { thumbnailFilePath.map { ProjectStorage.for(model: self).absoluteURL(for: $0) } }
 
+    /// A rendered 3D film movie inside this asset's own folder, if intact.
+    func blenderMovieURL(_ movie: BlenderMovie) -> URL? {
+        guard movie.relativePath.hasPrefix("Media/Blender/\(id.uuidString)/Renders/"),
+              !movie.relativePath.contains(".."), movie.relativePath.hasSuffix(".mov") else { return nil }
+        let storage = ProjectStorage.for(model: self)
+        let url = storage.absoluteURL(for: movie.relativePath)
+        guard storage.containsBlenderFile(url), movie.byteCount > 0,
+              BlenderFingerprint(url)?.size == movie.byteCount,
+              FileManager.default.isReadableFile(atPath: url.path) else { return nil }
+        return url
+    }
+
+    /// The movie for `language`, when it shares the original's timing so cuts map frame for frame.
+    func blenderURL(language: String) -> URL? {
+        guard let link = blenderLink, let translation = link.translation(language),
+              let movie = translation.movie, movie.timing == link.movie?.timing else { return nil }
+        return blenderMovieURL(movie)
+    }
+
+    /// What the library shows: the active language's movie, else the original.
+    var blenderPreviewURL: URL? {
+        blenderURL(language: blenderLink?.activeLanguage ?? "") ?? resolveURL()
+    }
+
     /// The media file, resolving a bookmark when the asset is referenced.
     func resolveURL() -> URL? {
         if isBlender {
-            guard let movie = blenderLink?.movie, movie.relativePath == relativePath,
-                  movie.relativePath.hasPrefix("Media/Blender/\(id.uuidString)/Renders/"),
-                  !movie.relativePath.contains(".."), movie.relativePath.hasSuffix(".mov") else { return nil }
-            let storage = ProjectStorage.for(model: self)
-            let url = storage.absoluteURL(for: movie.relativePath)
-            guard storage.containsBlenderFile(url), movie.byteCount > 0,
-                  BlenderFingerprint(url)?.size == movie.byteCount,
-                  FileManager.default.isReadableFile(atPath: url.path) else { return nil }
-            return url
+            guard let movie = blenderLink?.movie, movie.relativePath == relativePath else { return nil }
+            return blenderMovieURL(movie)
         }
         if let relativePath {
             return ProjectStorage.for(model: self).absoluteURL(for: relativePath)

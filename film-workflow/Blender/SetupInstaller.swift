@@ -222,9 +222,7 @@ nonisolated enum BlenderInstaller {
 
     @MainActor
     private static func launchTest(_ installation: BlenderInstallation, output: URL) async throws -> NSRunningApplication {
-        let script = """
-        import sys
-        sys.dont_write_bytecode = True
+        let script = BlenderRenderService.isolatedPython("""
         import bpy
         expected = tuple(map(int, sys.argv[-2].split('.')))
         assert bpy.app.version[:len(expected)] == expected
@@ -238,7 +236,7 @@ nonisolated enum BlenderInstaller {
         s.render.image_settings.file_format = 'PNG'
         s.render.filepath = sys.argv[-1]
         bpy.ops.render.render(write_still=True)
-        """
+        """)
         // LaunchServices presents normal macOS first-launch consent for downloaded apps.
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true

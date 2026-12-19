@@ -171,7 +171,9 @@ final class AgentThread {
     }
 
     static func titleLine(from content: String) -> String {
-        let line = content
+        // Keep the full directions in replayable history, but use the same
+        // readable preset labels as the chat bubble before truncating.
+        let line = AgentPreset.displayText(content)
             .split(separator: "\n")
             .first
             .map(String.init) ?? content

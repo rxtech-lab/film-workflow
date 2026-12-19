@@ -93,6 +93,23 @@ struct BlenderEditorInspector: View {
     }
 
     @ViewBuilder private func properties(_ node: BlenderNode) -> some View {
+        if node.kind == .text {
+            Section {
+                TextField("Text", text: Binding(
+                    get: { node.text ?? "" },
+                    set: { value in
+                        guard session.selection == node.id else { return }
+                        session.update(node.id) { $0.text = String(value.prefix(BlenderNode.maximumTextLength)) }
+                    }
+                ), axis: .vertical)
+                .lineLimit(1...6)
+                .accessibilityIdentifier("blender.text")
+            } header: {
+                Text("Text")
+            } footer: {
+                Text("Translations of this film replace this text in each language’s render.")
+            }
+        }
         switch node.kind {
         case .camera:
             Section("Camera") {
@@ -207,7 +224,7 @@ struct BlenderObjectSheet: View {
                             session.update(existing.id) { $0.name = objectName }
                         } else {
                             var node = BlenderDesign.starter(scene: session.design.scene).nodes.first { $0.kind == kind }
-                                ?? BlenderNode(name: objectName, kind: kind)
+                                ?? BlenderNode.new(name: objectName, kind: kind)
                             node.name = objectName
                             if kind == .plane { node.pose.location.z = -1 }
                             session.add(node)

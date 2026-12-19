@@ -196,7 +196,10 @@ private final class BlenderStage: SCNView {
             : String(localized: "Click to select. Drag to orbit, Shift-drag to pan, scroll to zoom.")
         observer.apply(orbit.pose)
         let design = session.design
-        if nodes.keys.count != design.nodes.count || design.nodes.contains(where: { nodes[$0.id] == nil }) {
+        if nodes.keys.count != design.nodes.count || design.nodes.contains(where: { nodes[$0.id] == nil })
+            || design.nodes.contains(where: { item in
+                item.kind == .text && (nodes[item.id]?.childNodes.first?.geometry as? SCNText)?.string as? String != item.text
+            }) {
             rebuild(design.nodes)
         }
         for item in design.nodes {
@@ -253,6 +256,13 @@ private final class BlenderStage: SCNView {
         case .cylinder: geometry = SCNCylinder(radius: 1, height: 2)
         case .cone: geometry = SCNCone(topRadius: 0, bottomRadius: 1, height: 2)
         case .plane: geometry = SCNPlane(width: 2, height: 2)
+        case .text:
+            // Blender text of size 1 spans one unit per em. Build at 10 pt for smooth outlines, then scale.
+            let text = SCNText(string: item.text ?? "", extrusionDepth: 1)
+            text.font = NSFont.systemFont(ofSize: 10, weight: .semibold)
+            text.flatness = 0.1
+            text.alignmentMode = CATextLayerAlignmentMode.center.rawValue
+            geometry = text
         case .camera:
             node.camera = SCNCamera()
             geometry = SCNBox(width: 0.55, height: 0.36, length: 0.3, chamferRadius: 0.04)
@@ -269,6 +279,12 @@ private final class BlenderStage: SCNView {
         visual.name = item.id.uuidString
         visual.simdPosition = item.center?.vector ?? .zero
         if item.kind == .cylinder || item.kind == .cone { visual.eulerAngles.x = .pi / 2 }
+        if item.kind == .text {
+            // Blender centers text on its origin and extrudes it both ways.
+            let (low, high) = geometry.boundingBox
+            visual.pivot = SCNMatrix4MakeTranslation((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2)
+            visual.scale = SCNVector3(0.1, 0.1, 0.1)
+        }
         let material = SCNMaterial()
         material.lightingModel = [.light, .camera].contains(item.kind) ? .constant : .blinn
         material.isDoubleSided = true

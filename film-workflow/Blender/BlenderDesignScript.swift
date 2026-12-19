@@ -63,6 +63,8 @@ extension BlenderDesignService {
     def read_node(obj, ids):
         if obj.type in ("CAMERA", "LIGHT"):
             kind = obj.type.lower()
+        elif obj.type == "FONT":
+            kind = "text"
         else:
             kind = obj.get("_filmstudio_shape")
             if obj.type != "MESH" or kind not in primitives:
@@ -99,6 +101,9 @@ extension BlenderDesignService {
 
         node = dict(id=ids[obj], name=obj.name, kind=kind, color=color_hex(color), pose=pose(scene.frame_start),
                     keyframes=[dict(frame=f, pose=pose(f)) for f in sorted(frames)])
+        if kind == "text":
+            body = "".join(c for c in obj.data.body if c == "\n" or c.isprintable())[:1000]
+            node["text"] = body if body.strip() else "Text"
         if kind == "mesh" and obj.bound_box:
             axes = list(zip(*obj.bound_box))
             node["dimensions"] = vector(max(a) - min(a) for a in axes)
@@ -165,6 +170,12 @@ extension BlenderDesignService {
             bpy.ops.object.camera_add()
         elif kind == "light":
             bpy.ops.object.light_add(type="POINT")
+        elif kind == "text":
+            bpy.ops.object.text_add()
+            data = bpy.context.object.data
+            data.align_x, data.align_y = "CENTER", "CENTER"
+            data.extrude = .05
+            data.bevel_depth = .004
         else:
             primitives[kind]()
             bpy.context.object["_filmstudio_shape"] = kind
@@ -176,13 +187,21 @@ extension BlenderDesignService {
         rgb = linear_rgb(node["color"])
         if obj.type == "LIGHT":
             obj.data.color = rgb
-        elif node["kind"] in primitives:
+        elif node["kind"] in primitives or node["kind"] == "text":
             mat = bpy.data.materials.new(obj.name)
             if not mat.node_tree:
                 mat.use_nodes = True
             shader = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
             shader.inputs["Base Color"].default_value = mat.diffuse_color = (*rgb, 1)
             obj.active_material = mat
+
+    def set_text(obj, text, font_path):
+        if obj.data.users > 1:
+            obj.data = obj.data.copy()
+        obj.data.body = text
+        # The built-in font lacks CJK and many other scripts. Use a system font that covers them.
+        font = bpy.data.fonts.load(font_path or "<builtin>", check_existing=True)
+        obj.data.font = obj.data.font_bold = obj.data.font_italic = obj.data.font_bold_italic = font
 
     def apply_channel(obj, node, old, owner, path, i, prop, axis):
         def value(pose):
@@ -275,6 +294,8 @@ extension BlenderDesignService {
                 obj.data = obj.data.copy()
             if not old or node["color"] != old["color"]:
                 paint(obj, node)
+            if node["kind"] == "text" and (not old or node.get("text") != old.get("text")):
+                set_text(obj, node["text"], request.get("fonts", {}).get(uid))
             for channel in channels(obj):
                 apply_channel(obj, node, old, *channel)
 

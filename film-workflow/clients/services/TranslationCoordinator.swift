@@ -321,6 +321,9 @@ final class TranslationCoordinator {
             for p in sequence.referencedRemotionProjects(in: context) {
                 items.insert(LibraryItemID(kind: .remotion, id: p.id))
             }
+            for asset in sequence.referencedBlenderAssets(in: context) {
+                items.insert(LibraryItemID(kind: .imported, id: asset.id))
+            }
         }
         if request.sequenceScope.includeNarrative {
             for p in sequence.referencedNarrativeProjects(in: context) {
@@ -411,6 +414,14 @@ final class TranslationCoordinator {
                 project.updatedAt = Date()
                 try? context.save()
             }
+        case .blender(let id):
+            if let asset = try? context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })).first,
+               var link = asset.blenderLink, link.translation(code) != nil {
+                link.activeLanguage = code
+                try? asset.setBlenderLink(link)
+                asset.updatedAt = Date()
+                try? context.save()
+            }
         case .sequence(let id):
             if let sequence = try? context.fetch(FetchDescriptor<SequenceProject>(predicate: #Predicate { $0.id == id })).first {
                 sequence.setActiveLanguage(code)
@@ -465,6 +476,14 @@ final class TranslationCoordinator {
             3. Save all translated lines using `caption_set_translations(footage_id: "\(id.uuidString)", language: "\(code)", translations: [{index, text}, ...], activate: true, engine: "\(engineName)", model: "\(modelName)")`.
             """
 
+        case .blender(let id):
+            return """
+            Translate the 3D film “\(request.targetName)” (footage_id: \(id.uuidString)) into \(languageName) (BCP-47 code: "\(code)").
+
+            Steps:
+            \(blenderSteps(id: id, code: code, languageName: languageName, engine: "\(engineName)", model: modelName))
+            """
+
         case .sequence(let id):
             guard let sequence = try? context.fetch(FetchDescriptor<SequenceProject>(predicate: #Predicate { $0.id == id })).first else {
                 return "Translate sequence \(id.uuidString) into \(languageName) (BCP-47: \"\(code)\") and register it via `sequence_set_language`."
@@ -479,6 +498,15 @@ final class TranslationCoordinator {
                     sections.append("""
                     ### Video (Remotion clips)
                     Translate each Remotion clip below into \(languageName) (`language: "\(code)"`) using `remotion_list_files`, `remotion_read_file`, `remotion_write_file`/`remotion_edit_file` (with `language: "\(code)"`), and verify visually with `remotion_take_screenshots(language: "\(code)")`. Keep the original files untouched:
+                    \(list)
+                    """)
+                }
+                let films = sequence.referencedBlenderAssets(in: context)
+                if !films.isEmpty {
+                    let list = films.map { "- “\($0.name)” (footage_id: \($0.id.uuidString))" }.joined(separator: "\n")
+                    sections.append("""
+                    ### Video (3D films)
+                    For each 3D film below, read its text objects with `blender_get_scene` (skip films without `kind: "text"` objects), translate every `text` into \(languageName) and save with `blender_set_translation(language: "\(code)", texts: [{id, text}, ...], engine: "\(engineName)", model: "\(modelName)")`. The app renders each language automatically:
                     \(list)
                     """)
                 }
@@ -523,6 +551,14 @@ final class TranslationCoordinator {
             Call `sequence_set_language(sequence_id: "\(sequence.id.uuidString)", language: "\(code)", activate: true)` so the sequence registers and switches to \(languageName).
             """
         }
+    }
+
+    private static func blenderSteps(id: UUID, code: String, languageName: String, engine: String, model: String) -> String {
+        """
+        1. Call `blender_get_scene(footage_id: "\(id.uuidString)")`. Text objects have `kind: "text"` and a `text` field. If there are none, stop and report that this 3D film has no text to translate.
+        2. Translate each text object's `text` into natural, concise \(languageName). Keep line breaks, and keep brand names, numbers and code unchanged. Keep each line about as long as the original so it fits the camera framing.
+        3. Save every translated text object with `blender_set_translation(footage_id: "\(id.uuidString)", language: "\(code)", texts: [{id, text}, ...], activate: true, engine: "\(engine)", model: "\(model)")`. Do not change the scene itself: the app renders the \(languageName) version automatically.
+        """
     }
 
     private static func agentDisplayLabel(for request: Request) -> String {

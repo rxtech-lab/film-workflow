@@ -21,9 +21,8 @@ struct BlenderFrameMappingTests {
 
     /// Eight bars encode the Blender frame number. These survive ProRes and
     /// export compression without OCR, font or color-management dependencies.
-    private func fixture(in root: URL) throws -> URL {
-        let script = root.appendingPathComponent("create.py")
-        try #"""
+    private func fixture(in root: URL) async throws -> URL {
+        try await BlenderRenderService.launch(executable: executable, directory: root, python: #"""
         import bpy
         from pathlib import Path
         root = Path(__file__).parent
@@ -62,17 +61,7 @@ struct BlenderFrameMappingTests {
                 plane.keyframe_insert(data_path="hide_render",frame=frame)
         s.frame_set(1)
         bpy.ops.wm.save_as_mainfile(filepath=str(root/'Numbered.blend'))
-        """#.write(to: script, atomically: true, encoding: .utf8)
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = ["--background", "--factory-startup", "--offline-mode", "--disable-autoexec",
-                             "--python-exit-code", "1", "--python", script.path]
-        process.currentDirectoryURL = root
-        process.environment = ["HOME": NSHomeDirectory(), "TMPDIR": root.path,
-                               "BLENDER_USER_RESOURCES": root.appendingPathComponent("preferences").path]
-        try process.run()
-        process.waitUntilExit()
-        try #require(process.terminationStatus == 0)
+        """#, request: [String: String]())
         return root.appendingPathComponent("Numbered.blend")
     }
 
@@ -149,7 +138,7 @@ struct BlenderFrameMappingTests {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("BlenderFrames-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let source = try fixture(in: root)
+        let source = try await fixture(in: root)
         let original = try Data(contentsOf: source)
         let inspection = try await BlenderRenderService.inspect(executable: executable, source: source,
                                                                 directory: root.appendingPathComponent("Inspect"))
