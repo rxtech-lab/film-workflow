@@ -165,7 +165,9 @@ enum InspectorTabResolver {
         }
         if sequenceSelected, footage?.footageKind != .sequence, let sequence = context.sequence {
             tabs.append(InspectorTabDescriptor(id: sequenceTabID, title: "Sequence", systemImage: "film.stack", showsFooter: false) {
-                AnyView(SequenceInspector(sequence: sequence, document: context.document, onRender: context.onRender))
+                AnyView(SequenceInspector(sequence: sequence, document: context.document, onRender: context.onRender) {
+                    context.state.openTranslationSheet(for: .sequence(sequence.id))
+                })
             })
         }
         return tabs
@@ -198,9 +200,16 @@ struct ClipInspectorTab: View {
                                                    context: context.document.container.mainContext, preserveAlpha: true) == nil
                     ? "Live preview available · renders when exporting" : nil
             }
-            ClipInspectorView(timeline: timeline, clipID: clipID, renderStatus: status,
-                              captionLanguages: captionLanguages(for: clipID),
-                              onRender: remotion == nil ? nil : context.onRender)
+            VStack(spacing: 0) {
+                if state.selectedClipIDs.count == 1, let asset = context.footage as? ImportedAsset, asset.isBlender {
+                    BlenderClipActions(asset: asset, workspace: context.document.blender) {
+                        state.blenderEditing.open(asset, in: state, clip: sequence.timeline.clip(id: clipID))
+                    }
+                }
+                ClipInspectorView(timeline: timeline, clipID: clipID, renderStatus: status,
+                                  captionLanguages: captionLanguages(for: clipID),
+                                  onRender: remotion == nil ? nil : context.onRender)
+            }
         } else if state.selectedClipIDs.count > 1 {
             StudioEmptyState(title: "\(state.selectedClipIDs.count) Clips Selected", symbol: "rectangle.stack",
                              message: "Drag them to move together, or press Delete to remove them all.")

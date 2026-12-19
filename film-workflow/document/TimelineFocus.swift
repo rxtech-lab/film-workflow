@@ -6,8 +6,7 @@ import VideoEditorCore
 /// The agent edits a timeline through MCP, far from any window. Without this
 /// the user watches a timeline change under a playhead that never moves — the
 /// work happens, but not visibly. A handler that changed a clip posts the clip
-/// it touched here, and whichever views are showing that film follow along:
-/// the wizard's preview during the first build, the editor during a refine.
+/// it touched here, and the editor follows along.
 ///
 /// `token` makes two identical focuses distinguishable, so re-adding a clip at
 /// the same time still moves the playhead.

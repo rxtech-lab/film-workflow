@@ -39,7 +39,6 @@ Kinds are the library's own names: `music`, `narration`, `caption`, `image`,
 | Remotion | `remotion_list_files`, `remotion_read_file`, `remotion_write_file`, `remotion_edit_file`, `remotion_take_screenshot`, `remotion_take_screenshots`, `remotion_generate_image`, `remotion_add_image`, `remotion_remove_image`, `remotion_add_audio`, `remotion_remove_audio` |
 | Podcast | `podcast_create`, `podcast_list_speakers`, `podcast_add_content`, `podcast_update_content`, `podcast_remove_content`, `podcast_update_settings` (a line-by-line view of a narration item) |
 | Web | `web_read` |
-| Simple mode | `wizard_present_templates`, `wizard_present_options`, `wizard_report_progress` |
 
 `show_sign_in_dialog` takes no arguments and works without an open film. It
 requests the native RxLab sign-in sheet when the user is signed out, returning
@@ -68,14 +67,14 @@ It adds an empty track using the editor's naming and ordering, preserving the
 existing timeline. Reuse a suitable track when possible; add one when another
 picture layer or simultaneous audio needs its own track. Pass the returned
 `track_id` as `sequence_add_clip.track` and set `start` to align clips across
-tracks. The tool is available in conversations and Simple mode.
+tracks.
 
 `sequence_reorder_tracks` takes `sequence_id` and `track_ids`: every track UUID
 from `sequence_get`, exactly once, in the desired top-to-bottom order. It
 returns the updated sequence and timeline. Clips, track names, mute settings
 and transitions stay with their tracks. Higher video, caption and overlay
 tracks draw over lower picture tracks in preview and export; audio track order affects
-layout only. The tool is available in conversations and Simple mode.
+layout only.
 
 `sequence_find_gaps` takes `sequence_id`, plus optional `min_duration`
 (seconds) and `issues_only`. For each enabled track holding clips it lists the
@@ -100,8 +99,7 @@ The analysis lives in `TimelineGapAnalyzer` (VideoEditorCore).
 and `fill`: `ripple` moves every later clip on the track left (linked clips
 follow, other tracks do not), `extend_previous` lengthens the clip before the
 gap and `extend_next` starts the clip after it earlier, each within its
-media. It returns the closed gap and the track's remaining gaps. Both tools are
-available in conversations and Simple mode; the agent runs them before
+media. It returns the closed gap and the track's remaining gaps. The agent runs both tools before
 rendering or finishing a cut and fixes `blank_screen`, `flash` and
 `breaks_transition` gaps.
 
@@ -115,15 +113,7 @@ independent of dragging.
 `web_read` fetches a public page and returns its title, meta description,
 visible text and advertised images. It works without an open film. http and
 https only; loopback, private and link-local addresses are refused on every hop
-including redirects, the body is capped, and `max_chars` bounds the text. It exists because the CLI engines' own
-`WebFetch` is withheld from every thread and does not exist on the in-process
-engines at all.
-
-The `wizard_*` tools belong to a Simple mode run and are withheld from ordinary
-conversations; a Simple mode thread in turn sees a narrower allowlist than a
-conversation. Each ends a phase: call one, then stop, because the user's answer
-comes back as the next turn. See `docs/simple-mode.md` for the protocol and the
-json-render page format.
+including redirects, the body is capped, and `max_chars` bounds the text.
 
 ## The agent window
 
@@ -151,10 +141,8 @@ enforcement: SwiftData is the document's source of truth, so the prompt tells
 the agent to change the film through the app's tools and never by writing into
 the bundle.
 
-Two exceptions. Simple mode wizard runs get no built-ins — a run is unattended
-and shows one status line instead of a transcript. And the in-process engines
-(Apple Intelligence, OpenAI-compatible, subscription) have none to give: they
-speak MCP and nothing else, so the prompt does not offer them any.
+In-process engines (Apple Intelligence, OpenAI-compatible, subscription)
+use only the MCP tools exposed by the app.
 
 ## Code map
 
@@ -166,7 +154,6 @@ speak MCP and nothing else, so the prompt does not offer them any.
 | `MCPGenerateHandlers` | The four generators and the video job tools |
 | `MCPCaptionHandlers`, `RemotionMCPHandlers`, `MCPPodcastHandlers` | Their families |
 | `MCPWebHandlers` | `web_read` |
-| `MCPWizardHandlers` | `wizard_*`, parked on the run's `SimpleModeSession` |
 | `AgentPrompts`, `AgentSkills` (`clients/agent/`) | The system prompt and its skills |
 | `AgentTarget`, `AgentTargetResolver` (`models/`) | What a thread is pointed at, and how the prompt describes it |
 

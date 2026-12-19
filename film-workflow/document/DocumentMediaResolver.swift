@@ -53,14 +53,22 @@ struct DocumentMediaResolver: MediaResolver {
     /// What caption clips resolve to. Glossary placeholders are resolved
     /// either way, so a burned-in caption reads like an exported one.
     var captionText: CaptionTextSelection
+    /// An export keeps using the exact movie versions checked before it started.
+    var blenderMovies: [UUID: ResolvedMedia] = [:]
+    /// Active sequence language (BCP-47). Empty means original. When set,
+    /// narration clips resolve to that language's latest audio take (if any),
+    /// Remotion renders look up that language's cache, and default captions
+    /// fall through to that language.
+    var language: String
 
-    init(document: ProjectDocument, width: Int, height: Int, fps: Int, captionText: CaptionTextSelection = .original) {
+    init(document: ProjectDocument, width: Int, height: Int, fps: Int, captionText: CaptionTextSelection = .original, language: String = "") {
         self.container = document.container
         self.storage = document.storage
         self.renderWidth = width
         self.renderHeight = height
         self.renderFps = fps
         self.captionText = captionText
+        self.language = language
     }
 
     enum SourceKindPrefix: String {
@@ -110,6 +118,13 @@ struct DocumentMediaResolver: MediaResolver {
         case .narration:
             let rows = try context.fetch(FetchDescriptor<GeneratedNarrative>(predicate: #Predicate { $0.id == uuid }))
             guard let row = rows.first else { throw MediaResolverError.missing(source) }
+            if !language.isEmpty,
+               let translatedTake = row.project?.latestGeneratedFile(for: language) {
+                let translatedURL = storage.absoluteURL(for: translatedTake.audioFilePath)
+                if FileManager.default.fileExists(atPath: translatedURL.path) {
+                    return try fileMedia(translatedURL, source: source)
+                }
+            }
             return try fileMedia(storage.absoluteURL(for: row.audioFilePath), source: source)
         case .image:
             let rows = try context.fetch(FetchDescriptor<GeneratedImage>(predicate: #Predicate { $0.id == uuid }))
@@ -122,19 +137,27 @@ struct DocumentMediaResolver: MediaResolver {
         case .remotion:
             let projects = try context.fetch(FetchDescriptor<RemotionProject>(predicate: #Predicate { $0.id == uuid }))
             guard let project = projects.first else { throw MediaResolverError.missing(source) }
-            guard let render = RemotionRenderService.cachedRender(project: project, width: renderWidth, height: renderHeight, fps: project.compositionFps, context: context, preserveAlpha: true) else {
+            let targetLanguage = project.effectiveLanguage(language)
+            guard let render = RemotionRenderService.cachedRender(project: project, width: renderWidth, height: renderHeight, fps: project.compositionFps, context: context, preserveAlpha: true, language: targetLanguage) else {
                 throw MediaResolverError.unrendered(source)
             }
             return .file(storage.absoluteURL(for: render.filePath), naturalDuration: render.durationSeconds, naturalSize: CGSize(width: render.width, height: render.height))
         case .imported:
+            if let pinned = blenderMovies[uuid] { return pinned }
             let rows = try context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == uuid }))
+            if !language.isEmpty, let row = rows.first, row.isBlender, let url = row.blenderURL(language: language) {
+                return .file(url, naturalDuration: row.durationSeconds > 0 ? row.durationSeconds : nil,
+                             naturalSize: row.width > 0 ? CGSize(width: row.width, height: row.height) : nil)
+            }
+            if let row = rows.first, row.isBlender, row.blenderLink?.movie == nil { throw MediaResolverError.unrendered(source) }
             guard let row = rows.first, let url = row.resolveURL() else { throw MediaResolverError.missing(source) }
             if row.kindEnum == .image { return .file(url, naturalDuration: nil, naturalSize: nil) }
             return .file(url, naturalDuration: row.durationSeconds > 0 ? row.durationSeconds : nil, naturalSize: row.width > 0 ? CGSize(width: row.width, height: row.height) : nil)
         case .caption:
             let rows = try context.fetch(FetchDescriptor<CaptionProject>(predicate: #Predicate { $0.projectUUID == uuid }))
             guard let project = rows.first else { throw MediaResolverError.missing(source) }
-            return .captions(Self.cues(for: project, text: captionText))
+            let effectiveCaptionText: CaptionTextSelection = (captionText == .original && !language.isEmpty) ? .translation(language) : captionText
+            return .captions(Self.cues(for: project, text: effectiveCaptionText))
         }
     }
 

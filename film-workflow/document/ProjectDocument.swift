@@ -1,13 +1,34 @@
 import Foundation
 import SwiftData
 
-struct DocumentMetadata: Codable, Sendable {
+nonisolated enum ProjectMode: String, Codable, Sendable, CaseIterable, Identifiable {
+    case video
+    case streaming
+
+    var id: String { rawValue }
+}
+
+nonisolated struct DocumentMetadata: Codable, Sendable {
     static let currentFormatVersion = 2
 
     var id: UUID
     var formatVersion: Int
     var createdAt: Date
     var appVersion: String
+    var mode: ProjectMode = .video
+}
+
+extension DocumentMetadata {
+    nonisolated init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        formatVersion = try values.decode(Int.self, forKey: .formatVersion)
+        createdAt = try values.decode(Date.self, forKey: .createdAt)
+        appVersion = try values.decode(String.self, forKey: .appVersion)
+        // Older projects, including partially built films, already store their
+        // imported footage and any edits in the ordinary editor's library.
+        mode = try values.decodeIfPresent(ProjectMode.self, forKey: .mode) ?? .video
+    }
 }
 
 enum ProjectDocumentError: LocalizedError {
@@ -42,7 +63,9 @@ final class ProjectDocument: Identifiable {
     let packageURL: URL
     let container: ModelContainer
     let storage: ProjectStorage
+    let blender = BlenderWorkspace()
     let metadata: DocumentMetadata
+    @ObservationIgnored weak var broadcastDesk: BroadcastDesk?
     @ObservationIgnored private(set) var panelLayout: DocumentPanelLayout
     @ObservationIgnored private var panelLayoutSaveTask: Task<Void, Never>?
     @ObservationIgnored private var panelLayoutNeedsSave = false
@@ -53,7 +76,7 @@ final class ProjectDocument: Identifiable {
 
     /// The moment a view showing this film should move to next; see
     /// ``TimelineFocus``. Set by whatever changed the timeline, consumed by the
-    /// editor window and the Simple mode preview.
+    /// editor window.
     var pendingTimelineFocus: TimelineFocus?
 
     /// Every model persisted inside a film. Agent threads live in the app-level
@@ -86,6 +109,7 @@ final class ProjectDocument: Identifiable {
         let container = try ModelContainer(for: Self.schema, configurations: [configuration])
         ProjectStorage.register(storage, for: container)
 
+        storage.recoverBlenderMedia(context: container.mainContext)
         self.id = metadata.id
         self.packageURL = storage.packageURL
         self.container = container
@@ -98,7 +122,7 @@ final class ProjectDocument: Identifiable {
     }
 
     /// Creates a new, empty film at `url` (which must end in `.rxfilmstudio`).
-    static func create(at url: URL) throws -> ProjectDocument {
+    static func create(at url: URL, mode: ProjectMode = .video) throws -> ProjectDocument {
         let fm = FileManager.default
         guard !fm.fileExists(atPath: url.path) else { throw ProjectDocumentError.alreadyExists(url) }
         try fm.createDirectory(at: url, withIntermediateDirectories: true)
@@ -106,7 +130,8 @@ final class ProjectDocument: Identifiable {
             id: UUID(),
             formatVersion: DocumentMetadata.currentFormatVersion,
             createdAt: Date(),
-            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
+            mode: mode
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -132,6 +157,13 @@ final class ProjectDocument: Identifiable {
         guard metadata.formatVersion <= DocumentMetadata.currentFormatVersion else {
             throw ProjectDocumentError.unsupportedFormat(metadata.formatVersion)
         }
+        // Never let SwiftData recreate an empty library and make recovery
+        // mistake the film's committed Blender movies for abandoned renders.
+        let storage = ProjectStorage(packageURL: url)
+        if fm.fileExists(atPath: storage.blenderRoot.path),
+           (try? storage.storeURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 == 0 {
+            throw ProjectDocumentError.missingStore(url)
+        }
         let needsMigration = metadata.formatVersion < DocumentMetadata.currentFormatVersion
         if needsMigration {
             let backup = url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".before-recording-migration-" + UUID().uuidString)
@@ -148,6 +180,7 @@ final class ProjectDocument: Identifiable {
     }
 
     func save() {
+        broadcastDesk?.save()
         savePanelLayout()
         let context = container.mainContext
         if context.hasChanges {
@@ -199,6 +232,8 @@ final class ProjectDocument: Identifiable {
     /// Flushes changes and releases per-document registrations. Stops the
     /// native Remotion preview if it is serving a project inside this package.
     func close() async {
+        await broadcastDesk?.close()
+        blender.cancel()
         if RecordingSession.shared.document?.id == id { await RecordingSession.shared.stop() }
         save()
         #if os(macOS)

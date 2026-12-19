@@ -121,11 +121,36 @@ extension Skill {
     }
 
     #if os(macOS)
+    static func blenderAuthoring(tool: (String) -> String) -> Skill {
+        Skill(
+            name: "3D film",
+            description: "Use for 3D scenes, 3D presets, editable 3D films, .blend files, camera moves and keyframed animation.",
+            instructions: """
+                - Create new scenes with \(tool("blender_create_scene")). Use \(tool("footage_import")) \
+                for a .blend file only when the user asks to import an existing file. \
+                Both appear as imported footage with externalEditor blender. Film Studio \
+                manages the source file and renderer.
+                - Read saved objects with \(tool("blender_get_scene")). Pass the revision and \
+                only changed nodes to \(tool("blender_update_scene")). Keep existing node IDs. \
+                If the revision changed, read again and preserve the user's edits.
+                - The scene uses Z up, XYZ rotations in degrees, and linear pose keyframes. \
+                Include the starting and ending pose. The first camera frames the shot.
+                - Start \(tool("blender_render")) once. While rendering, poll \(tool("blender_render_status")) \
+                with wait_seconds. Resolve any failure before using the result. A successful \
+                render updates every clip that uses this item. \
+                Pass its sourceId to \(tool("sequence_add_clip")) only for a new clip.
+                - Text objects (kind text) carry a `text` string; new text stands upright facing -Y. \
+                For another language, save translated text by node id with \(tool("blender_set_translation")). \
+                The app renders each language; a sequence in that language uses it.
+                """
+        )
+    }
+
     /// Writing and checking a Remotion composition.
     static func remotionAuthoring(tool: (String) -> String) -> Skill {
         Skill(
             name: "Remotion compositions",
-            description: "Use when the user wants an animated or programmatic clip — titles, motion graphics, 3D scenes, maps, data-driven visuals — or changes to one.",
+            description: "Use for Remotion compositions, animated titles, motion graphics, maps and data-driven visuals.",
             instructions: """
                 - A composition is a library item whose footage is rendered from \
                 `src/Composition.tsx`. \(tool("footage_get")) returns its duration, size, \

@@ -4,7 +4,6 @@ import TipKit
 /// Stable identities keep discovery history separate for each feature, even
 /// when several controls (for example Render) teach the same workflow.
 enum FilmFeatureTip: String, Tip {
-    case simpleEngine, simpleLocation, simpleTimeline, liveActivity
     case chatTarget, chatThreads, chatNewThread, chatPin, chatEngine, chatThinking
     case marketplaceBrowse, marketplaceCategories, marketplacePreview
     case marketplaceSignIn, marketplaceBuy, marketplaceInstall, marketplaceInstalled
@@ -24,14 +23,6 @@ enum FilmFeatureTip: String, Tip {
 
     private var copy: (title: LocalizedStringKey, message: LocalizedStringKey, symbol: String) {
         switch self {
-        case .simpleEngine:
-            ("Choose your film's AI engine", "This engine researches, plans and builds your film. Resolve any setup message before continuing; you can switch engines later in the Agent window.", "cpu")
-        case .simpleLocation:
-            ("Keep your film together", "Choose a name and save location. The film project keeps your imported footage, edits and generated media together.", "folder")
-        case .simpleTimeline:
-            ("Jump to a shot", "Click a clip to pause and jump to its start. The highlighted shot follows the agent's latest edit as your film is built.", "timeline.selection")
-        case .liveActivity:
-            ("Follow the live conversation", "Messages and tool activity appear as the agent works. Expand a tool call for details; closing this panel lets the build continue.", "bubble.left.and.bubble.right")
         case .chatTarget:
             ("Choose what this chat works on", "Target the whole film or a specific library item. Each conversation remembers its own target.", "scope")
         case .chatThreads:

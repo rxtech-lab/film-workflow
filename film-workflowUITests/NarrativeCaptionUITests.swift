@@ -9,6 +9,56 @@ final class NarrativeCaptionUITests: XCTestCase {
     private let captionClipTitle = "Story captions"
 
     @MainActor
+    func testLibraryAndFootageMenusStayOpenDuringTranslation() throws {
+        let (app, _) = try launchFilm(simulateTranslation: true)
+        let sequence = element("library.item.00000000-0000-0000-0000-0000000000A5", in: app)
+        let narration = element("library.item.00000000-0000-0000-0000-0000000000A4", in: app)
+        let take = element("footage.cell.00000000-0000-0000-0000-0000000000A2", in: app)
+
+        let status = app.staticTexts.matching(NSPredicate(
+            format: "value BEGINSWITH 'Translating line ' OR label BEGINSWITH 'Translating line '"
+        )).firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 10), app.debugDescription)
+
+        func checkMenu(_ item: XCUIElement, pane: String) throws {
+            XCTAssertTrue(item.waitForExistence(timeout: 10), app.debugDescription)
+            item.rightClick()
+            let language = app.menuItems["Language (Translating…)"]
+            XCTAssertTrue(language.waitForExistence(timeout: 5), "\(pane) must show the pending translation")
+            language.hover()
+            let addLanguage = app.menuItems["Add Language…"]
+            XCTAssertTrue(addLanguage.waitForExistence(timeout: 5), "\(pane) must open the language submenu")
+
+            // Count visible updates while the menu tracks the pointer. A timer alone
+            // would also pass if the overlay stopped updating while the menu was open.
+            let initial = try XCTUnwrap(translationLine(status))
+            let advanced = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                (self.translationLine(status) ?? 0) >= initial + 3
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter().wait(for: [advanced], timeout: 6), .completed,
+                           "Translation must keep advancing with the \(pane) menu open")
+            XCTAssertTrue(addLanguage.isHittable, "\(pane) submenu disappeared during translation")
+            attach(app, name: "\(pane) language menu during translation")
+            app.typeKey(.escape, modifierFlags: [])
+            if language.exists { app.typeKey(.escape, modifierFlags: []) }
+            XCTAssertTrue(language.waitForNonExistence(timeout: 5))
+        }
+
+        try checkMenu(sequence, pane: "Sequence")
+        try checkMenu(narration, pane: "Narration")
+        narration.click()
+        let toggle = app.buttons["toggle-footage-browser"]
+        if toggle.value as? String == "Collapsed" { toggle.click() }
+        try checkMenu(take, pane: "Footage")
+    }
+
+    @MainActor
+    private func translationLine(_ status: XCUIElement) -> Int? {
+        let text = (status.value as? String) ?? status.label
+        return text.split(separator: " ").last.flatMap { Int($0) }
+    }
+
+    @MainActor
     func testContextMenuCreatesCaptionsThatPreview() throws {
         let (app, window) = try launchFilm()
         let narration = clip(narrationClipID, in: app)
@@ -100,13 +150,14 @@ final class NarrativeCaptionUITests: XCTestCase {
     // MARK: - Helpers
 
     @MainActor
-    private func launchFilm() throws -> (XCUIApplication, XCUIElement) {
+    private func launchFilm(simulateTranslation: Bool = false) throws -> (XCUIApplication, XCUIElement) {
         continueAfterFailure = false
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("NarrativeCaptionUITests-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-skipStartupAuth", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                "-NSQuitAlwaysKeepsWindows", "NO", "-ApplePersistenceIgnoreState", "YES"]
+        if simulateTranslation { app.launchArguments.append("-simulateTranslationProgress") }
         app.launchEnvironment["RXFILM_CAPTION_UI_TEST_ROOT"] = root.path
         addTeardownBlock { @MainActor in app.terminate(); try? FileManager.default.removeItem(at: root) }
         app.launch()

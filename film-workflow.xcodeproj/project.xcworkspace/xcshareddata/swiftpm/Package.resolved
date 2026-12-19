@@ -1,5 +1,5 @@
 {
-  "originHash" : "22c29edac3b04f9ff1608258d2c1c3cac05a3bc9a18196c5d3ed9c9d69a64610",
+  "originHash" : "20332a4602d6888e6ddc9e91bdce9961ed0101ba41190cfa3fe2bb022b32032d",
   "pins" : [
     {
       "identity" : "motionswift",
@@ -47,39 +47,12 @@
       }
     },
     {
-      "identity" : "swift-collections",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-collections",
-      "state" : {
-        "revision" : "3b69cedbaa49957e97c092ae400bb57602ef941f",
-        "version" : "1.7.2"
-      }
-    },
-    {
       "identity" : "swift-concurrency-extras",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-concurrency-extras",
       "state" : {
         "revision" : "5fa253428866f2360c3754e88537f700ed2656b5",
         "version" : "1.4.1"
-      }
-    },
-    {
-      "identity" : "swift-json-schema",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/sirily11/swift-json-schema",
-      "state" : {
-        "revision" : "663afab8c131151950fd7fb114871c02a529a4b4",
-        "version" : "1.0.2"
-      }
-    },
-    {
-      "identity" : "swift-jsonschema-form",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/sirily11/swift-jsonschema-form",
-      "state" : {
-        "revision" : "5d6531aec8e2df8ca3613981f7318c9479ef8483",
-        "version" : "1.0.8"
       }
     },
     {

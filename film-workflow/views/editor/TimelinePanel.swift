@@ -71,7 +71,15 @@ struct TimelinePanel: View {
 
     @ViewBuilder
     private var timelineContent: some View {
-        if let composition = state.composition {
+        if let session = state.blenderEditing.session {
+            BlenderEditorTimeline(session: session, sequenceName: sequence?.name, skimming: $state.skimsTimeline,
+                onBack: { state.blenderEditing.back(to: state) },
+                onSave: { state.blenderEditing.save() },
+                onRender: {
+                    state.blenderEditing.save { document.blender.perform(.render, on: session.asset) }
+                })
+                .id(session.asset.id)
+        } else if let composition = state.composition {
             RemotionCompositionTimelinePanel(session: composition, sequenceName: sequence?.name, skimming: $state.skimsTimeline) { state.closeComposition() }
                 .id(composition.projectID)
         } else if let sequence {
@@ -102,13 +110,14 @@ struct TimelinePanel: View {
                     CaptionAudioAlignment.alignment(for: clip, in: timeline, context: modelContext)
                 },
                 clipMenuItems: { clip, _ in
-                    (clip.source.kind == .remotion ? [ClipMenuItem(id: "open-composition", title: String(localized: "Open Composition"), systemImage: "sparkles.rectangle.stack") { openComposition(for: clip) }] : [])
+                    compositionItems(for: clip)
                         + narrativeCaptionItems(for: clip, in: sequence) + musicLyricsItems(for: clip) + marketplaceItems(for: clip, in: sequence)
                 },
                 selectedTransitionID: state.selectedTransitionID,
                 onInspectEffects: { state.inspectEffects($0) },
                 onInspectTransition: { state.inspectTransition($0) },
-                onOpenClip: { clip in openComposition(for: clip) }
+                onOpenClip: openComposition,
+                linkedSourceBadges: document.blender.badges
             )
             .alert("Couldn’t add footage", isPresented: Binding(get: { dropError != nil }, set: { if !$0 { dropError = nil } })) {
                 Button("OK") { dropError = nil }
@@ -139,8 +148,27 @@ struct TimelinePanel: View {
         }
     }
 
-    /// Double-clicking a Remotion clip replaces the timeline with its composition's elements.
+    private func compositionItems(for clip: Clip) -> [ClipMenuItem] {
+        if clip.source.kind == .remotion {
+            return [ClipMenuItem(id: "open-composition", title: String(localized: "Open Composition"),
+                                 systemImage: "sparkles.rectangle.stack") { openComposition(for: clip) }]
+        }
+        guard let asset = BlenderWorkspace.linkedAsset(for: clip.source, in: modelContext) else { return [] }
+        return [
+            ClipMenuItem(id: "edit-blender", title: String(localized: "Edit 3D Scene"), systemImage: "cube") {
+                openComposition(for: clip)
+            },
+            ClipMenuItem(id: "open-blender", title: String(localized: "Open in Blender"), systemImage: "arrow.up.forward.app") {
+                document.blender.perform(.open, on: asset)
+            }
+        ]
+    }
+
     private func openComposition(for clip: Clip) {
+        if let asset = BlenderWorkspace.linkedAsset(for: clip.source, in: modelContext) {
+            state.blenderEditing.open(asset, in: state, clip: clip)
+            return
+        }
         guard clip.source.kind == .remotion, let (prefix, id) = DocumentMediaResolver.parse(clip.source.id), prefix == .remotion,
               let project = try? modelContext.fetch(FetchDescriptor<RemotionProject>(predicate: #Predicate { $0.id == id })).first else { return }
         state.openComposition(project, clipID: clip.id)
@@ -290,6 +318,11 @@ struct TimelinePanel: View {
                 state.selectedClipID = ids.first
             } catch { dropError = error.localizedDescription }
             return
+        }
+        var item = item
+        if let asset = BlenderWorkspace.linkedAsset(for: item.source, in: modelContext) {
+            guard asset.canDrag else { dropError = "Render this 3D film before adding it."; return }
+            item = asset.dragItem
         }
         var duration = item.duration ?? 0
         if duration <= 0, item.source.kind != .image {

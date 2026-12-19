@@ -148,6 +148,7 @@ enum MCPSequenceHandlers {
                     "resolution": ["type": "string", "enum": TimelineExporter.Resolution.allCases.map(\.rawValue), "description": "Longest edge of the picture, aspect kept. Default source."] as [String: Any],
                     "format": ["type": "string", "enum": TimelineExporter.Container.allCases.map(\.rawValue), "description": "Container. Audio-only always writes m4a. Default mp4."] as [String: Any],
                     "output_dir": ["type": "string", "description": "Absolute folder path. When given the file is written there as `<sequence name>.<ext>` and is not kept as a film version."] as [String: Any],
+                    "allow_outdated_blender": ["type": "boolean", "description": "Use the last successful render of a 3D film if the scene or its settings changed, the source is missing, or a new render failed. Default false. A missing movie always prevents export."] as [String: Any],
                     "captions": ["type": "string", "enum": ["burn_in", "embedded", "sidecar", "none"], "description": "How caption clips on the timeline are delivered: drawn into the picture, as subtitle tracks inside the movie, as .srt/.vtt files beside it, or left out. Default burn_in. Ignored for audio-only renders and when no caption clip is on the timeline."] as [String: Any],
                     "caption_languages": ["type": "array", "items": ["type": "string"] as [String: Any], "description": "BCP-47 codes; an empty string is the original transcript. For embedded and sidecar, one track or file per entry. For burn_in, the first entry is the language drawn. Default [\"\"]. Each must be the original or a translation present on the caption clips."] as [String: Any],
                     "caption_bilingual": ["type": "boolean", "description": "burn_in only: draw the original above the chosen translation. Default false."] as [String: Any],
@@ -164,6 +165,19 @@ enum MCPSequenceHandlers {
                 "type": "object",
                 "properties": ["sequence_id": ["type": "string"] as [String: Any]],
                 "required": ["sequence_id"]
+            ]
+        ),
+        MCPToolDescriptor(
+            name: "sequence_set_language",
+            description: "Register a BCP-47 language on a sequence and optionally make it the sequence's active language for preview and export. Pass empty string \"\" for `language` to switch back to the original language.",
+            inputSchema: [
+                "type": "object",
+                "properties": [
+                    "sequence_id": ["type": "string"] as [String: Any],
+                    "language": ["type": "string", "description": "BCP-47 language code (e.g. 'zh-Hans', 'ja'), or empty string \"\" for original."] as [String: Any],
+                    "activate": ["type": "boolean", "description": "Whether to switch the sequence's activeLanguage to this language. Defaults to true."] as [String: Any]
+                ],
+                "required": ["sequence_id", "language"]
             ]
         ),
     ]
@@ -186,6 +200,7 @@ enum MCPSequenceHandlers {
         case "sequence_close_gap": return try sequenceCloseGap(arguments, context: context)
         case "sequence_render": return try await sequenceRender(arguments, context: context)
         case "sequence_renders": return try sequenceRenders(arguments, context: context)
+        case "sequence_set_language": return try sequenceSetLanguage(arguments, context: context)
         default: throw MCPToolError.invalidArguments("unknown tool \(name)")
         }
     }
@@ -212,8 +227,38 @@ enum MCPSequenceHandlers {
             "duration": s.timeline.duration,
             "clips": s.timeline.allClips.count,
             "renders": SequenceRenderService.renders(for: s, context: context).count,
+            "sourceLanguage": s.sourceLanguage,
+            "activeLanguage": s.activeLanguage,
+            "languages": s.availableLanguages(in: context),
             "updatedAt": ISO8601DateFormatter().string(from: s.updatedAt),
         ]
+    }
+
+    private static func sequenceSetLanguage(_ arguments: [String: Any], context: ModelContext) throws -> [String: Any] {
+        let sequence = try fetchSequence(arguments, context: context)
+        guard let rawLang = arguments["language"] as? String else {
+            throw MCPToolError.invalidArguments("missing language")
+        }
+        let code: String
+        do {
+            code = try CaptionLanguage.normalized(rawLang)
+        } catch {
+            throw MCPToolError.invalidArguments("invalid language code: \(rawLang)")
+        }
+        let activate = (arguments["activate"] as? Bool) ?? true
+        if !code.isEmpty {
+            sequence.addLanguage(code)
+        }
+        if activate {
+            sequence.setActiveLanguage(code)
+        }
+        try context.save()
+        return MCPToolRegistry.jsonResult([
+            "ok": true,
+            "sequence_id": sequence.id.uuidString,
+            "activeLanguage": sequence.activeLanguage,
+            "languages": sequence.availableLanguages(in: context)
+        ] as [String: Any])
     }
 
     private static func sequenceList(context: ModelContext) throws -> [String: Any] {
@@ -267,8 +312,10 @@ enum MCPSequenceHandlers {
                 // Recompute the kind from the id rather than trusting the agent's
                 // JSON. Zoom clips and ids we don't own keep what they were sent.
                 if let (prefix, uuid) = DocumentMediaResolver.parse(clip.source.id), prefix != .recordingZoom {
-                    let kind = try canonicalKind(prefix: prefix, uuid: uuid, sourceID: clip.source.id, context: context)
-                    if kind != clip.source.kind {
+                    let (kind, asset) = try sourceInfo(prefix: prefix, uuid: uuid, sourceID: clip.source.id, context: context)
+                    if let asset, asset.isBlender {
+                        try prepareBlenderClip(&clip, asset: asset)
+                    } else if kind != clip.source.kind {
                         clip.source = ClipSource(id: clip.source.id, kind: kind, displayName: clip.source.displayName)
                     }
                 }
@@ -325,20 +372,32 @@ enum MCPSequenceHandlers {
     /// The kind a source id implies. The id is the truth: an agent-supplied
     /// kind that disagrees (a `remotion:` clip sent as `video`) would skip the
     /// Remotion preview and leave the clip on a "Not rendered yet" slate.
-    private static func canonicalKind(prefix: DocumentMediaResolver.SourceKindPrefix, uuid: UUID, sourceID: String, context: ModelContext) throws -> SourceKind {
+    private static func sourceInfo(prefix: DocumentMediaResolver.SourceKindPrefix, uuid: UUID, sourceID: String,
+                                   context: ModelContext) throws -> (SourceKind, ImportedAsset?) {
         switch prefix {
-        case .music, .narration: return .audio
-        case .image: return .image
-        case .video: return .video
-        case .screenRecording: return try RecordingTimelineService.resolve(id: uuid, context: context).1.sourceKind
-        case .remotion: return .remotion
-        case .caption: return .captions
+        case .music, .narration: return (.audio, nil)
+        case .image: return (.image, nil)
+        case .video: return (.video, nil)
+        case .screenRecording: return (try RecordingTimelineService.resolve(id: uuid, context: context).1.sourceKind, nil)
+        case .remotion: return (.remotion, nil)
+        case .caption: return (.captions, nil)
         case .recordingZoom: throw MCPToolError.notFound(sourceID)
         case .imported:
             let asset = try context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == uuid })).first
             guard let asset else { throw MCPToolError.notFound(sourceID) }
-            return asset.kindEnum == .image ? .image : (asset.kindEnum == .audio ? .audio : .video)
+            return (asset.clipSource.kind, asset)
         }
+    }
+
+    private static func prepareBlenderClip(_ clip: inout Clip, asset: ImportedAsset) throws {
+        guard asset.canDrag else {
+            throw MCPToolError.invalidArguments("Render the 3D film before adding it to the timeline.")
+        }
+        guard clip.sourceEnd <= asset.durationSeconds + 1e-9 else {
+            throw MCPToolError.invalidArguments("The cut exceeds the rendered range of “\(asset.name)”.")
+        }
+        clip.source = asset.dragItem.source
+        clip.sourceDuration = asset.durationSeconds
     }
 
     private static func sequenceAddClip(_ arguments: [String: Any], context: ModelContext) async throws -> [String: Any] {
@@ -355,17 +414,15 @@ enum MCPSequenceHandlers {
         let resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps)
         // Zoom clips come with their recording; there is nothing to add on its own.
         if prefix == .recordingZoom { throw MCPToolError.notFound(sourceID) }
-        let kind = try canonicalKind(prefix: prefix, uuid: uuid, sourceID: sourceID, context: context)
-        var displayName = sourceID
-        if prefix == .imported {
-            displayName = try context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == uuid })).first?.name ?? sourceID
-        } else {
-            displayName = try footageName(prefix: prefix, uuid: uuid, fallback: sourceID, context: context)
-        }
+        let (kind, asset) = try sourceInfo(prefix: prefix, uuid: uuid, sourceID: sourceID, context: context)
+        let displayName = try asset?.name ?? footageName(prefix: prefix, uuid: uuid, fallback: sourceID, context: context)
         let source = ClipSource(id: sourceID, kind: kind, displayName: displayName)
+        let inPoint = (arguments["in_point"] as? Double) ?? 0
 
         var duration = (arguments["duration"] as? Double) ?? 0
-        if duration <= 0, kind != .image {
+        if duration <= 0, let asset, asset.isBlender {
+            duration = asset.durationSeconds - inPoint
+        } else if duration <= 0, kind != .image {
             switch try? await resolver.resolve(source) {
             case .file(_, let natural, _)?: duration = natural ?? 0
             case .captions(let cues)?: duration = cues.map(\.end).max() ?? 0
@@ -388,7 +445,8 @@ enum MCPSequenceHandlers {
             throw MCPToolError.invalidArguments("no track accepts \(kind.rawValue)")
         }
         let start = (arguments["start"] as? Double) ?? track.end
-        let clip = Clip(source: source, start: start, duration: duration, inPoint: (arguments["in_point"] as? Double) ?? 0, text: kind == .captions ? .caption : nil)
+        var clip = Clip(source: source, start: start, duration: duration, inPoint: inPoint, text: kind == .captions ? .caption : nil)
+        if let asset, asset.isBlender { try prepareBlenderClip(&clip, asset: asset) }
         do {
             try TimelineEditor.insert(&timeline, clip: clip, on: track.id, ripple: (arguments["ripple"] as? Bool) ?? false)
         } catch {
@@ -585,9 +643,14 @@ enum MCPSequenceHandlers {
             }
             destination = .folder(URL(fileURLWithPath: dir, isDirectory: true))
         }
+        let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: context, language: sequence.activeLanguage)
+        if !snapshot.outdated.isEmpty, arguments["allow_outdated_blender"] as? Bool != true {
+            throw MCPToolError.invalidArguments("Review the 3D film footage for \(snapshot.outdated.joined(separator: ", ")). A scene or its settings changed, a source is missing, or a render failed. Render again or set allow_outdated_blender to true to use the last successful footage.")
+        }
         let output: SequenceRenderOutput
         do {
-            output = try await SequenceRenderService.render(sequence: sequence, document: document, options: options, captions: captions, destination: destination) { _ in }
+            output = try await SequenceRenderService.render(sequence: sequence, document: document, options: options,
+                                                            captions: captions, destination: destination, blenderSnapshot: snapshot) { _ in }
         } catch {
             throw MCPToolError.underlying(error)
         }

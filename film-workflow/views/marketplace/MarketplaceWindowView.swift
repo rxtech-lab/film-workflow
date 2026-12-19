@@ -128,7 +128,7 @@ struct MarketplaceWindowView: View {
         }
         .sheet(item: $presented) { presented in
             MarketplaceItemSheet(itemID: presented.id, store: store, isSignedIn: auth.isAuthenticated,
-                                 hasActiveFilm: documents.activeDocument != nil, onAddToFilm: addToFilm)
+                                 hasActiveFilm: documents.activeFilm != nil, onAddToFilm: addToFilm)
         }
         .sheet(isPresented: $creatingItem, onDismiss: authoringDidChange) { MarketplaceAuthoringEditor() }
         .task { await reload() }
@@ -316,7 +316,7 @@ struct MarketplaceWindowView: View {
 
     private func addToFilm(_ item: MarketplaceItem) {
         guard let manifest = store.manifest(for: item.id) else { store.setLastError(MarketplaceError.notInstalled.errorDescription); return }
-        guard let document = documents.activeDocument else { store.setLastError(MarketplaceError.noActiveFilm.errorDescription); return }
+        guard let document = documents.activeFilm else { store.setLastError(MarketplaceError.noActiveFilm.errorDescription); return }
         Task {
             do {
                 _ = try await MarketplaceInstaller.addToFilm(manifest, contentURL: manifest.contentURL(in: store.directory(for: manifest)), document: document)

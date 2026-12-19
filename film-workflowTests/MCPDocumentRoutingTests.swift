@@ -30,6 +30,7 @@ struct MCPDocumentRoutingTests {
         }
 
         let urlA = temporaryPackage("Alpha"), urlB = temporaryPackage("Beta")
+        let broadcastURL = urlB.deletingLastPathComponent().appendingPathComponent("Live.rxfilmstudio")
         try FileManager.default.createDirectory(at: urlA.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: urlB.deletingLastPathComponent(), withIntermediateDirectories: true)
         defer {
@@ -39,7 +40,15 @@ struct MCPDocumentRoutingTests {
         let controller = ProjectDocumentController.shared
         let a = try controller.createDocument(at: urlA)
         let b = try controller.createDocument(at: urlB)
+        let broadcast = try controller.createDocument(at: broadcastURL, mode: .streaming)
+        #expect(controller.activeDocument === broadcast)
+        #expect(controller.activeFilm == nil)
+        #expect(controller.document(for: broadcastURL) === broadcast)
+        for key in [broadcast.id.uuidString, broadcast.packageURL.path, broadcast.displayName] {
+            #expect(throws: MCPToolError.self) { try MCPToolRegistry.resolveFilm(key) }
+        }
         controller.activeDocument = a
+        #expect(controller.activeFilm === a)
 
         a.container.mainContext.insert(MusicProject(name: "In Alpha"))
         b.container.mainContext.insert(MusicProject(name: "In Beta"))
@@ -50,6 +59,8 @@ struct MCPDocumentRoutingTests {
         let listed = try decoded(try await MCPToolRegistry.invoke(name: "film_list", arguments: [:], container: nil)) as? [[String: Any]]
         #expect(listed?.contains { $0["name"] as? String == "Alpha" } == true)
         #expect(listed?.contains { $0["name"] as? String == "Beta" } == true)
+
+        #expect(listed?.contains { $0["id"] as? String == broadcast.id.uuidString } == false)
 
         // Default routes to the active film; `film` overrides; "*" spans both.
         let fromActive = try decoded(try await MCPToolRegistry.invoke(
@@ -75,6 +86,7 @@ struct MCPDocumentRoutingTests {
             _ = try await MCPToolRegistry.invoke(name: "footage_list", arguments: ["kind": "music"], container: nil)
         }
 
+        await controller.close(broadcast)
         await controller.close(a)
         await controller.close(b)
     }

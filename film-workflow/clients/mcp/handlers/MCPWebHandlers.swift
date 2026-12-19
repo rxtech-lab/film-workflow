@@ -1,15 +1,10 @@
 import AppKit
-import FilmTemplateKit
 import Foundation
 
 /// Reading a public web page.
-///
-/// The coding agents' own `WebFetch` is withheld from every thread and only
-/// exists on the CLI engines anyway, so a wizard that has to read the user's
-/// company website brings its own tool. Being an MCP tool, all five engines can
-/// call it and the same limits apply to each.
 @MainActor
 enum MCPWebHandlers {
+    private static let toolName = "web_read"
     static let defaultMaxCharacters = 20_000
     static let maxCharacters = 60_000
     /// Past this, the AppKit HTML parser costs more than the page is worth.
@@ -19,8 +14,8 @@ enum MCPWebHandlers {
 
     static let descriptors: [MCPToolDescriptor] = [
         MCPToolDescriptor(
-            name: WebTool.read,
-            description: "Read a public web page as text. Returns the page title, its meta description, the visible text and any large images it advertises. Use this to learn about a company from its website. http and https only; private and loopback addresses are refused.",
+            name: toolName,
+            description: "Read a public web page as text. Returns the page title, its meta description, the visible text and any large images it advertises. http and https only; private and loopback addresses are refused.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -35,10 +30,10 @@ enum MCPWebHandlers {
         ),
     ]
 
-    static func canHandle(_ name: String) -> Bool { name == WebTool.read }
+    static func canHandle(_ name: String) -> Bool { name == toolName }
 
     static func handle(name: String, arguments: [String: Any]) async throws -> [String: Any] {
-        guard name == WebTool.read else {
+        guard name == toolName else {
             throw MCPToolError.invalidArguments("unknown tool: \(name)")
         }
         guard let raw = arguments["url"] as? String, let url = validated(raw) else {

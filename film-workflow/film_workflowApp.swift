@@ -9,6 +9,10 @@ struct film_workflowApp: App {
     @Environment(\.openWindow) private var openWindow
     @State private var controller = ProjectDocumentController.shared
 
+    #if FINAL_CUT_VALIDATION
+    @State private var showingFinalCutValidation = ProcessInfo.processInfo.arguments.contains("-finalCutValidation")
+    #endif
+
     // Held for the lifetime of the app: creating it starts Sparkle's scheduled
     // update check, so the app also updates itself without the menu command.
     private let updateService = UpdateService.shared
@@ -88,9 +92,6 @@ struct film_workflowApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New Film…") {
-                    // Same destination as the Welcome window's button: the
-                    // template gallery, with the blank film one card away.
-                    AppNavigation.shared.requestWelcomeRoute(.gallery)
                     openWindow(id: WelcomeWindowID.value)
                 }
                 .keyboardShortcut("n", modifiers: .command)
@@ -125,6 +126,12 @@ struct film_workflowApp: App {
                     }
                 }
                 Divider()
+                #if FINAL_CUT_VALIDATION
+                Button("Publish Test Clips to Final Cut Pro…") {
+                    showingFinalCutValidation = true
+                    openWindow(id: WelcomeWindowID.value)
+                }
+                #endif
                 Button("Welcome to RxFilmStudio") {
                     openWindow(id: WelcomeWindowID.value)
                 }
@@ -160,6 +167,9 @@ struct film_workflowApp: App {
 
         Window("Welcome to RxFilmStudio", id: WelcomeWindowID.value) {
             WelcomeWindowView()
+                #if FINAL_CUT_VALIDATION
+                .sheet(isPresented: $showingFinalCutValidation) { FinalCutValidationSheet() }
+                #endif
                 .subscriptionGate()
                 .signInSheetPresenter()
                 .topUpSheetPresenter()

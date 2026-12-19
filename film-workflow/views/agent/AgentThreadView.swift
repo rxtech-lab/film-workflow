@@ -8,10 +8,8 @@ import TipKit
 
 /// One thread's transcript and composer.
 ///
-/// The transcript, the composer, the scroll pinning and the streaming indicator
-/// are all `AgentChatView` now. What remains here is the app-specific shell
-/// around it: the error bar, the caption-proposal row and its review sheet, the
-/// `/` and `@` completions, and the engine picker under the field.
+/// Use the SDK transcript directly so the film composer can render inline
+/// attachments for preset mentions while preserving native scroll behavior.
 struct AgentThreadView: View {
     @Bindable var thread: AgentThread
     let targets: [AgentTargetOption]
@@ -24,6 +22,10 @@ struct AgentThreadView: View {
     @State private var reviewingRow: AgentMessage?
     @State private var showClearConfirm = false
     @State private var installingClient = false
+    @State private var composerHeight: CGFloat = 0
+    @State private var isAtBottom = true
+    @State private var scrollToBottom = false
+    @State private var sendCount = 0
 
     private var threadID: UUID { thread.id }
     private var run: AgentController.Run { controller.run(for: threadID) }
@@ -98,34 +100,64 @@ struct AgentThreadView: View {
     // MARK: - Chat
 
     private func chat(_ agent: Agent) -> some View {
-        AgentChatView(
-            agent: agent,
-            draft: Binding(
-                get: { controller.input(for: threadID) },
-                set: { controller.setInput($0, for: threadID) }
-            ),
-            completions: completionSources,
-            row: { item in
+        let permissions = agent.permissions as? InteractivePermissionCoordinator
+        return AgentTranscriptList(
+            items: transcript(agent),
+            isStreaming: agent.phase.isBusy,
+            shouldScrollToBottom: scrollToBottom,
+            bottomInset: composerHeight,
+            isAtBottom: $isAtBottom,
+            rowPadding: AgentTheme.filmStudio.rowPadding,
+            accessoryContent: { accessory in
+                if accessory.kind == .streamingIndicator {
+                    AgentStreamingIndicator(isStreaming: agent.phase.isBusy, usage: agent.thread.usage)
+                }
+            },
+            rowContent: { item in
                 AgentMessageRow(item: item, thread: thread) { row in
                     reviewingRow = row
                 }
-            },
-            accessories: {
-                // The composer lays accessories out in a row, so these read as
-                // two chips side by side: engine (and model), then thinking.
+            }
+        )
+        .frame(maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            FilmAgentComposer(
+                agent: agent,
+                targets: targets,
+                draft: Binding(
+                    get: { controller.input(for: threadID) },
+                    set: { controller.setInput($0, for: threadID) }
+                ),
+                height: $composerHeight,
+                runCommand: run,
+                didSend: { sendCount += 1 }
+            ) {
                 engineMenu
                 AgentThinkingMenu(thread: thread)
             }
-        )
+        }
+        .task(id: sendCount) {
+            // The transcript responds to each rising edge, including repeated sends.
+            guard sendCount > 0 else { return }
+            scrollToBottom = false
+            try? await Task.sleep(for: .milliseconds(20))
+            if !Task.isCancelled { scrollToBottom = true }
+        }
+        .task { await agent.refreshClientOptions() }
+        .sheet(item: Binding(get: { permissions?.pending }, set: { _ in })) { request in
+            AgentPermissionSheet(request: request) { permissions?.respond($0) }
+                .interactiveDismissDisabled()
+        }
         .agentTheme(.filmStudio)
-        // The engine and thinking pickers live under the field, in `accessories`.
-        // The SDK's own header would put a second set at the top of the window —
-        // and its chrome is the only opaque band in an otherwise transparent
-        // surface.
-        .agentToolbar(.hidden)
-        // A burst of lookups folds into one "N tool calls" chip so the answer
-        // isn't buried under the investigation that produced it.
-        .agentToolCallCollapse(.consecutive(minimum: 2))
+    }
+
+    private func transcript(_ agent: Agent) -> [AgentTranscriptItem] {
+        var items = AgentTranscriptItem.items(for: agent.thread.messages, transientGroupMinSize: 2)
+        let usage = agent.thread.usage
+        if !items.isEmpty, agent.phase.isBusy || (usage?.inputTokens ?? 0) + (usage?.outputTokens ?? 0) > 0 {
+            items.append(.accessory(.streamingIndicator))
+        }
+        return items
     }
 
     private var placeholder: some View {
@@ -138,7 +170,7 @@ struct AgentThreadView: View {
             """)
             .font(.caption)
             .foregroundStyle(.secondary)
-            Text("Type @ to pick footage, / for commands.")
+            Text("Type @ to pick a preset or footage, / for commands.")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
             #if os(macOS)
@@ -177,44 +209,6 @@ struct AgentThreadView: View {
     }
 
     // MARK: - Completions
-
-    /// `/` commands and `@` footage mentions, as SDK completion sources.
-    private var completionSources: [AgentCompletionSource] {
-        [
-            AgentCompletionSource(trigger: "/") { query in
-                AgentSlashCommand.allCases
-                    .filter { query.isEmpty || $0.rawValue.hasPrefix(query.lowercased()) }
-                    .map { command in
-                        AgentCompletionItem(
-                            id: command.rawValue,
-                            label: command.command,
-                            detail: command.summary,
-                            systemImage: command.systemImage,
-                            // No insertion: a command runs instead of leaving
-                            // text behind for the user to delete.
-                            action: { run(command) }
-                        )
-                    }
-            },
-            AgentCompletionSource(trigger: "@") { query in
-                targets
-                    .filter {
-                        query.isEmpty
-                            || $0.name.localizedCaseInsensitiveContains(query)
-                    }
-                    .prefix(12)
-                    .map { option in
-                        AgentCompletionItem(
-                            id: option.id,
-                            label: option.name,
-                            detail: option.kindName,
-                            systemImage: option.kind.systemImage,
-                            insertion: option.token
-                        )
-                    }
-            },
-        ]
-    }
 
     private func run(_ command: AgentSlashCommand) {
         switch command {

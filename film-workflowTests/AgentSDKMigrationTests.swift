@@ -330,20 +330,6 @@ struct AgentSDKMigrationTests {
         #expect(disallowed.contains("footage_delete"))
     }
 
-    /// A wizard run is unattended and shows one status line instead of a
-    /// transcript, so it keeps the narrow MCP surface it always had.
-    @Test("Simple mode gets no built-in tools")
-    func simpleModeWithholdsBuiltIns() {
-        let mode = AgentThreadMode.simpleMode(templateID: "any")
-        #expect(AgentToolPolicy.builtInTools(mode: mode).isEmpty)
-        #expect(!AgentToolPolicy.allows("Bash", policy: .direct, mode: mode))
-        #expect(
-            !AgentToolPolicy
-                .allowedToolNames(policy: .direct, mode: mode, includeBuiltIns: true)
-                .contains("Bash")
-        )
-    }
-
     /// The hook that actually decides a `Bash` call. On Codex it is the only
     /// gate there is — `allowedTools` never reaches that client.
     @Test("The permission resolver allows built-ins and still refuses withheld tools")

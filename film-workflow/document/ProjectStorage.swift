@@ -22,6 +22,7 @@ nonisolated final class ProjectStorage: Sendable {
     static let metadataFilename = "Document.json"
 
     let packageURL: URL
+    @MainActor var blenderLease: FileHandle?
 
     init(packageURL: URL) {
         self.packageURL = packageURL.standardizedFileURL

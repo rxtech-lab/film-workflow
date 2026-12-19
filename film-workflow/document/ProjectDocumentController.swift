@@ -15,15 +15,24 @@ final class ProjectDocumentController {
 
     private(set) var openDocuments: [ProjectDocument] = []
 
-    /// The film whose editor window is key, falling back to the most recently
-    /// opened one while no editor window is key (the app is in the background,
-    /// or only the Welcome or agent window is up). Consulted by the agent
-    /// window, the MCP server and the CLI runners, which have no window of their own.
+    /// The key project's window, falling back to the most recently opened
+    /// project while only the Welcome or agent window is up.
     var activeDocument: ProjectDocument? {
         get { keyDocument ?? openDocuments.last }
         set { keyDocument = newValue }
     }
     private var keyDocument: ProjectDocument?
+
+    /// An editor command must not write footage into a broadcast package,
+    /// or silently target a different film when the desk is in front.
+    var activeFilm: ProjectDocument? {
+        guard let document = activeDocument, document.metadata.mode == .video else { return nil }
+        return document
+    }
+
+    var openFilms: [ProjectDocument] {
+        openDocuments.filter { $0.metadata.mode == .video }
+    }
 
     var recentDocumentURLs: [URL] {
         NSDocumentController.shared.recentDocumentURLs
@@ -57,9 +66,11 @@ final class ProjectDocumentController {
     /// active one. A thread that outlives its film keeps working on whatever
     /// the user has in front of them.
     func document(for thread: AgentThread) -> ProjectDocument? {
-        if let id = thread.documentID, let doc = document(id: id) { return doc }
-        if let path = thread.documentPath, let doc = document(for: URL(fileURLWithPath: path)) { return doc }
-        return activeDocument
+        if let id = thread.documentID, let doc = document(id: id) { return doc.metadata.mode == .video ? doc : nil }
+        if let path = thread.documentPath, let doc = document(for: URL(fileURLWithPath: path)) {
+            return doc.metadata.mode == .video ? doc : nil
+        }
+        return activeFilm
     }
 
     // MARK: - Open / create / close
@@ -76,8 +87,8 @@ final class ProjectDocumentController {
     }
 
     @discardableResult
-    func createDocument(at url: URL) throws -> ProjectDocument {
-        let doc = try ProjectDocument.create(at: url)
+    func createDocument(at url: URL, mode: ProjectMode = .video) throws -> ProjectDocument {
+        let doc = try ProjectDocument.create(at: url, mode: mode)
         openDocuments.append(doc)
         keyDocument = doc
         NSDocumentController.shared.noteNewRecentDocumentURL(url)
@@ -116,13 +127,14 @@ final class ProjectDocumentController {
     // MARK: - Panels
 
     /// Asks where to create a new film. Returns a URL ending in `.rxfilmstudio`.
-    func presentNewPanel(name: String = "Untitled Film", directory: URL? = nil) async -> URL? {
+    func presentNewPanel(name: String? = nil, directory: URL? = nil, mode: ProjectMode = .video) async -> URL? {
         let panel = NSSavePanel()
-        panel.title = "New Film"
-        panel.prompt = "Create"
-        panel.nameFieldLabel = "Film name:"
+        panel.title = mode == .video ? String(localized: "New Film") : String(localized: "New Broadcast")
+        panel.prompt = String(localized: "Create")
+        panel.nameFieldLabel = mode == .video ? String(localized: "Film name:") : String(localized: "Broadcast name:")
+        let suggestedName = name ?? (mode == .video ? String(localized: "Untitled Film") : String(localized: "Untitled Broadcast"))
         panel.nameFieldStringValue = Self.sanitized(URL(fileURLWithPath: "/").appendingPathComponent(
-            name.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
+            suggestedName.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
         )).deletingPathExtension().lastPathComponent
         panel.allowedContentTypes = [.rxFilmStudioProject]
         panel.canCreateDirectories = true
@@ -133,7 +145,7 @@ final class ProjectDocumentController {
 
     func presentOpenPanel() async -> URL? {
         let panel = NSOpenPanel()
-        panel.title = "Open Film"
+        panel.title = String(localized: "Open Project")
         panel.allowedContentTypes = [.rxFilmStudioProject]
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
@@ -151,7 +163,7 @@ final class ProjectDocumentController {
         let bad = CharacterSet(charactersIn: "#%?*:\"<>|\\/")
         base = base.components(separatedBy: bad).joined(separator: "-")
         base = base.trimmingCharacters(in: .whitespacesAndNewlines)
-        if base.isEmpty { base = "Untitled Film" }
+        if base.isEmpty { base = String(localized: "Untitled Film") }
         return url.deletingLastPathComponent().appendingPathComponent(base).appendingPathExtension(ext)
     }
 }

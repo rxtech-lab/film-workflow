@@ -151,8 +151,7 @@ public nonisolated struct JSONRenderElement: Sendable, Hashable, Codable {
     public func prop(_ name: String) -> JSONRenderValue? { props[name] }
 }
 
-/// A `visible` clause. Supports the handful of shapes a wizard page needs:
-/// a state reference read for truthiness, equality, and negation.
+/// A `visible` clause supports tests for truthiness, equality and negation.
 public nonisolated struct JSONRenderCondition: Sendable, Hashable, Codable {
     public var value: JSONRenderValue
 

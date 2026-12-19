@@ -94,6 +94,40 @@ claude mcp add --transport http film http://127.0.0.1:7711/mcp
 `remotion_add_image`、`remotion_remove_image`、`remotion_add_audio`、`remotion_remove_audio`、
 `remotion_generate_image`、`remotion_take_screenshot`、`remotion_take_screenshots`
 
+**3D 影片**
+
+使用 `blender_create_scene` 创建可编辑的 3D 影片。下面的示例让立方体在两秒内绕 Z 轴旋转一周。
+
+```json
+{
+  "name": "转台",
+  "frames": 60,
+  "fps": 30,
+  "nodes": [{
+    "name": "立方体",
+    "kind": "cube",
+    "keyframes": [
+      {"frame": 1, "pose": {}},
+      {"frame": 60, "pose": {"rotation": {"x": 0, "y": 0, "z": 360}}}
+    ]
+  }]
+}
+```
+
+未指定相机或灯光时，应用会自动补齐。已有的 Blender 工程文件（`.blend`）可通过 `footage_import` 导入。
+新建和导入的素材在 `footage_list` 中的类型都是 `imported`，`externalEditor` 为 `blender`。
+将素材的 `id` 作为 `footage_id` 传给 `blender_get_scene`，再把返回的 `revision` 和有改动的节点
+传给 `blender_update_scene`。修改现有节点时请保留其 `id`，新增节点时省略 `id`。
+编辑后的场景会作为副本保存在影片中，原文件保持不变。
+
+调用 `blender_render` 开始渲染，再用 `blender_render_status` 查询进度。
+状态为 `ready` 时，将返回的 `sourceId` 作为 `source_id` 传给 `sequence_add_clip`。
+重新渲染成功后，已有片段会自动更新。
+
+文字对象使用 `"kind": "text"` 和 `text` 字段。翻译 3D 影片时，将每个文字对象的 `id` 与译文 `text`
+连同 `language` 语言代码发送给 `blender_set_translation`。原始渲染为最新后，应用会自动渲染该语言版本，
+该语言的序列会使用这一版本。
+
 **序列**
 
 `sequence_create`、`sequence_list`、`sequence_get`、`sequence_set_timeline`、`sequence_add_clip`、

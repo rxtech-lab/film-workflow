@@ -16,21 +16,36 @@ enum RemotionRenderService {
         return (try? context.fetch(descriptor)) ?? []
     }
 
-    /// The hash a render must carry to be current for `project` at the given size.
-    static func currentHash(project: RemotionProject, width: Int, height: Int, fps: Int, preserveAlpha: Bool = false) throws -> String {
-        let sourceURL = project.projectDir.appendingPathComponent("src/Composition.tsx")
-        if !FileManager.default.fileExists(atPath: sourceURL.path), !project.compositionSource.isEmpty {
-            try RemotionCodeBuilder.writeComposition(project: project, source: project.compositionSource)
+    /// The hash a render must carry to be current for `project` at the given size and language.
+    static func currentHash(project: RemotionProject, width: Int, height: Int, fps: Int, preserveAlpha: Bool = false, language: String? = nil) throws -> String {
+        let resolvedLang = project.effectiveLanguage(language ?? project.activeLanguage)
+        let dir: URL
+        if !resolvedLang.isEmpty {
+            dir = try project.prepareTranslationDirectory(for: resolvedLang)
+            let sourceURL = dir.appendingPathComponent("src/Composition.tsx")
+            let variantSource = project.compositionSource(for: resolvedLang)
+            if !FileManager.default.fileExists(atPath: sourceURL.path), !variantSource.isEmpty {
+                try variantSource.write(to: sourceURL, atomically: true, encoding: .utf8)
+            }
+        } else {
+            dir = project.projectDir
+            let sourceURL = dir.appendingPathComponent("src/Composition.tsx")
+            if !FileManager.default.fileExists(atPath: sourceURL.path), !project.compositionSource.isEmpty {
+                try RemotionCodeBuilder.writeComposition(project: project, source: project.compositionSource)
+            }
         }
-        let hash = try RemotionSourceHasher.hash(projectDir: project.projectDir, width: width, height: height, fps: fps)
-        return "native-v1-" + MotionSwiftEngine.fingerprint + (preserveAlpha ? "-alpha-" : "-opaque-") + hash
+        let hash = try RemotionSourceHasher.hash(projectDir: dir, width: width, height: height, fps: fps)
+        let langPart = resolvedLang.isEmpty ? "" : "lang-\(resolvedLang)-"
+        // Earlier ProRes renders contain premultiplied RGB tagged as straight alpha.
+        return "native-v1-" + MotionSwiftEngine.fingerprint + "-" + langPart + (preserveAlpha ? "straight-alpha-" : "opaque-") + hash
     }
 
     /// An existing render that matches the project's current source, if any.
-    static func cachedRender(project: RemotionProject, width: Int, height: Int, fps: Int, context: ModelContext, preserveAlpha: Bool = false) -> RemotionRender? {
-        guard let hash = try? currentHash(project: project, width: width, height: height, fps: fps, preserveAlpha: preserveAlpha) else { return nil }
+    static func cachedRender(project: RemotionProject, width: Int, height: Int, fps: Int, context: ModelContext, preserveAlpha: Bool = false, language: String? = nil) -> RemotionRender? {
+        let resolvedLang = project.effectiveLanguage(language ?? project.activeLanguage)
+        guard let hash = try? currentHash(project: project, width: width, height: height, fps: fps, preserveAlpha: preserveAlpha, language: resolvedLang) else { return nil }
         return renders(for: project, context: context).first {
-            $0.sourceHash == hash && FileManager.default.fileExists(atPath: $0.videoURL.path)
+            $0.languageCode == resolvedLang && $0.sourceHash == hash && FileManager.default.fileExists(atPath: $0.videoURL.path)
         }
     }
 
@@ -43,13 +58,15 @@ enum RemotionRenderService {
         context: ModelContext,
         force: Bool = false,
         preserveAlpha: Bool = false,
+        language: String? = nil,
         onProgress: @escaping @MainActor (RenderProgress) -> Void
     ) async throws -> RemotionRender {
         let storage = ProjectStorage.forContainer(context.container)
-        let hash = try currentHash(project: project, width: width, height: height, fps: fps, preserveAlpha: preserveAlpha)
+        let resolvedLang = project.effectiveLanguage(language ?? project.activeLanguage)
+        let hash = try currentHash(project: project, width: width, height: height, fps: fps, preserveAlpha: preserveAlpha, language: resolvedLang)
         let existing = renders(for: project, context: context)
         if !force, let hit = existing.first(where: {
-            $0.sourceHash == hash && FileManager.default.fileExists(atPath: $0.videoURL.path)
+            $0.languageCode == resolvedLang && $0.sourceHash == hash && FileManager.default.fileExists(atPath: $0.videoURL.path)
         }) {
             return hit
         }
@@ -59,9 +76,10 @@ enum RemotionRenderService {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let filename = String(format: "v%03d-%@.%@", version, String(hash.suffix(8)), preserveAlpha ? "mov" : "mp4")
         let outputURL = dir.appendingPathComponent(filename)
+        let renderDir = resolvedLang.isEmpty ? project.projectDir : try project.prepareTranslationDirectory(for: resolvedLang)
 
         try await RemotionRenderer.render(
-            projectDir: project.projectDir,
+            projectDir: renderDir,
             to: outputURL,
             width: width,
             height: height,
@@ -83,7 +101,8 @@ enum RemotionRenderService {
             fps: fps,
             filePath: relative,
             thumbnailFilePath: thumbnail,
-            durationSeconds: probed?.duration ?? project.durationSeconds
+            durationSeconds: probed?.duration ?? project.durationSeconds,
+            languageCode: resolvedLang
         )
         context.insert(render)
         project.updatedAt = Date()

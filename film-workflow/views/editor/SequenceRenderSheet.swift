@@ -10,7 +10,7 @@ import VideoEditorUI
 /// pickers throughout; the last choices are remembered across films.
 struct SequenceRenderSheet: View {
     let sequence: SequenceProject
-    let onRender: (TimelineExporter.Options, CaptionRenderRequest, SequenceRenderDestination) -> Void
+    let onRender: (TimelineExporter.Options, CaptionRenderRequest, SequenceRenderDestination, BlenderExportSnapshot) -> Void
     let onCancel: () -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -23,13 +23,15 @@ struct SequenceRenderSheet: View {
     @State private var didAdoptCaptions = false
     @State private var destination: DestinationChoice = SequenceRenderDefaults.folder.map { .folder($0) } ?? .film
     @State private var tab: Tab = .video
+    @State private var pendingSnapshot: BlenderExportSnapshot?
+    @State private var preflightError: String?
 
     enum Tab: Hashable {
         case video
         case captions
     }
 
-    init(sequence: SequenceProject, onRender: @escaping (TimelineExporter.Options, CaptionRenderRequest, SequenceRenderDestination) -> Void, onCancel: @escaping () -> Void) {
+    init(sequence: SequenceProject, onRender: @escaping (TimelineExporter.Options, CaptionRenderRequest, SequenceRenderDestination, BlenderExportSnapshot) -> Void, onCancel: @escaping () -> Void) {
         self.sequence = sequence
         self.onRender = onRender
         self.onCancel = onCancel
@@ -80,6 +82,19 @@ struct SequenceRenderSheet: View {
             footer
         }
         .frame(width: 500)
+        .alert("Use the previous 3D render?", isPresented: Binding(
+            get: { pendingSnapshot != nil }, set: { if !$0 { pendingSnapshot = nil } }
+        ), presenting: pendingSnapshot) { snapshot in
+            Button("Use Rendered Footage") { startRender(snapshot) }
+            Button("Cancel", role: .cancel) {}
+        } message: { snapshot in
+            Text("The source or settings changed, a scene is missing, or the latest render failed. This export will use the last successful render for " + snapshot.outdated.joined(separator: ", ") + ".")
+        }
+        .alert("Unable to Render", isPresented: Binding(
+            get: { preflightError != nil }, set: { if !$0 { preflightError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(preflightError ?? "") }
         .onAppear {
             // The caption clips are the authority: they are what the viewer
             // draws and what a render burns in. Only when they say nothing
@@ -258,11 +273,13 @@ struct SequenceRenderSheet: View {
             Spacer()
             Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
             Button("Render") {
-                SequenceRenderDefaults.options = options
-                SequenceRenderDefaults.captions = captions
-                let target: SequenceRenderDestination
-                if case .folder(let url) = destination { target = .folder(url) } else { target = .film }
-                onRender(options.normalized, captions, target)
+                do {
+                    let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: modelContext, language: sequence.activeLanguage)
+                    if snapshot.outdated.isEmpty { startRender(snapshot) }
+                    else { pendingSnapshot = snapshot }
+                } catch {
+                    preflightError = error.localizedDescription
+                }
             }
             .keyboardShortcut(.defaultAction)
             .buttonStyle(.borderedProminent)
@@ -270,6 +287,14 @@ struct SequenceRenderSheet: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
+    }
+
+    private func startRender(_ snapshot: BlenderExportSnapshot) {
+        SequenceRenderDefaults.options = options
+        SequenceRenderDefaults.captions = captions
+        let target: SequenceRenderDestination
+        if case .folder(let url) = destination { target = .folder(url) } else { target = .film }
+        onRender(options.normalized, captions, target, snapshot)
     }
 
     private func chooseFolder() -> URL? {

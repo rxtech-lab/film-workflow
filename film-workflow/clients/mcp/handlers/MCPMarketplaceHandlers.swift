@@ -39,7 +39,7 @@ import VideoEditorCore
         func document() throws -> ProjectDocument {
             if let doc = try MCPToolRegistry.resolveFilm(arguments["film"]) { return doc }
             if let container, let doc = ProjectDocumentController.shared.document(forContainer: container) ?? service.document(forContainer: container) { return doc }
-            guard let doc = ProjectDocumentController.shared.activeDocument else { throw MarketplaceError.noActiveFilm }; return doc
+            guard let doc = ProjectDocumentController.shared.activeFilm else { throw MarketplaceError.noActiveFilm }; return doc
         }
         switch name {
         case "marketplace_list":

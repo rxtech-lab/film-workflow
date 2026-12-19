@@ -16,6 +16,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
     case none
     case caption
     case remotion
+    case blender
     case music
     case narrative
     case imageGen
@@ -30,6 +31,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .none: return "Whole film"
         case .caption: return "Captions"
         case .remotion: return "Remotion"
+        case .blender: return "3D film"
         case .music: return "Music"
         case .narrative: return "Narration"
         case .imageGen: return "Images"
@@ -44,6 +46,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .none: return "film"
         case .caption: return "captions.bubble"
         case .remotion: return "atom"
+        case .blender: return "cube"
         case .music: return "music.note"
         case .narrative: return "text.book.closed"
         case .imageGen: return "photo.on.rectangle.angled"
@@ -60,6 +63,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .none: return nil
         case .caption: return .caption
         case .remotion: return .remotion
+        case .blender: return .imported
         case .music: return .music
         case .narrative: return .narration
         case .imageGen: return .image
@@ -89,6 +93,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .none: return "film"
         case .caption: return "captions item"
         case .remotion: return "Remotion composition"
+        case .blender: return "3D film"
         case .music: return "music item"
         case .narrative: return "narration item"
         case .imageGen: return "image item"
@@ -104,7 +109,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         #if os(macOS)
             return allCases
         #else
-            return allCases.filter { $0 != .remotion }
+            return allCases.filter { $0 != .remotion && $0 != .blender }
         #endif
     }
 }

@@ -38,6 +38,9 @@
     "·" : {
 
     },
+    "· %lld active" : {
+
+    },
     "“%@”" : {
 
     },
@@ -104,6 +107,9 @@
         }
       }
     },
+    "“Create scene Highlights” copies the preview off air.\n“Switch to Gameplay” takes a ready scene.\n“Generate overlay Maya” prepares a PNG.\n“Introduce Maya” prepares an animated name.\n“Show overlay Maya” and “Hide overlay” control a staged graphic." : {
+
+    },
     "“merge captions 12 and 13”, “fix every RxLab spelling”, “split #4 so the second line isn't so long”." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -135,6 +141,12 @@
         }
       }
     },
+    "(Translating…)" : {
+
+    },
+    "/ %lld" : {
+
+    },
     "#%lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -144,6 +156,9 @@
           }
         }
       }
+    },
+    "%" : {
+
     },
     "%.1fs" : {
 
@@ -255,6 +270,16 @@
         }
       }
     },
+    "%@ · %@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ of %3$@"
+          }
+        }
+      }
+    },
     "%@ · %@s\n%@" : {
       "localizations" : {
         "en" : {
@@ -291,6 +316,26 @@
         }
       }
     },
+    "%@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ (%@) · Translated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@) · Translated"
+          }
+        }
+      }
+    },
     "%@ (%lld)" : {
       "localizations" : {
         "en" : {
@@ -302,6 +347,42 @@
       }
     },
     "%@ (Disconnected)" : {
+
+    },
+    "%@ (Translating…)" : {
+
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@ → %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@ (%3$@)"
+          }
+        }
+      }
+    },
+    "%@ → %@ Failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@ Failed"
+          }
+        }
+      }
+    },
+    "%@ already exists on this item — translating again will update it." : {
 
     },
     "%@ are installed globally and do not need adding to a film." : {
@@ -388,6 +469,9 @@
           }
         }
       }
+    },
+    "%@ fps" : {
+
     },
     "%@ installed." : {
       "localizations" : {
@@ -529,6 +613,16 @@
         }
       }
     },
+    "%@/s · %@ left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@/s · %2$@ left"
+          }
+        }
+      }
+    },
     "%@s" : {
       "localizations" : {
         "zh-Hans" : {
@@ -549,6 +643,16 @@
         }
       },
       "shouldTranslate" : false
+    },
+    "%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@"
+          }
+        }
+      }
     },
     "%lld agents available" : {
       "localizations" : {
@@ -699,6 +803,9 @@
     "%lld out of date" : {
 
     },
+    "%lld paragraphs" : {
+
+    },
     "%lld placeholders aren't glossary terms — they will show as written." : {
       "localizations" : {
         "zh-Hans" : {
@@ -718,6 +825,9 @@
           }
         }
       }
+    },
+    "%lld queued" : {
+
     },
     "%lld Remotion clip%@ will be rendered first: %@" : {
       "extractionState" : "stale",
@@ -834,12 +944,32 @@
         }
       }
     },
+    "%lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
     "%lld%%" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld%%"
+          }
+        }
+      }
+    },
+    "%lld×%lld · %@ fps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld×%2$lld · %3$@ fps"
           }
         }
       }
@@ -943,6 +1073,27 @@
     "⌘⇧Esc to stop" : {
 
     },
+    "3D" : {
+
+    },
+    "3D · %lld%%" : {
+
+    },
+    "3D film" : {
+
+    },
+    "3D Film" : {
+
+    },
+    "3D Film Details" : {
+
+    },
+    "3D film source missing" : {
+
+    },
+    "3D Render Settings" : {
+
+    },
     "4K (3840 × 2160)" : {
 
     },
@@ -1001,6 +1152,9 @@
         }
       }
     },
+    "1280 × 720   ·   30 fps" : {
+
+    },
     "1440p (2560 × 1440)" : {
 
     },
@@ -1023,6 +1177,9 @@
           }
         }
       }
+    },
+    "A copy is saved in this project. Transparent images keep their alpha channel." : {
+
     },
     "A fresh start" : {
       "localizations" : {
@@ -1050,16 +1207,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "让你的下一部影片更快起步。"
-          }
-        }
-      }
-    },
-    "A home for your film" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的影片空间"
           }
         }
       }
@@ -1093,6 +1240,9 @@
           }
         }
       }
+    },
+    "About %@ left" : {
+
     },
     "Access granted" : {
 
@@ -1213,6 +1363,9 @@
         }
       }
     },
+    "Active Language" : {
+
+    },
     "Add" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1223,6 +1376,12 @@
         }
       }
     },
+    "Add a key to start animating, then move to another frame and edit the pose." : {
+
+    },
+    "Add a language to translate video, narrative, or caption clips in this sequence." : {
+
+    },
     "Add a paragraph for a speaker to start building your transcript." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1232,6 +1391,9 @@
           }
         }
       }
+    },
+    "Add a source to this scene" : {
+
     },
     "Add a wrong spelling" : {
       "localizations" : {
@@ -1245,16 +1407,6 @@
     },
     "Add Action" : {
 
-    },
-    "Add an endpoint, API key, and model to use this engine." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加端点、API 密钥和模型以使用此引擎。"
-          }
-        }
-      }
     },
     "Add an endpoint, key and model in Settings › AI Provider." : {
       "localizations" : {
@@ -1386,6 +1538,12 @@
     "Add effects and transitions" : {
 
     },
+    "Add files or folders" : {
+
+    },
+    "Add Game audio separately to include sound from an application." : {
+
+    },
     "Add Images" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1395,6 +1553,12 @@
           }
         }
       }
+    },
+    "Add Key" : {
+
+    },
+    "Add Keyframe" : {
+
     },
     "Add Language…" : {
       "localizations" : {
@@ -1441,6 +1605,9 @@
           }
         }
       }
+    },
+    "Add Object" : {
+
     },
     "Add Reference Images" : {
       "localizations" : {
@@ -1507,6 +1674,9 @@
           }
         }
       }
+    },
+    "Add to %@" : {
+
     },
     "Add to Film" : {
       "localizations" : {
@@ -1659,15 +1829,8 @@
         }
       }
     },
-    "Agent Activity" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "代理活动"
-          }
-        }
-      }
+    "Agent & Thinking Level" : {
+
     },
     "Agent Management" : {
       "localizations" : {
@@ -1730,6 +1893,9 @@
         }
       }
     },
+    "AI Director" : {
+
+    },
     "AI model" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1769,6 +1935,9 @@
           }
         }
       }
+    },
+    "Align Camera to View" : {
+
     },
     "Align with Original Audio" : {
       "localizations" : {
@@ -1907,16 +2076,6 @@
     "Allow Mic" : {
 
     },
-    "Almost there" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "快完成了"
-          }
-        }
-      }
-    },
     "Also write SRT or VTT files beside the movie, one per language." : {
 
     },
@@ -1974,6 +2133,9 @@
         }
       }
     },
+    "Animated Remotion" : {
+
+    },
     "animation" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1984,15 +2146,14 @@
         }
       }
     },
-    "Answer a few questions. Get a first cut." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "回答几个问题，获得初剪。"
-          }
-        }
-      }
+    "Animation · %lld keys" : {
+
+    },
+    "Aperture" : {
+
+    },
+    "Aperture (↑/↓)" : {
+
     },
     "API key" : {
       "localizations" : {
@@ -2316,6 +2477,9 @@
         }
       }
     },
+    "Ask the agent…  @ presets  / commands" : {
+
+    },
     "Aspect Ratio" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2335,6 +2499,12 @@
           }
         }
       }
+    },
+    "Attachment Error" : {
+
+    },
+    "Attachments (%lld)" : {
+
     },
     "Attribution" : {
       "extractionState" : "stale",
@@ -2357,6 +2527,9 @@
         }
       }
     },
+    "Audio · %llds" : {
+
+    },
     "Audio (optional)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2368,6 +2541,9 @@
       }
     },
     "Audio preview" : {
+
+    },
+    "Audio ready" : {
 
     },
     "Audio source" : {
@@ -2421,6 +2597,9 @@
         }
       }
     },
+    "Available Download" : {
+
+    },
     "Available in the caption Text Style font picker." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2442,6 +2621,7 @@
       }
     },
     "Available models" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2505,16 +2685,6 @@
     "Back to Recording" : {
 
     },
-    "Back to template selection" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "返回模板选择"
-          }
-        }
-      }
-    },
     "Back to the sequence timeline" : {
 
     },
@@ -2527,6 +2697,9 @@
           }
         }
       }
+    },
+    "Background render passed" : {
+
     },
     "Background rendering" : {
       "localizations" : {
@@ -2604,6 +2777,9 @@
         }
       }
     },
+    "BCP-47 code (e.g. zh-Hans, ja, es)" : {
+
+    },
     "Bearer token" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2624,16 +2800,6 @@
         }
       }
     },
-    "Billed by usage through Flowcy." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由 Flowcy 按用量计费。"
-          }
-        }
-      }
-    },
     "Bind" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2643,6 +2809,24 @@
           }
         }
       }
+    },
+    "Blender" : {
+
+    },
+    "Blender %@" : {
+
+    },
+    "Blender %@ is ready" : {
+
+    },
+    "Blender did not complete the background test. Check macOS launch approval and retry." : {
+
+    },
+    "Blender files (.blend) become 3D films and stay linked at their original location. Rendered movies are stored inside the film." : {
+
+    },
+    "Blender Required" : {
+
     },
     "Blues" : {
       "localizations" : {
@@ -2758,6 +2942,22 @@
     "Bring this item into your film" : {
 
     },
+    "Broadcast" : {
+
+    },
+    "Broadcast name:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直播名称："
+          }
+        }
+      }
+    },
+    "Broadcast outputs" : {
+
+    },
     "Browse by kind in this sidebar, then use the search field to narrow the catalog. Open an item to preview it and see its price." : {
 
     },
@@ -2821,6 +3021,16 @@
         }
       }
     },
+    "Build scenes, stream or record." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搭建场景，直播或录制。"
+          }
+        }
+      }
+    },
     "Build with this template" : {
 
     },
@@ -2857,32 +3067,12 @@
         }
       }
     },
-    "Building your film" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在构建影片"
-          }
-        }
-      }
-    },
     "Builds a starting Composition.tsx from these inputs and launches Studio. Use the agent window to refine it." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "根据这些输入创建初始的 Composition.tsx 并启动 Studio。使用代理窗口进行完善。"
-          }
-        }
-      }
-    },
-    "Built from your website and your footage" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "根据你的网站和素材生成"
           }
         }
       }
@@ -3028,7 +3218,13 @@
     "Camera access is required for Webcam recording." : {
 
     },
+    "Camera and Light" : {
+
+    },
     "Camera controls" : {
+
+    },
+    "Camera View" : {
 
     },
     "Can't Open the Composition" : {
@@ -3070,6 +3266,9 @@
     "Cancel Recording Setup" : {
 
     },
+    "Cancel Render" : {
+
+    },
     "Cancel rendering?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3079,6 +3278,9 @@
           }
         }
       }
+    },
+    "Cancel this translation" : {
+
     },
     "Caption" : {
       "extractionState" : "stale",
@@ -3160,6 +3362,9 @@
           }
         }
       }
+    },
+    "Caption segments" : {
+
     },
     "Caption Setup" : {
       "localizations" : {
@@ -3362,15 +3567,8 @@
         }
       }
     },
-    "Change Location…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更改位置…"
-          }
-        }
-      }
+    "Change Installation…" : {
+
     },
     "Change Sequence Settings" : {
       "localizations" : {
@@ -3420,6 +3618,9 @@
           }
         }
       }
+    },
+    "Check output settings" : {
+
     },
     "Check Terms…" : {
       "localizations" : {
@@ -3472,6 +3673,12 @@
           }
         }
       }
+    },
+    "Checking the 3D film render…" : {
+
+    },
+    "Checking the app signature, version and background rendering…" : {
+
     },
     "Chinese" : {
       "localizations" : {
@@ -3548,16 +3755,6 @@
     "Choose a language and translation engine. Translations belong to the current transcript version; Update fills missing or outdated lines." : {
 
     },
-    "Choose a location" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择位置"
-          }
-        }
-      }
-    },
     "Choose a Marketplace Item" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3567,9 +3764,6 @@
           }
         }
       }
-    },
-    "Choose a name and save location. The film project keeps your imported footage, edits and generated media together." : {
-
     },
     "Choose a Narration" : {
       "localizations" : {
@@ -3654,6 +3848,15 @@
     "Choose a source" : {
 
     },
+    "Choose a unique name so the director can identify this scene." : {
+
+    },
+    "Choose a unique name up to 63 bytes." : {
+
+    },
+    "Choose an agent that supports attachments or remove the attachments." : {
+
+    },
     "Choose an app" : {
 
     },
@@ -3718,6 +3921,9 @@
         }
       }
     },
+    "Choose an official Apple Silicon build of Blender 4.5 or 5.x compatible with this Mac." : {
+
+    },
     "Choose an SF Symbol for the sidebar row" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3727,6 +3933,9 @@
           }
         }
       }
+    },
+    "Choose any combination of video, narrative, and captions to translate. Translated narratives automatically synthesize audio for the selected language." : {
+
     },
     "Choose audio from this film, a file on disk, or a narration you've already generated." : {
       "localizations" : {
@@ -3773,6 +3982,9 @@
           }
         }
       }
+    },
+    "Choose Existing Installation…" : {
+
     },
     "Choose File…" : {
       "localizations" : {
@@ -3823,32 +4035,12 @@
         }
       }
     },
-    "Choose Location…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择位置…"
-          }
-        }
-      }
-    },
     "Choose Preview Video…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择预览视频…"
-          }
-        }
-      }
-    },
-    "Choose the engine that builds your film." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择用于制作影片的引擎。"
           }
         }
       }
@@ -3871,19 +4063,6 @@
           }
         }
       }
-    },
-    "Choose where to save your project and all its media." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择项目及其所有媒体的保存位置。"
-          }
-        }
-      }
-    },
-    "Choose your film's AI engine" : {
-
     },
     "Choose your languages" : {
       "localizations" : {
@@ -4056,6 +4235,9 @@
         }
       }
     },
+    "Clear Preview" : {
+
+    },
     "Clear this conversation" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4077,11 +4259,28 @@
         }
       }
     },
-    "Click a clip to pause and jump to its start. The highlighted shot follows the agent's latest edit as your film is built." : {
+    "Click a surface in the camera view to set the focus distance" : {
+
+    },
+    "Click a surface to focus" : {
+
+    },
+    "Click a surface to focus the camera at that depth." : {
 
     },
     "Click Record below to choose what to capture. Your takes will appear here." : {
 
+    },
+    "Click to focus. Use WASD to move, Q/E to turn, and K to add or remove a camera keyframe." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按以聚焦。用 WASD 移动，Q/E 转向，K 添加或移除相机关键帧。"
+          }
+        }
+      }
     },
     "Click to preview, drag onto the timeline or into a library group" : {
       "localizations" : {
@@ -4092,6 +4291,15 @@
           }
         }
       }
+    },
+    "Click to scrub or drag a diamond to move a keyframe" : {
+
+    },
+    "Click to select, drag into a library group" : {
+
+    },
+    "Click to select. Drag to orbit, Shift-drag to pan, scroll to zoom." : {
+
     },
     "Clip" : {
       "localizations" : {
@@ -4129,16 +4337,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
-          }
-        }
-      }
-    },
-    "Close agent activity" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭代理活动"
           }
         }
       }
@@ -4182,6 +4380,9 @@
           }
         }
       }
+    },
+    "Codec" : {
+
     },
     "Codex" : {
       "localizations" : {
@@ -4233,6 +4434,9 @@
         }
       }
     },
+    "Color" : {
+
+    },
     "Combining the chunks into one file…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4262,6 +4466,9 @@
           }
         }
       }
+    },
+    "Commands" : {
+
     },
     "Compiling natively" : {
 
@@ -4382,16 +4589,6 @@
     "Connect a configured Appium device to control and record its actions." : {
 
     },
-    "Connect an OpenAI-compatible provider." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接 OpenAI 兼容的提供商。"
-          }
-        }
-      }
-    },
     "Connect from Claude Code" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4401,6 +4598,9 @@
           }
         }
       }
+    },
+    "Connected" : {
+
     },
     "Connecting to client…" : {
       "localizations" : {
@@ -4413,6 +4613,7 @@
       }
     },
     "Connection" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4454,6 +4655,9 @@
           }
         }
       }
+    },
+    "Copied media travels with the film and uses additional disk space." : {
+
     },
     "Copy" : {
       "localizations" : {
@@ -4548,6 +4752,9 @@
         }
       }
     },
+    "Couldn’t create 3D film" : {
+
+    },
     "Couldn’t Create a Marketplace Item" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4578,6 +4785,9 @@
         }
       }
     },
+    "Couldn’t edit 3D scene" : {
+
+    },
     "Couldn’t finish that" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4587,6 +4797,12 @@
           }
         }
       }
+    },
+    "Couldn’t Generate Audio" : {
+
+    },
+    "Couldn’t import media" : {
+
     },
     "Couldn’t load the marketplace" : {
       "localizations" : {
@@ -4608,7 +4824,11 @@
         }
       }
     },
+    "Couldn’t Open Broadcast" : {
+
+    },
     "Couldn’t Open Film" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4620,6 +4840,16 @@
     },
     "Couldn’t Open Lyrics" : {
 
+    },
+    "Couldn’t Open Project" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开项目"
+          }
+        }
+      }
     },
     "Couldn’t open the editor" : {
       "localizations" : {
@@ -4762,16 +4992,6 @@
     "Create a composition to start the preview." : {
 
     },
-    "Create a film or open an existing one.\nYour recent films will appear here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建影片或打开现有影片。\n你最近的影片会显示在这里。"
-          }
-        }
-      }
-    },
     "Create a separate thread for a new request. Your earlier conversations stay in the Threads menu." : {
 
     },
@@ -4811,16 +5031,6 @@
         }
       }
     },
-    "Create Film" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建影片"
-          }
-        }
-      }
-    },
     "Create Item" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4854,18 +5064,24 @@
     "Create music, narration, captions, images, video or a composition here. Select the new item to configure it in the inspector." : {
 
     },
-    "Create Timing…" : {
-
-    },
-    "Creating the film and copying in your footage." : {
+    "Create or open a project to see it here." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在创建影片并复制素材。"
+            "value" : "创建或打开项目后，它会显示在这里。"
           }
         }
       }
+    },
+    "Create Timing…" : {
+
+    },
+    "Creating 3D film…" : {
+
+    },
+    "Creating a 3D film…" : {
+
     },
     "Creating the sequence…" : {
       "localizations" : {
@@ -4909,6 +5125,9 @@
           }
         }
       }
+    },
+    "Crop" : {
+
     },
     "Custom…" : {
       "localizations" : {
@@ -5001,6 +5220,9 @@
         }
       }
     },
+    "Default Cube" : {
+
+    },
     "Default engine" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5084,6 +5306,9 @@
           }
         }
       }
+    },
+    "Delete “%@”" : {
+
     },
     "Delete “%@”?" : {
       "localizations" : {
@@ -5417,6 +5642,9 @@
         }
       }
     },
+    "Delete this object and its keyframes?" : {
+
+    },
     "Delete this paragraph?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5560,6 +5788,9 @@
         }
       }
     },
+    "Depth of Field Off" : {
+
+    },
     "Describe a change — e.g. \"make the title yellow\" or \"slow the fade to 1s\"." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5629,6 +5860,9 @@
     "Deselect %@" : {
 
     },
+    "Destination" : {
+
+    },
     "Detect speakers" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5638,6 +5872,9 @@
           }
         }
       }
+    },
+    "Detected" : {
+
     },
     "Device" : {
 
@@ -5652,6 +5889,12 @@
 
     },
     "Device UDID" : {
+
+    },
+    "Director graphic area" : {
+
+    },
+    "Director Settings" : {
 
     },
     "Disabled" : {
@@ -5676,16 +5919,6 @@
     },
     "Discard Changes" : {
 
-    },
-    "Discard this film?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要放弃这部影片吗？"
-          }
-        }
-      }
     },
     "Discard unsaved changes?" : {
 
@@ -5739,6 +5972,9 @@
         }
       }
     },
+    "Double-click the footage to edit the scene. Render it to add it to a sequence." : {
+
+    },
     "Download" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5768,6 +6004,15 @@
           }
         }
       }
+    },
+    "Download Blender" : {
+
+    },
+    "Download Blender or choose an existing installation." : {
+
+    },
+    "Download Blender…" : {
+
     },
     "Download this model" : {
       "localizations" : {
@@ -5802,6 +6047,12 @@
         }
       }
     },
+    "Downloading Blender %@" : {
+
+    },
+    "Downloading Blender requires Apple Silicon and macOS 13 or later." : {
+
+    },
     "Downloading model…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5825,6 +6076,9 @@
     "Downloading…" : {
 
     },
+    "Downloads come from blender.org. Each installation is stored separately in your Applications folder." : {
+
+    },
     "Draft" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5834,6 +6088,9 @@
           }
         }
       }
+    },
+    "Draft Preview" : {
+
     },
     "Draft saved" : {
       "localizations" : {
@@ -5868,6 +6125,12 @@
         }
       }
     },
+    "Drag an object in the plane of the screen" : {
+
+    },
+    "Drag an object to move it. Use the inspector for exact coordinates." : {
+
+    },
     "Drag onto a clip’s start, end, or a shared boundary to apply this transition." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5888,6 +6151,9 @@
         }
       }
     },
+    "Drag the handles in Preview to adjust the final position." : {
+
+    },
     "Drag them to move together, or press Delete to remove them all." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5897,6 +6163,9 @@
           }
         }
       }
+    },
+    "Drag to look, Shift-drag to pan, scroll or pinch to zoom. Click to use WASD to move, Q/E to turn, +/− to zoom, ↑/↓ for aperture, and K for a keyframe." : {
+
     },
     "Drag to select the recording area" : {
 
@@ -5962,6 +6231,9 @@
       }
     },
     "Duration / timeout" : {
+
+    },
+    "Duration in frames" : {
 
     },
     "E Major" : {
@@ -6045,6 +6317,19 @@
         }
       }
     },
+    "Edit 3D Scene" : {
+
+    },
+    "Edit a film on the timeline." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在时间线上剪辑影片。"
+          }
+        }
+      }
+    },
     "Edit and export them in the Caption tab." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6099,6 +6384,7 @@
       }
     },
     "Edit Endpoint…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6248,6 +6534,9 @@
           }
         }
       }
+    },
+    "Elapsed %@" : {
+
     },
     "Electric Guitar" : {
       "localizations" : {
@@ -6410,6 +6699,7 @@
       }
     },
     "Endpoint URL" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6449,6 +6739,9 @@
         }
       }
     },
+    "Engine Default" : {
+
+    },
     "English" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6473,6 +6766,7 @@
 
     },
     "Enter a valid URL starting with https:// or http://." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6607,6 +6901,9 @@
         }
       }
     },
+    "Example phrases" : {
+
+    },
     "Excitable" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6636,6 +6933,9 @@
           }
         }
       }
+    },
+    "Existing clips will continue to use “%@”." : {
+
     },
     "Expand footage" : {
       "localizations" : {
@@ -6771,6 +7071,9 @@
         }
       }
     },
+    "External Editors" : {
+
+    },
     "F Major" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6790,6 +7093,9 @@
           }
         }
       }
+    },
+    "Failed" : {
+
     },
     "Family" : {
       "localizations" : {
@@ -6878,6 +7184,19 @@
     "Files are named after the movie. Translations without text are skipped." : {
 
     },
+    "Fill canvas" : {
+
+    },
+    "Film name:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "影片名称："
+          }
+        }
+      }
+    },
     "Film Studio installs and runs this third-party ACP client on your Mac." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6887,6 +7206,9 @@
           }
         }
       }
+    },
+    "Film Studio opens linked scenes in this app and renders them in the background. Test Connection checks the version and renders a small frame." : {
+
     },
     "Film Studio will remove %@ and its managed files." : {
       "localizations" : {
@@ -6945,16 +7267,6 @@
     },
     "Finishing video" : {
 
-    },
-    "Finishing your film." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在完成影片。"
-          }
-        }
-      }
     },
     "Firm" : {
       "localizations" : {
@@ -7042,6 +7354,12 @@
         }
       }
     },
+    "Focus" : {
+
+    },
+    "Folder" : {
+
+    },
     "Folk" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7051,9 +7369,6 @@
           }
         }
       }
-    },
-    "Follow the live conversation" : {
-
     },
     "Follow the project glossary" : {
       "localizations" : {
@@ -7199,6 +7514,22 @@
         }
       }
     },
+    "Frame" : {
+
+    },
+    "Frame %lld" : {
+
+    },
+    "Frame %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Frame %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "Frame %lld of %lld · %lld fps native" : {
       "localizations" : {
         "en" : {
@@ -7208,6 +7539,9 @@
           }
         }
       }
+    },
+    "Frame Range" : {
+
     },
     "Frame Rate" : {
       "localizations" : {
@@ -7249,6 +7583,9 @@
         }
       }
     },
+    "Frames per second" : {
+
+    },
     "Free" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7258,6 +7595,9 @@
           }
         }
       }
+    },
+    "Free at least 2 GB of disk space, then retry the installation." : {
+
     },
     "French" : {
       "localizations" : {
@@ -7422,6 +7762,9 @@
           }
         }
       }
+    },
+    "Generate Audio" : {
+
     },
     "Generate audio in the Narrative tab first." : {
       "localizations" : {
@@ -7768,16 +8111,6 @@
         }
       }
     },
-    "Give us your site, a sentence about the film and any clips you have. We find a matching template and ask how it should look." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提供你的网站、一句影片说明和现有片段。我们会找到匹配的模板，并询问它应该呈现什么样子。"
-          }
-        }
-      }
-    },
     "Go to End" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7848,6 +8181,9 @@
           }
         }
       }
+    },
+    "Graphic" : {
+
     },
     "Gravelly" : {
       "localizations" : {
@@ -7939,6 +8275,9 @@
           }
         }
       }
+    },
+    "Hide instructions" : {
+
     },
     "Hide Lyrics" : {
       "localizations" : {
@@ -8033,9 +8372,6 @@
           }
         }
       }
-    },
-    "https://api.openai.com/v1" : {
-
     },
     "I’ve Completed the Purchase" : {
 
@@ -8134,6 +8470,12 @@
           }
         }
       }
+    },
+    "Import and Render" : {
+
+    },
+    "Import as Separate Asset…" : {
+
     },
     "Import Audio…" : {
       "localizations" : {
@@ -8255,7 +8597,11 @@
         }
       }
     },
+    "Importing media…" : {
+
+    },
     "Importing…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -8324,6 +8670,9 @@
           }
         }
       }
+    },
+    "Ingest URL" : {
+
     },
     "Input Mode" : {
       "localizations" : {
@@ -8413,6 +8762,12 @@
           }
         }
       }
+    },
+    "Install in" : {
+
+    },
+    "Install Model" : {
+
     },
     "Install once. Create in any film." : {
       "localizations" : {
@@ -8507,6 +8862,9 @@
         }
       }
     },
+    "Installing Blender" : {
+
+    },
     "Instrumental" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8556,6 +8914,9 @@
           }
         }
       }
+    },
+    "Item" : {
+
     },
     "Item unavailable" : {
       "localizations" : {
@@ -8608,9 +8969,6 @@
         }
       }
     },
-    "Jump to a shot" : {
-
-    },
     "Keep a conversation handy" : {
 
     },
@@ -8654,6 +9012,9 @@
         }
       }
     },
+    "Keep the key out of the URL. Keys are stored in this Mac’s Keychain." : {
+
+    },
     "Keep the model in memory between runs" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8675,6 +9036,7 @@
       }
     },
     "Keep Working" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -8683,9 +9045,6 @@
           }
         }
       }
-    },
-    "Keep your film together" : {
-
     },
     "Keeps characters or objects consistent across shots. Describe how to use the images in your prompt." : {
 
@@ -8785,6 +9144,15 @@
         }
       }
     },
+    "Language (%@)" : {
+
+    },
+    "Language (Translating…)" : {
+
+    },
+    "Language actions" : {
+
+    },
     "Language code" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8867,16 +9235,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次使用%@翻译。"
-          }
-        }
-      }
-    },
-    "Latest messages" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最新消息"
           }
         }
       }
@@ -9005,6 +9363,9 @@
         }
       }
     },
+    "Light" : {
+
+    },
     "Limits" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9026,6 +9387,7 @@
       }
     },
     "Live" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -9034,6 +9396,9 @@
           }
         }
       }
+    },
+    "Live transcript" : {
+
     },
     "Lively" : {
       "localizations" : {
@@ -9056,21 +9421,12 @@
       }
     },
     "Load Models" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "加载模型"
-          }
-        }
-      }
-    },
-    "Load models from your provider or enter a model ID." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从你的提供商加载模型，或输入模型 ID。"
           }
         }
       }
@@ -9211,6 +9567,12 @@
         }
       }
     },
+    "Locate the original scene for “%@”. Existing footage will stay available." : {
+
+    },
+    "Location" : {
+
+    },
     "Looking at your footage…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9220,9 +9582,6 @@
           }
         }
       }
-    },
-    "Looking for another way in…" : {
-
     },
     "Looking for files…" : {
 
@@ -9281,6 +9640,9 @@
           }
         }
       }
+    },
+    "Make Active Camera" : {
+
     },
     "Make it yours with the agent" : {
       "localizations" : {
@@ -9436,15 +9798,8 @@
         }
       }
     },
-    "Matching your footage to the template and picking music that suits." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在将你的素材与模板匹配，并挑选合适的音乐。"
-          }
-        }
-      }
+    "Material" : {
+
     },
     "Mature" : {
       "localizations" : {
@@ -9576,18 +9931,8 @@
         }
       }
     },
-    "Messages and tool activity appear as the agent works. Expand a tool call for details; closing this panel lets the build continue." : {
+    "Message the agent" : {
 
-    },
-    "Messages will appear here as your film is built." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "影片制作过程中，消息会显示在这里。"
-          }
-        }
-      }
     },
     "Metal" : {
       "localizations" : {
@@ -9659,6 +10004,7 @@
       }
     },
     "Model ID" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -9705,6 +10051,9 @@
       }
     },
     "Motion" : {
+
+    },
+    "Motion Blur Off" : {
 
     },
     "move" : {
@@ -9756,6 +10105,15 @@
           }
         }
       }
+    },
+    "Move Object" : {
+
+    },
+    "Move over %.1f s" : {
+
+    },
+    "Move to a second position" : {
+
     },
     "Move to Group" : {
       "localizations" : {
@@ -9940,8 +10298,10 @@
     "Narration model" : {
 
     },
+    "Narration script & audio" : {
+
+    },
     "Narrative" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10068,12 +10428,25 @@
         }
       }
     },
+    "New 3D Film" : {
+
+    },
     "New Blank Film…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建空白影片…"
+          }
+        }
+      }
+    },
+    "New Broadcast" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建直播"
           }
         }
       }
@@ -10109,12 +10482,12 @@
         }
       }
     },
-    "New Film opens a gallery of guided starting points. Company intro video is first; more are coming." : {
+    "New Film" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“新建影片”会打开引导式起点图库。首个模板是公司介绍视频，更多模板即将推出。"
+            "value" : "新建影片"
           }
         }
       }
@@ -10171,7 +10544,6 @@
       }
     },
     "New Project" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10241,6 +10613,15 @@
         }
       }
     },
+    "Next Frame" : {
+
+    },
+    "Next Keyframe" : {
+
+    },
+    "Next translation task" : {
+
+    },
     "No %@" : {
 
     },
@@ -10258,6 +10639,9 @@
 
     },
     "No audio preview available" : {
+
+    },
+    "No audio yet" : {
 
     },
     "No cameras detected" : {
@@ -10377,6 +10761,9 @@
     "No enabled ACP clients" : {
 
     },
+    "No enabled ACP clients found. Install or enable one in Settings › Agent." : {
+
+    },
     "No File Selected" : {
 
     },
@@ -10440,6 +10827,9 @@
         }
       }
     },
+    "No matches" : {
+
+    },
     "No matching items" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10485,16 +10875,6 @@
     "No models reported" : {
 
     },
-    "No models were returned. You can enter a model ID above." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有返回任何模型。你可以在上方输入模型 ID。"
-          }
-        }
-      }
-    },
     "No music attached" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10518,6 +10898,9 @@
           }
         }
       }
+    },
+    "No Object Selected" : {
+
     },
     "No OpenAI-compatible endpoint configured yet." : {
       "extractionState" : "stale",
@@ -10622,6 +11005,9 @@
           }
         }
       }
+    },
+    "No translated languages yet." : {
+
     },
     "No usage meters are configured for this account." : {
       "localizations" : {
@@ -10739,6 +11125,9 @@
           }
         }
       }
+    },
+    "None on timeline" : {
+
     },
     "Nostalgic" : {
       "localizations" : {
@@ -10867,16 +11256,6 @@
         }
       }
     },
-    "Nothing on the timeline yet." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时间线上还没有内容。"
-          }
-        }
-      }
-    },
     "Nothing selected" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10920,7 +11299,16 @@
         }
       }
     },
+    "Object" : {
+
+    },
+    "Object actions" : {
+
+    },
     "Off" : {
+
+    },
+    "Off air until shown" : {
 
     },
     "Offline" : {
@@ -10963,6 +11351,12 @@
         }
       }
     },
+    "On" : {
+
+    },
+    "ON AIR" : {
+
+    },
     "On device and free. Downloads a language pack the first time." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10972,6 +11366,12 @@
           }
         }
       }
+    },
+    "On program · %@" : {
+
+    },
+    "On this Mac" : {
+
     },
     "On-device Whisper models" : {
       "localizations" : {
@@ -11024,6 +11424,9 @@
         }
       }
     },
+    "Only the original language is available." : {
+
+    },
     "Open %@ Settings" : {
 
     },
@@ -11057,6 +11460,9 @@
         }
       }
     },
+    "Open Agent" : {
+
+    },
     "Open AI Provider settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11066,6 +11472,9 @@
           }
         }
       }
+    },
+    "Open AI Provider Settings" : {
+
     },
     "Open Assistant" : {
       "extractionState" : "stale",
@@ -11097,15 +11506,18 @@
     "Open Device Control" : {
 
     },
-    "Open Film…" : {
+    "Open Existing…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开影片…"
+            "value" : "打开已有项目…"
           }
         }
       }
+    },
+    "Open in Blender" : {
+
     },
     "Open in Player" : {
       "localizations" : {
@@ -11133,6 +11545,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开我的市场"
+          }
+        }
+      }
+    },
+    "Open Project" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开项目"
           }
         }
       }
@@ -11307,6 +11729,9 @@
         }
       }
     },
+    "Opening 3D scene…" : {
+
+    },
     "Opening composition…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11374,6 +11799,9 @@
         }
       }
     },
+    "Orbit" : {
+
+    },
     "Organ" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11384,6 +11812,9 @@
         }
       }
     },
+    "Orig" : {
+
+    },
     "Original" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11393,6 +11824,12 @@
           }
         }
       }
+    },
+    "Original (%@)" : {
+
+    },
+    "Original content is always preserved alongside each translated language." : {
+
     },
     "Original language" : {
 
@@ -11407,6 +11844,9 @@
         }
       }
     },
+    "Orthographic Scale" : {
+
+    },
     "Other Folder…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11416,6 +11856,9 @@
           }
         }
       }
+    },
+    "Other media" : {
+
     },
     "Other…" : {
       "localizations" : {
@@ -11427,6 +11870,9 @@
         }
       }
     },
+    "Output" : {
+
+    },
     "Output Format" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11436,6 +11882,15 @@
           }
         }
       }
+    },
+    "Output stopped" : {
+
+    },
+    "Outputs are off" : {
+
+    },
+    "Outputs…" : {
+
     },
     "Outro" : {
       "localizations" : {
@@ -11477,6 +11932,9 @@
           }
         }
       }
+    },
+    "Override saved range and resolution" : {
+
     },
     "Overwrite" : {
 
@@ -11573,6 +12031,9 @@
         }
       }
     },
+    "Pause Director" : {
+
+    },
     "Pause preview" : {
 
     },
@@ -11654,6 +12115,9 @@
       }
     },
     "Pick an engine and model" : {
+
+    },
+    "Pick Focus Point" : {
 
     },
     "Pick something from the list to preview it." : {
@@ -11740,22 +12204,15 @@
         }
       }
     },
+    "Placement" : {
+
+    },
     "Placing a clip…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在放置片段…"
-          }
-        }
-      }
-    },
-    "Placing your shots, adding music and titles." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在放置镜头、添加音乐和标题。"
           }
         }
       }
@@ -11900,6 +12357,9 @@
         }
       }
     },
+    "Pose changes add a key at the current frame. Drag diamonds in the timeline to adjust timing." : {
+
+    },
     "Prepare changed compositions" : {
 
     },
@@ -11919,6 +12379,9 @@
     "Preparing capture…" : {
 
     },
+    "Preparing graphic…" : {
+
+    },
     "Preparing installation…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11929,15 +12392,8 @@
         }
       }
     },
-    "Preparing template options…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在准备模板选项…"
-          }
-        }
-      }
+    "Preparing outputs…" : {
+
     },
     "Preparing the item…" : {
       "localizations" : {
@@ -11945,16 +12401,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在准备项目…"
-          }
-        }
-      }
-    },
-    "Preparing your choices…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在准备你的选择…"
           }
         }
       }
@@ -11981,6 +12427,12 @@
           }
         }
       }
+    },
+    "PREVIEW" : {
+
+    },
+    "Preview and export use the last successful render." : {
+
     },
     "Preview Resolution" : {
       "localizations" : {
@@ -12061,6 +12513,21 @@
           }
         }
       }
+    },
+    "Previous Frame" : {
+
+    },
+    "Previous Keyframe" : {
+
+    },
+    "Previous translation task" : {
+
+    },
+    "Program" : {
+
+    },
+    "PROGRAM" : {
+
     },
     "Progress at a glance" : {
       "localizations" : {
@@ -12215,6 +12682,9 @@
         }
       }
     },
+    "Proxy Preview" : {
+
+    },
     "Publish" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12272,6 +12742,9 @@
 
     },
     "Quick Recording…" : {
+
+    },
+    "Quick Translate (Apple / Settings)…" : {
 
     },
     "Quick Webcam Recording…" : {
@@ -12368,6 +12841,12 @@
         }
       }
     },
+    "Read Scene Again" : {
+
+    },
+    "Reading a 3D film…" : {
+
+    },
     "Reading a file…" : {
 
     },
@@ -12391,6 +12870,9 @@
         }
       }
     },
+    "Reading scene…" : {
+
+    },
     "Reading the timeline…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12411,16 +12893,6 @@
         }
       }
     },
-    "Reading your website" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在读取你的网站"
-          }
-        }
-      }
-    },
     "Ready for your story" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12431,12 +12903,12 @@
         }
       }
     },
-    "Recent Films" : {
+    "Recent Projects" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最近影片"
+            "value" : "最近的项目"
           }
         }
       }
@@ -12461,6 +12933,9 @@
           }
         }
       }
+    },
+    "Recommended for Apple Silicon" : {
+
     },
     "Reconnect %@ to resume, or finalize to return." : {
 
@@ -12518,6 +12993,9 @@
       }
     },
     "Recording Permissions" : {
+
+    },
+    "Recording saved" : {
 
     },
     "Recording settings" : {
@@ -12578,6 +13056,9 @@
           }
         }
       }
+    },
+    "Referenced media stays outside the film and may need relinking if moved." : {
+
     },
     "Refresh" : {
       "localizations" : {
@@ -12657,6 +13138,9 @@
           }
         }
       }
+    },
+    "Regenerate Audio" : {
+
     },
     "Regenerate Captions…" : {
       "localizations" : {
@@ -12739,6 +13223,9 @@
         }
       }
     },
+    "Relink…" : {
+
+    },
     "Reload Composition" : {
 
     },
@@ -12804,6 +13291,9 @@
           }
         }
       }
+    },
+    "Remotion clip" : {
+
     },
     "Remotion Clips" : {
       "localizations" : {
@@ -12894,6 +13384,9 @@
         }
       }
     },
+    "Remove attachment" : {
+
+    },
     "Remove Audio" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12917,6 +13410,12 @@
         }
       }
     },
+    "Remove Key" : {
+
+    },
+    "Remove Keyframe" : {
+
+    },
     "Remove Lyrics" : {
 
     },
@@ -12939,6 +13438,9 @@
         }
       }
     },
+    "Remove queued message" : {
+
+    },
     "Remove Recording Take" : {
 
     },
@@ -12956,6 +13458,15 @@
 
     },
     "Remove Take…" : {
+
+    },
+    "Remove this item from the show?" : {
+
+    },
+    "Remove this language and its render?" : {
+
+    },
+    "Remove this language from the sequence?" : {
 
     },
     "Remove this take from the library. Existing timeline clips keep working." : {
@@ -12995,6 +13506,9 @@
       }
     },
     "Remove…" : {
+
+    },
+    "Removes %@ from this sequence's language list. Translations kept on individual footage items remain intact." : {
 
     },
     "Removing a clip…" : {
@@ -13037,6 +13551,9 @@
           }
         }
       }
+    },
+    "Rename Object" : {
+
     },
     "Rename Project" : {
       "extractionState" : "stale",
@@ -13098,6 +13615,9 @@
           }
         }
       }
+    },
+    "Render Again" : {
+
     },
     "Render creates a video take of this composition. Previous renders stay in Versions so you can compare or export them." : {
 
@@ -13172,6 +13692,9 @@
         }
       }
     },
+    "Render Settings…" : {
+
+    },
     "Render the composition to create the first version." : {
       "localizations" : {
         "zh-Hans" : {
@@ -13191,6 +13714,9 @@
           }
         }
       }
+    },
+    "Render the new timing as a separate asset?" : {
+
     },
     "Render the Remotion clips that need updating for this sequence's size. This prepares those clips without exporting the entire film." : {
 
@@ -13225,6 +13751,16 @@
         }
       }
     },
+    "Rendered Preview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渲染预览"
+          }
+        }
+      }
+    },
     "Rendering" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13236,6 +13772,9 @@
       }
     },
     "Rendering %lld item(s) in the background" : {
+
+    },
+    "Rendering a 3D film…" : {
 
     },
     "Rendering composition…" : {
@@ -13319,6 +13858,9 @@
         }
       }
     },
+    "Replace…" : {
+
+    },
     "Replay and Record" : {
 
     },
@@ -13371,7 +13913,13 @@
         }
       }
     },
+    "Reset crop" : {
+
+    },
     "Reset Framing" : {
+
+    },
+    "Reset orbit and zoom" : {
 
     },
     "Reset parameters" : {
@@ -13393,6 +13941,9 @@
           }
         }
       }
+    },
+    "Reset View" : {
+
     },
     "Reset zoom, pan and rotation" : {
 
@@ -13437,6 +13988,9 @@
         }
       }
     },
+    "Restore Previous Settings" : {
+
+    },
     "Restoring account…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13448,6 +14002,7 @@
       }
     },
     "Restoring your account…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -13548,6 +14103,9 @@
           }
         }
       }
+    },
+    "Retry Render" : {
+
     },
     "Return to a conversation" : {
 
@@ -13726,6 +14284,18 @@
         }
       }
     },
+    "Rotation (°)" : {
+
+    },
+    "RTMP sends the stream key and show without encryption." : {
+
+    },
+    "rtmps://server/app" : {
+
+    },
+    "Run in Background" : {
+
+    },
     "Run transcription to create captions from your audio." : {
       "localizations" : {
         "zh-Hans" : {
@@ -13778,6 +14348,9 @@
           }
         }
       }
+    },
+    "Runs as an agent task so you can monitor progress and inspect tool calls in the Agent window." : {
+
     },
     "Runs on the RxFilm servers, billed to your credits." : {
       "extractionState" : "stale",
@@ -13944,6 +14517,12 @@
         }
       }
     },
+    "Save changes and render the scene as footage" : {
+
+    },
+    "Save changes to the 3D scene?" : {
+
+    },
     "Save Draft" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13955,6 +14534,7 @@
       }
     },
     "Save Endpoint" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -13964,7 +14544,11 @@
         }
       }
     },
+    "Save these settings without starting any outputs" : {
+
+    },
     "Save to" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -14007,6 +14591,18 @@
         }
       }
     },
+    "Saving 3D edits creates a copy in this film and keeps the original file unchanged." : {
+
+    },
+    "Saving 3D scene…" : {
+
+    },
+    "Saving a 3D film…" : {
+
+    },
+    "Saving caption translations…" : {
+
+    },
     "Saving client…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14018,6 +14614,9 @@
       }
     },
     "Saving composition" : {
+
+    },
+    "Saving narration translation…" : {
 
     },
     "Saving take…" : {
@@ -14043,6 +14642,9 @@
         }
       }
     },
+    "Scale" : {
+
+    },
     "Scene" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14053,6 +14655,9 @@
         }
       }
     },
+    "Scene actions" : {
+
+    },
     "Scene Description" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14062,6 +14667,9 @@
           }
         }
       }
+    },
+    "Scene name" : {
+
     },
     "Scope" : {
       "localizations" : {
@@ -14357,10 +14965,16 @@
         }
       }
     },
+    "Select an object or add one in the timeline." : {
+
+    },
     "Select any element on the canvas, timeline, or from this list to inspect and edit its text, props, and style." : {
 
     },
     "Select Area…" : {
+
+    },
+    "Select Camera" : {
 
     },
     "Select footage to adjust its settings." : {
@@ -14392,6 +15006,12 @@
           }
         }
       }
+    },
+    "Select the active camera in the inspector" : {
+
+    },
+    "Select…" : {
+
     },
     "Selected" : {
       "localizations" : {
@@ -14445,6 +15065,9 @@
           }
         }
       }
+    },
+    "Send now" : {
+
     },
     "Send text" : {
 
@@ -14500,6 +15123,9 @@
           }
         }
       }
+    },
+    "Sequence Language" : {
+
     },
     "Sequence ready" : {
       "localizations" : {
@@ -14577,6 +15203,9 @@
         }
       }
     },
+    "Set the active camera’s position and rotation from this view" : {
+
+    },
     "Set the highlighted time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14596,7 +15225,14 @@
     "Set the transition's length" : {
 
     },
+    "Set Up Blender" : {
+
+    },
+    "Set Up Blender…" : {
+
+    },
     "Set Up Endpoint…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -14633,16 +15269,6 @@
         }
       }
     },
-    "Setting up your film" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在设置影片"
-          }
-        }
-      }
-    },
     "Settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14652,6 +15278,9 @@
           }
         }
       }
+    },
+    "Settings (%@)" : {
+
     },
     "Setup" : {
       "extractionState" : "stale",
@@ -14747,6 +15376,9 @@
         }
       }
     },
+    "Show Details…" : {
+
+    },
     "Show effects and transitions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14780,6 +15412,9 @@
         }
       }
     },
+    "Show in Library" : {
+
+    },
     "Show in Marketplace…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14789,6 +15424,9 @@
           }
         }
       }
+    },
+    "Show instructions" : {
+
     },
     "Show less" : {
       "localizations" : {
@@ -14809,6 +15447,9 @@
           }
         }
       }
+    },
+    "Show on air" : {
+
     },
     "Show parameters and result" : {
       "localizations" : {
@@ -14842,6 +15483,18 @@
     "Showing a marketplace item…" : {
 
     },
+    "Shown in the library" : {
+
+    },
+    "Shutter" : {
+
+    },
+    "Shutter Speed" : {
+
+    },
+    "Shutter speed controls motion blur for the whole scene" : {
+
+    },
     "sighs" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14863,6 +15516,7 @@
       }
     },
     "Sign In" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15013,6 +15667,7 @@
       }
     },
     "Sign in to your RxLab account to use it." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15146,16 +15801,6 @@
         }
       }
     },
-    "Simple mode" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "简易模式"
-          }
-        }
-      }
-    },
     "Size" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15167,7 +15812,6 @@
       }
     },
     "Skim" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15176,6 +15820,9 @@
           }
         }
       }
+    },
+    "Skim (S) previews the frame under the pointer" : {
+
     },
     "Slide Guitar" : {
       "localizations" : {
@@ -15293,6 +15940,18 @@
         }
       }
     },
+    "Source Language" : {
+
+    },
+    "Source language: %@. Original content is always preserved." : {
+
+    },
+    "Source name" : {
+
+    },
+    "Source type" : {
+
+    },
     "Space sets" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15333,6 +15992,9 @@
         }
       }
     },
+    "Speaker name or score" : {
+
+    },
     "Speaker names" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15352,6 +16014,12 @@
           }
         }
       }
+    },
+    "Speech language" : {
+
+    },
+    "Speech, commands and graphic placement" : {
+
     },
     "Speed" : {
       "extractionState" : "stale",
@@ -15434,6 +16102,9 @@
         }
       }
     },
+    "Staged graphics use Show on air" : {
+
+    },
     "Standard" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15501,15 +16172,8 @@
         }
       }
     },
-    "Start from a template" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从模板开始"
-          }
-        }
-      }
+    "Start Director" : {
+
     },
     "Start Generation" : {
       "localizations" : {
@@ -15530,6 +16194,15 @@
           }
         }
       }
+    },
+    "Start Preview" : {
+
+    },
+    "Start preview to capture sources" : {
+
+    },
+    "Start Preview, then use Take Scene to enable Start." : {
+
     },
     "Start Recording" : {
 
@@ -15594,6 +16267,9 @@
           }
         }
       }
+    },
+    "Starting %@ translation…" : {
+
     },
     "Starting a new generation abandons the running one — the provider may still bill it." : {
       "localizations" : {
@@ -15669,16 +16345,6 @@
         }
       }
     },
-    "Stop building this film?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停止制作此影片？"
-          }
-        }
-      }
-    },
     "Stop generating" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15742,6 +16408,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储"
+          }
+        }
+      }
+    },
+    "Stream" : {
+
+    },
+    "Stream key" : {
+
+    },
+    "Streaming" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直播"
           }
         }
       }
@@ -15857,6 +16539,9 @@
         }
       }
     },
+    "Supported Languages" : {
+
+    },
     "Switch between saved threads here. A dotted circle means work is running; a filled circle marks a finished reply you haven't seen." : {
 
     },
@@ -15880,10 +16565,25 @@
         }
       }
     },
+    "Switch to" : {
+
+    },
     "Switch to Marketplace to browse your downloads alongside this film's library. Add an item to the film before editing it." : {
 
     },
     "Switch to Webcam" : {
+
+    },
+    "Switches which language variant previews in the library, opens in the Elements/Source editors, and exports on its own. Sequences choose their own language." : {
+
+    },
+    "Switches which script opens in the Transcript tab and which audio take previews in the library." : {
+
+    },
+    "Switching language dynamically previews and renders matching clip translations." : {
+
+    },
+    "Switching the sequence language dynamically plays matching Remotion, Narrative, and Caption translations while keeping one shared timeline." : {
 
     },
     "Synthesizer" : {
@@ -15910,6 +16610,15 @@
         }
       }
     },
+    "Take a scene before starting outputs" : {
+
+    },
+    "Take a scene to program" : {
+
+    },
+    "Take Scene" : {
+
+    },
     "Take Screenshot" : {
 
     },
@@ -15917,6 +16626,9 @@
 
     },
     "Target" : {
+
+    },
+    "Target Language" : {
 
     },
     "Target the whole film or a specific library item. Each conversation remembers its own target." : {
@@ -15931,6 +16643,9 @@
           }
         }
       }
+    },
+    "Template" : {
+
     },
     "Term" : {
       "localizations" : {
@@ -15953,7 +16668,6 @@
       }
     },
     "Test Connection" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15962,6 +16676,9 @@
           }
         }
       }
+    },
+    "Testing Blender %@" : {
+
     },
     "Text" : {
       "localizations" : {
@@ -16003,7 +16720,19 @@
         }
       }
     },
+    "The .blend file is saved inside this film. Edit objects and keyframes on the timeline, then render to use the footage in a sequence." : {
+
+    },
+    "The %@ script and its generated audio takes will be deleted. The original narration stays untouched." : {
+
+    },
+    "The %@ variant and its cached renders will be deleted. The original composition stays untouched." : {
+
+    },
     "The agent checks your film's footage, asks for anything missing and creates a new sequence using this template." : {
+
+    },
+    "The app’s Blender Foundation signature could not be verified. Choose another copy or download Blender again." : {
 
     },
     "The archive could not be created: %@" : {
@@ -16026,6 +16755,9 @@
           }
         }
       }
+    },
+    "The Blender disk image couldn’t be mounted. Check available space and retry." : {
+
     },
     "The button shows this item's price. After purchase, install it to use it in your films." : {
 
@@ -16071,32 +16803,12 @@
         }
       }
     },
-    "The claude command on this Mac, billed to your Claude subscription." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 Mac 上的 claude 命令，由你的 Claude 订阅计费。"
-          }
-        }
-      }
-    },
     "The codex command isn't installed." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "未安装 codex 命令。"
-          }
-        }
-      }
-    },
-    "The codex command on this Mac, billed to your OpenAI account." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此 Mac 上的 codex 命令，由你的 OpenAI 账户计费。"
           }
         }
       }
@@ -16111,6 +16823,9 @@
         }
       }
     },
+    "The director listens to the program mix. Speech and scene matching stay on this Mac. Spoken commands also work without Apple Intelligence." : {
+
+    },
     "The download did not complete." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16120,6 +16835,9 @@
           }
         }
       }
+    },
+    "The download didn’t match Blender’s published checksum. Download it again." : {
+
     },
     "The download failed (HTTP %lld)." : {
       "localizations" : {
@@ -16183,17 +16901,8 @@
         }
       }
     },
-    "The film stays in your chosen location. You can open it from Recent Films." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "影片会保留在你选择的位置。你可以从“最近影片”中打开它。"
-          }
-        }
-      }
-    },
     "The film stays self-contained and portable. Large footage takes space twice." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -16204,21 +16913,12 @@
       }
     },
     "The film stays small, but breaks if the original file moves." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "影片体积较小，但原始文件移动后将无法使用。"
-          }
-        }
-      }
-    },
-    "The film will be moved to the Trash." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "影片将被移到废纸篓。"
           }
         }
       }
@@ -16365,16 +17065,6 @@
         }
       }
     },
-    "The preview follows along as each shot lands. Ask for changes in plain words, then open it in the full editor." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每个镜头落位时，预览都会同步跟随。用日常语言提出修改，然后在完整编辑器中打开。"
-          }
-        }
-      }
-    },
     "The preview took too long to load. Try again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16384,6 +17074,9 @@
           }
         }
       }
+    },
+    "The preview uses a static mesh. Render to see modifiers, deformation and materials." : {
+
     },
     "The project these changes apply to is no longer available." : {
       "localizations" : {
@@ -16489,6 +17182,9 @@
         }
       }
     },
+    "The video loops without sound. A copy is saved in this project." : {
+
+    },
     "Theme Color" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16523,6 +17219,9 @@
       }
     },
     "These lyric timings are estimated. Use the retimer while listening to the music." : {
+
+    },
+    "Thinking Level" : {
 
     },
     "Thinking…" : {
@@ -16689,19 +17388,6 @@
         }
       }
     },
-    "This engine isn't set up." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此引擎尚未设置。"
-          }
-        }
-      }
-    },
-    "This engine researches, plans and builds your film. Resolve any setup message before continuing; you can switch engines later in the Agent window." : {
-
-    },
     "This Film · Version %lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16711,6 +17397,12 @@
           }
         }
       }
+    },
+    "This image could not be opened. Choose another image." : {
+
+    },
+    "This image is too large. Choose an image smaller than 20 MB." : {
+
     },
     "This item is no longer in the catalog." : {
       "localizations" : {
@@ -16755,6 +17447,9 @@
     "This music already has lyrics. Edit them in the caption view." : {
 
     },
+    "This object uses a box preview. Render to see the original geometry and materials." : {
+
+    },
     "This project already has a generation running." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16794,6 +17489,9 @@
           }
         }
       }
+    },
+    "This sequence has no Remotion, Narrative, or Caption clips yet. The language will still be registered on the sequence." : {
+
     },
     "This signs out other apps that use this CLI account." : {
       "localizations" : {
@@ -16970,6 +17668,9 @@
         }
       }
     },
+    "Title" : {
+
+    },
     "Toggle full screen" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17130,6 +17831,9 @@
         }
       }
     },
+    "Transform" : {
+
+    },
     "Transition" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17139,6 +17843,9 @@
           }
         }
       }
+    },
+    "Transition duration %.2f s" : {
+
     },
     "Transition seconds" : {
       "localizations" : {
@@ -17180,6 +17887,22 @@
         }
       }
     },
+    "Translate / Update…" : {
+
+    },
+    "Translate %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Translate %1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "Translate 3D Film" : {
+
+    },
     "Translate Captions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17203,12 +17926,37 @@
     "Translate Lyrics…" : {
 
     },
+    "Translate Narrative" : {
+
+    },
+    "Translate Remotion Clip" : {
+
+    },
+    "Translate Sequence" : {
+
+    },
+    "Translate the text objects in this film. Each language renders its own movie, and sequences in that language use it." : {
+
+    },
+    "Translate to %@" : {
+
+    },
     "Translate…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "翻译…"
+          }
+        }
+      }
+    },
+    "Translated %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Translated %1$@ to %2$@."
           }
         }
       }
@@ -17261,6 +18009,22 @@
         }
       }
     },
+    "Translates the script and automatically generates audio for the new language." : {
+
+    },
+    "Translating %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Translating %1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "Translating a 3D film…" : {
+
+    },
     "Translating captions…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17271,6 +18035,12 @@
         }
       }
     },
+    "Translating to %@…" : {
+
+    },
+    "Translating…" : {
+
+    },
     "Translation" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17280,6 +18050,9 @@
           }
         }
       }
+    },
+    "Translation complete" : {
+
     },
     "Translation failed" : {
       "localizations" : {
@@ -17314,6 +18087,9 @@
         }
       }
     },
+    "Translations of this film replace this text in each language’s render." : {
+
+    },
     "Translations requested by an outside agent over MCP always use the AI backend — Apple's engine only runs inside the app." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17337,6 +18113,9 @@
     "Transparent Background" : {
 
     },
+    "Transparent background · ProRes 4444" : {
+
+    },
     "Transparent background requires PNG or WebP output." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17346,6 +18125,9 @@
           }
         }
       }
+    },
+    "Transparent PNG" : {
+
     },
     "Trumpet" : {
       "localizations" : {
@@ -17416,6 +18198,9 @@
         }
       }
     },
+    "Turntable" : {
+
+    },
     "Type" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17437,10 +18222,14 @@
         }
       }
     },
-    "Type @ to mention footage from your film. Type / for commands such as /new, /compact or /stop. Use the target menu above to choose what this conversation works on." : {
+    "Type @ to choose a creative preset or mention footage from your film. Type / for commands such as /new, /compact or /stop." : {
+
+    },
+    "Type @ to pick a preset or footage, / for commands." : {
 
     },
     "Type @ to pick footage, / for commands." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -17459,6 +18248,9 @@
           }
         }
       }
+    },
+    "Unable to Render" : {
+
     },
     "Unassigned" : {
       "localizations" : {
@@ -17568,6 +18360,38 @@
         }
       }
     },
+    "Unpublished edits" : {
+
+    },
+    "Unreadable 3D Film Link" : {
+
+    },
+    "Unsaved changes" : {
+
+    },
+    "Untitled 3D Scene" : {
+
+    },
+    "Untitled Broadcast" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未命名直播"
+          }
+        }
+      }
+    },
+    "Untitled Film" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未命名影片"
+          }
+        }
+      }
+    },
     "Untitled Item" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17597,6 +18421,9 @@
           }
         }
       }
+    },
+    "Up to 80 characters. The graphic will appear in Staged Graphics for preview before you show it on air." : {
+
     },
     "Up to date" : {
 
@@ -17678,6 +18505,19 @@
         }
       }
     },
+    "Updated %@" : {
+
+    },
+    "Updated with %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Updated with %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Updating footage…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17697,6 +18537,9 @@
           }
         }
       }
+    },
+    "Updating sequence languages…" : {
+
     },
     "Uplifting" : {
       "localizations" : {
@@ -17781,6 +18624,9 @@
           }
         }
       }
+    },
+    "Use 4–16,384 px, 1–240 fps and 1–1,048,574 frames." : {
+
     },
     "Use a fixed seed" : {
       "localizations" : {
@@ -17900,6 +18746,12 @@
         }
       }
     },
+    "Use Rendered Footage" : {
+
+    },
+    "Use saved key or enter a new one" : {
+
+    },
     "Use terms as a spelling hint when transcribing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17943,6 +18795,9 @@
     "Use the preview to inspect this item. Installing adds it to your library; Add to Film brings supported items into your open film." : {
 
     },
+    "Use the previous 3D render?" : {
+
+    },
     "Use this model" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17959,16 +18814,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用此版本"
-          }
-        }
-      }
-    },
-    "Use your own endpoint, API key, and chat model." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用你自己的端点、API 密钥和聊天模型。"
           }
         }
       }
@@ -18016,9 +18861,6 @@
         }
       }
     },
-    "Uses the ACP client selected in Agent settings on this Mac." : {
-
-    },
     "Uses the endpoint and key from the AI Provider tab. Many gateways list audio models but don't implement /v1/audio/transcriptions — if you get a 404, use the provider's own endpoint." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -18060,6 +18902,9 @@
           }
         }
       }
+    },
+    "Verifying Download" : {
+
     },
     "Verifying installation…" : {
       "localizations" : {
@@ -18171,6 +19016,9 @@
         }
       }
     },
+    "Video (Remotion)" : {
+
+    },
     "video generation" : {
 
     },
@@ -18238,6 +19086,9 @@
           }
         }
       }
+    },
+    "View" : {
+
     },
     "View full history in browser" : {
       "extractionState" : "stale",
@@ -18341,15 +19192,11 @@
         }
       }
     },
-    "Waiting for the agent" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在等待代理"
-          }
-        }
-      }
+    "Volume" : {
+
+    },
+    "Wait for the current import or render to finish." : {
+
     },
     "Waiting…" : {
 
@@ -18364,28 +19211,25 @@
         }
       }
     },
-    "Watch it come together" : {
+    "WASD · Q/E · ↑/↓ · K" : {
+
+    },
+    "WASD Move · Q/E Turn · ↑/↓ Aperture · K Keyframe" : {
+
+    },
+    "WASD Move · Q/E Turn · K Keyframe" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "看着它逐步成形"
+            "value" : "WASD 移动 · Q/E 转向 · K 关键帧"
           }
         }
       }
     },
     "Waveform" : {
 
-    },
-    "We're learning about the company and looking for templates that fit." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我们正在了解这家公司，并寻找合适的模板。"
-          }
-        }
-      }
     },
     "Webcam" : {
 
@@ -18440,6 +19284,9 @@
         }
       }
     },
+    "What to Translate" : {
+
+    },
     "What's New" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18469,6 +19316,9 @@
           }
         }
       }
+    },
+    "When translating a sequence you can choose Video (Remotion), Narrative, Captions, or any combination." : {
+
     },
     "Which translation the caption editor shows beneath each line, and the one the export sheet starts on. Clips on the timeline pick their own language in the Clip tab." : {
 
@@ -18560,6 +19410,9 @@
           }
         }
       }
+    },
+    "With both overlay permissions enabled, the director can show a graphic when it finishes rendering." : {
+
     },
     "With Lyrics" : {
       "localizations" : {
@@ -18733,16 +19586,6 @@
         }
       }
     },
-    "Working out your options" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在梳理你的选项"
-          }
-        }
-      }
-    },
     "Working…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18786,6 +19629,7 @@
 
     },
     "You can switch engines later from the Agent window. Claude Code and Codex run the command-line tools installed on this Mac." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -18854,6 +19698,7 @@
       }
     },
     "Your API key is stored securely in the Keychain when you save." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -18899,21 +19744,12 @@
 
     },
     "Your Endpoint" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的端点"
-          }
-        }
-      }
-    },
-    "Your footage, edits, and generated media stay together in one film project." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的素材、编辑内容和生成媒体会保存在同一个影片项目中。"
           }
         }
       }
@@ -18942,17 +19778,8 @@
         }
       }
     },
-    "Your next story starts here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的下一个故事从这里开始。"
-          }
-        }
-      }
-    },
     "Your own endpoint, running %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -18972,22 +19799,22 @@
         }
       }
     },
-    "Your saved images are only used with Lyria 3.5." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存的参考图片仅用于 Lyria 3.5。"
-          }
-        }
-      }
-    },
     "Your saved audio is only used with Lyria 4." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已保存的参考音频仅用于 Lyria 4。"
+          }
+        }
+      }
+    },
+    "Your saved images are only used with Lyria 3.5." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的参考图片仅用于 Lyria 3.5。"
           }
         }
       }
@@ -19023,6 +19850,18 @@
       }
     },
     "Zoom" : {
+
+    },
+    "Zoom In" : {
+
+    },
+    "Zoom in (+)" : {
+
+    },
+    "Zoom Out" : {
+
+    },
+    "Zoom out (−)" : {
 
     }
   },

@@ -5,6 +5,38 @@ struct TranscriptEditorView: View {
     @Bindable var project: NarrativeProject
     @State private var pendingParagraphDeletion: UUID?
 
+    private var activeTranslationIndex: Int? {
+        let lang = project.activeLanguage
+        guard !lang.isEmpty else { return nil }
+        return project.translations.firstIndex { $0.languageCode == lang }
+    }
+
+    private var activeParagraphs: [NarrativeParagraph] {
+        if let idx = activeTranslationIndex {
+            return project.translations[idx].paragraphs
+        }
+        return project.paragraphs
+    }
+
+    private var activeSpeakers: [NarrativeSpeaker] {
+        project.effectiveSpeakers(for: project.activeLanguage)
+    }
+
+    private var paragraphsBinding: Binding<[NarrativeParagraph]> {
+        Binding(
+            get: { activeParagraphs },
+            set: { newValue in
+                if let idx = activeTranslationIndex {
+                    project.translations[idx].paragraphs = newValue
+                    project.translations[idx].updatedAt = Date()
+                } else {
+                    project.paragraphs = newValue
+                }
+                project.updatedAt = Date()
+            }
+        )
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             stickyHeader
@@ -15,7 +47,7 @@ struct TranscriptEditorView: View {
 
             Divider()
 
-            if project.paragraphs.isEmpty {
+            if activeParagraphs.isEmpty {
                 ContentUnavailableView(
                     "No Paragraphs",
                     systemImage: "text.bubble",
@@ -26,25 +58,25 @@ struct TranscriptEditorView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 12) {
-                            ForEach($project.paragraphs) { $paragraph in
+                            ForEach(paragraphsBinding) { $paragraph in
                                 NarrativeParagraphRow(
                                     paragraph: $paragraph,
-                                    speakers: project.speakers,
+                                    speakers: activeSpeakers,
                                     provider: project.providerEnum,
                                     onDelete: {
                                         pendingParagraphDeletion = paragraph.id
                                     }
                                 )
-                                .id(paragraph.id)
+                                .id("\(project.activeLanguage):\(paragraph.id.uuidString)")
                             }
                         }
                         .padding(16)
                     }
-                    .onChange(of: project.paragraphs.count) { oldValue, newValue in
-                        guard newValue > oldValue, let last = project.paragraphs.last else { return }
+                    .onChange(of: activeParagraphs.count) { oldValue, newValue in
+                        guard newValue > oldValue, let last = activeParagraphs.last else { return }
                         DispatchQueue.main.async {
                             withAnimation {
-                                proxy.scrollTo(last.id, anchor: .bottom)
+                                proxy.scrollTo("\(project.activeLanguage):\(last.id.uuidString)", anchor: .bottom)
                             }
                         }
                     }
@@ -62,7 +94,12 @@ struct TranscriptEditorView: View {
         ) { paragraphID in
             Button("Delete Paragraph", role: .destructive) {
                 withAnimation {
-                    project.paragraphs.removeAll { $0.id == paragraphID }
+                    if let idx = activeTranslationIndex {
+                        project.translations[idx].paragraphs.removeAll { $0.id == paragraphID }
+                        project.translations[idx].updatedAt = Date()
+                    } else {
+                        project.paragraphs.removeAll { $0.id == paragraphID }
+                    }
                     project.updatedAt = Date()
                 }
                 pendingParagraphDeletion = nil
@@ -75,11 +112,27 @@ struct TranscriptEditorView: View {
 
     private var stickyHeader: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Transcript")
-                .font(.headline)
+            HStack {
+                Text("Transcript")
+                    .font(.headline)
+                if activeTranslationIndex != nil {
+                    Label(CaptionTranslationAvailability.displayName(project.activeLanguage), systemImage: "globe")
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.accentColor.opacity(0.15), in: Capsule())
+                        .foregroundStyle(Color.accentColor)
+                    Spacer()
+                    Button("Original") {
+                        project.activeLanguage = ""
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.caption)
+                }
+            }
 
             FlowLayout(spacing: 8) {
-                ForEach(project.speakers) { speaker in
+                ForEach(activeSpeakers) { speaker in
                     Button {
                         addParagraph(for: speaker.id)
                     } label: {
@@ -99,7 +152,12 @@ struct TranscriptEditorView: View {
             content: ""
         )
         withAnimation {
-            project.paragraphs.append(paragraph)
+            if let idx = activeTranslationIndex {
+                project.translations[idx].paragraphs.append(paragraph)
+                project.translations[idx].updatedAt = Date()
+            } else {
+                project.paragraphs.append(paragraph)
+            }
             project.updatedAt = Date()
         }
     }

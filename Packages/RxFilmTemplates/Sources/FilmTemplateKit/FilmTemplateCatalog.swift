@@ -1,22 +1,6 @@
-import Foundation
-
-/// The guided templates the New Film gallery offers.
-///
-/// One entry today. Adding a template means adding a case here with its own
-/// intake form and prompt set; nothing else in the wizard changes.
+/// Built-in templates. Marketplace templates are installed separately.
 public enum FilmTemplateCatalog {
-    public static let companyIntro = FilmTemplate(
-        id: "company-intro-video",
-        group: .marketing,
-        title: "Company intro video",
-        summary: "A short film that introduces your company, built from your website and your footage.",
-        systemImage: "building.2",
-        marketplaceQueries: ["company intro", "brand story", "about us"],
-        intake: .companyIntro,
-        prompts: .companyIntro
-    )
-
-    public static let all: [FilmTemplate] = [companyIntro]
+    public static let all: [FilmTemplate] = []
 
     /// Templates by group, in the group's declaration order, skipping empty
     /// groups so the gallery has no blank sections.

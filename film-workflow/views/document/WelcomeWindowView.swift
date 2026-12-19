@@ -1,58 +1,35 @@
-import FilmTemplateKit
-import FilmTemplateUI
 import SwiftUI
 
 nonisolated enum WelcomeWindowID {
     static let value = "welcome"
 }
 
-/// Where the wizard is, inside the Welcome window.
-enum WelcomeRoute: Hashable {
-    case gallery
-    case wizard(templateID: String)
-}
-
-/// Shown at launch and whenever no film is open: New, Open, and recents.
-///
-/// "New Film" no longer goes straight to a save panel. It pushes the template
-/// gallery, and picking a guided template runs the Simple mode wizard in this
-/// same window — which grows to fit it. The blank-film card keeps the old
-/// path for anyone who wants an empty timeline.
+/// The launch window and the New Film command both open this picker.
 struct WelcomeWindowView: View {
     @Environment(\.openWindow) private var openWindow
     @State private var controller = ProjectDocumentController.shared
-    @State private var navigation = AppNavigation.shared
-    @State private var coordinator = SimpleModeCoordinator.shared
     @State private var errorMessage: String?
-    @State private var path: [WelcomeRoute] = []
 
     var body: some View {
-        NavigationStack(path: $path) {
-            home
-                .navigationDestination(for: WelcomeRoute.self) { route in
-                    destination(route)
-                        .navigationBarBackButtonHidden(route.hidesBackButton)
-                        .toolbar(route.hidesToolbar ? .hidden : .automatic)
-                }
+        HStack(spacing: 0) {
+            introduction
+                .padding(30)
+                .frame(width: 332)
+                .frame(maxHeight: .infinity)
+                .background(.regularMaterial)
+
+            recentFilms
+                .padding(28)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color(nsColor: .controlBackgroundColor))
         }
-        .frame(
-            minWidth: path.isEmpty ? 760 : 900,
-            idealWidth: path.isEmpty ? 760 : 1040,
-            minHeight: path.isEmpty ? 460 : 620,
-            idealHeight: path.isEmpty ? 460 : 720
-        )
+        .frame(width: 790, height: 472)
         .onAppear {
             controller.openWindowRequest = { url in
                 openWindow(id: EditorWindowID.value, value: url)
             }
-            if !consumeRequestedRoute() { restore() }
         }
-        // `initial: true` because a window opened *by* the request renders once
-        // with the route already set, and would otherwise never see a change.
-        .onChange(of: navigation.welcomeRouteRequestCount, initial: true) { _, _ in
-            _ = consumeRequestedRoute()
-        }
-        .alert("Couldn’t Open Film", isPresented: Binding(
+        .alert("Couldn’t Open Project", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
@@ -62,114 +39,54 @@ struct WelcomeWindowView: View {
         }
     }
 
-    private var home: some View {
-        HStack(spacing: 0) {
-            introduction
-                .padding(32)
-                .frame(width: 310)
-                .frame(maxHeight: .infinity)
-                .background(.regularMaterial)
-
-            recentFilms
-                .padding(28)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .background(Color(nsColor: .controlBackgroundColor))
-        }
-        .frame(width: 760, height: 460)
-    }
-
-    @ViewBuilder private func destination(_ route: WelcomeRoute) -> some View {
-        switch route {
-        case .gallery:
-            TemplateGalleryView(
-                onPick: { template in
-                    _ = coordinator.begin(template: template)
-                    path.append(.wizard(templateID: template.id))
-                },
-                onBlank: { Task { await createFilm() } }
-            )
-        case .wizard(let templateID):
-            if let session = coordinator.activeSession, session.template.id == templateID {
-                SimpleModeHostView(
-                    session: session,
-                    onOpenEditor: open,
-                    onBackToTemplates: { path = [.gallery] },
-                    onClose: { path = [] }
-                )
-            } else {
-                // The run was finished or abandoned elsewhere; there is nothing
-                // left to show.
-                Color.clear.onAppear { path = [] }
-            }
-        }
-    }
-
-    /// Opens on the page something outside the window asked for.
-    @discardableResult
-    private func consumeRequestedRoute() -> Bool {
-        guard let route = navigation.consumeWelcomeRoute() else { return false }
-        path = [route]
-        return true
-    }
-
-    /// Comes back to a run in progress if the window was closed and reopened.
-    private func restore() {
-        guard path.isEmpty, let session = coordinator.activeSession, session.document != nil else { return }
-        path = [.wizard(templateID: session.template.id)]
-    }
-
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Image(nsImage: NSApplication.shared.applicationIconImage)
-                .resizable()
-                .frame(width: 76, height: 76)
-                .padding(.leading, -6)
-                .accessibilityHidden(true)
-
-            Text("RxFilmStudio")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .padding(.top, 18)
-            Text("Your next story starts here.")
-                .font(.system(size: 14))
-                .foregroundStyle(.secondary)
-                .padding(.top, 8)
-
-            VStack(spacing: 10) {
-                Button {
-                    path = [.gallery]
-                } label: {
-                    Label("New Film…", systemImage: "plus")
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 28)
+            HStack(spacing: 10) {
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .frame(width: 60, height: 60)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("RxFilmStudio")
+                        .font(.system(size: 24, weight: .bold, design: .rounded))
+                    Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(.accentColor)
-
-                Button {
-                    Task { await openFilm() }
-                } label: {
-                    Label("Open Film…", systemImage: "folder")
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 28)
-                }
-                .buttonStyle(.glass)
             }
+            .padding(.leading, -5)
+            .padding(.top, 10)
+
+            Spacer()
+            Text("New Project")
+                .font(.headline)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 10)
+            VStack(spacing: 12) {
+                ForEach(ProjectMode.allCases) { mode in
+                    WelcomeModeButton(mode: mode) {
+                        Task { await createProject(mode) }
+                    }
+                }
+            }
+            Spacer()
+
+            Button {
+                Task { await openFilm() }
+            } label: {
+                Label("Open Existing…", systemImage: "folder")
+                    .frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .buttonStyle(.glass)
             .controlSize(.large)
-            .font(.system(size: 13, weight: .semibold))
-            .padding(.top, 32)
-
-            Spacer(minLength: 24)
-
-            Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+            .accessibilityIdentifier("new-film.open")
         }
     }
 
     private var recentFilms: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Recent Films")
+                Text("Recent Projects")
                     .font(.system(size: 20, weight: .semibold))
                 Text("Pick up where you left off.")
                     .font(.system(size: 13))
@@ -184,7 +101,7 @@ struct WelcomeWindowView: View {
                         .accessibilityHidden(true)
                     Text("A fresh start")
                         .font(.headline)
-                    Text("Create a film or open an existing one.\nYour recent films will appear here.")
+                    Text("Create or open a project to see it here.")
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -207,11 +124,10 @@ struct WelcomeWindowView: View {
         openWindow(id: EditorWindowID.value, value: url)
     }
 
-    private func createFilm() async {
-        guard let url = await controller.presentNewPanel() else { return }
+    private func createProject(_ mode: ProjectMode) async {
+        guard let url = await controller.presentNewPanel(mode: mode) else { return }
         do {
-            try controller.createDocument(at: url)
-            path = []
+            try controller.createDocument(at: url, mode: mode)
             open(url)
         } catch {
             errorMessage = error.localizedDescription
@@ -302,13 +218,54 @@ private struct WelcomeRecentFilmRow: View {
     }
 }
 
-extension WelcomeRoute {
-    /// The wizard owns its own navigation, including cancelling, so a back
-    /// button would be a second way out that skips the discard prompt.
-    var hidesBackButton: Bool {
-        if case .wizard = self { return true }
-        return false
+private struct WelcomeModeButton: View {
+    let mode: ProjectMode
+    let action: () -> Void
+    @State private var isHovered = false
+
+    private var tint: Color { mode == .video ? .blue : .pink }
+    private var title: LocalizedStringKey { mode == .video ? "Video" : "Streaming" }
+    private var subtitle: LocalizedStringKey {
+        mode == .video ? "Edit a film on the timeline." : "Build scenes, stream or record."
     }
 
-    var hidesToolbar: Bool { hidesBackButton }
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: mode == .video ? "film" : "dot.radiowaves.left.and.right")
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(tint.gradient, in: RoundedRectangle(cornerRadius: 11))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 15, weight: .semibold))
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+            .background(tint.opacity(isHovered ? 0.13 : 0.06), in: RoundedRectangle(cornerRadius: 15))
+            .overlay {
+                RoundedRectangle(cornerRadius: 15)
+                    .strokeBorder(tint.opacity(isHovered ? 0.45 : 0.18))
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 15))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(Text(title))
+        .accessibilityHint(Text(subtitle))
+        .accessibilityIdentifier("new-film.\(mode.rawValue)")
+    }
 }

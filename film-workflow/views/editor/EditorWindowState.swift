@@ -137,9 +137,14 @@ final class EditorWindowState {
     /// The Remotion clip drilled into, if any: while set, the timeline panel shows its
     /// composition's elements, the viewer its canvas and the inspector the selected element.
     private(set) var composition: RemotionCompositionSession?
+    let blenderEditing = BlenderEditing()
 
     /// Opens `project`'s composition in place of the sequence timeline.
     func openComposition(_ project: RemotionProject, clipID: UUID? = nil) {
+        if blenderEditing.session != nil {
+            blenderEditing.leave { [weak self] in self?.openComposition(project, clipID: clipID) }
+            return
+        }
         guard composition?.projectID != project.id else { return }
         player.pause()
         footagePlayer.pause()
@@ -194,8 +199,26 @@ final class EditorWindowState {
     /// The footage cell under the pointer while the browser is skimmed, so
     /// the viewer can show it without changing what is selected.
     private(set) var footageSkim: FootageSkim?
+    /// Sequences and 3D drafts already have a frame provider on their card.
+    /// Preview those frames without unloading either of the viewer's players.
+    private(set) var librarySkim: LibrarySkim?
     /// Shared with filmstrip indicators; only those small views observe its clock.
     let footagePlayer = FootagePlayer()
+
+    func seekFootage(_ item: LibraryItemID, cell: FootageCell, fraction: Double) {
+        guard item.kind == .sequence else {
+            seekFootage(item, cellID: cell.id, fraction: fraction)
+            return
+        }
+        guard let duration = cell.duration, duration.isFinite, fraction.isFinite else { return }
+        endFootageSkim()
+        if blenderEditing.session != nil {
+            blenderEditing.leave { [weak self] in self?.seekFootage(item, cell: cell, fraction: fraction) }
+            return
+        }
+        select(item)
+        playhead = min(1, max(0, fraction)) * duration
+    }
 
     func seekFootage(_ item: LibraryItemID, cellID: UUID, fraction: Double) {
         endFootageSkim()
@@ -204,23 +227,33 @@ final class EditorWindowState {
         footagePlayer.commitPosition(fraction: fraction, cellID: cellID)
     }
 
-    /// Shows `cellID` of `item` at `fraction` (0...1) of its length in the
-    /// viewer. Always on, unlike timeline skimming, because a pass over a
-    /// browser cell is deliberate; like it, it stays out of the way while
-    /// the sequence plays. Sequences retain their own viewer; captions and
-    /// Remotion compositions use the shared footage preview.
-    func skimFootage(_ item: LibraryItemID, cellID: UUID, fraction: Double) {
-        guard !player.isPlaying, !footagePlayer.isPlaying, fraction.isFinite else { return }
-        switch item.kind {
-        case .screenRecording, .image, .video, .music, .narration, .imported, .caption, .remotion: break
-        case .sequence: return
+    var isPreviewPlaying: Bool {
+        player.isPlaying || footagePlayer.isPlaying || composition?.isPlaying == true || blenderEditing.session?.isPlaying == true
+    }
+
+    /// Browser skimming is independent of the timeline Skim switch.
+    func skimFootage(_ item: LibraryItemID, cell: FootageCell, fraction: Double) {
+        guard item.kind == .sequence || cell.isBlenderDraft else {
+            skimFootage(item, cellID: cell.id, fraction: fraction)
+            return
         }
+        guard !isPreviewPlaying, fraction.isFinite, cell.previewSource?.canScrub == true,
+              let duration = cell.duration, duration.isFinite, duration > 0 else { return }
+        footageSkim = nil
+        librarySkim = LibrarySkim(cell: cell, time: min(1, max(0, fraction)) * duration)
+    }
+
+    /// File and composition skims run through the footage player.
+    func skimFootage(_ item: LibraryItemID, cellID: UUID, fraction: Double) {
+        guard item.kind != .sequence, !isPreviewPlaying, fraction.isFinite else { return }
+        librarySkim = nil
         footageSkim = FootageSkim(item: item, cellID: cellID, fraction: min(max(0, fraction), 1))
     }
 
     /// Returns the viewer to the selection once the pointer leaves the footage.
     func endFootageSkim() {
         footageSkim = nil
+        librarySkim = nil
     }
 
     /// The marketplace card the viewer is holding, set by a click on the
@@ -296,8 +329,25 @@ final class EditorWindowState {
     var renderError: String?
     var showRenderError = false
 
+    struct TranslationSheetRequest: Identifiable, Hashable {
+        let id = UUID()
+        let target: ProjectTranslationTarget
+        let initialLanguage: String?
+    }
+
+    var translationSheet: TranslationSheetRequest?
+
+    func openTranslationSheet(for target: ProjectTranslationTarget, language: String? = nil) {
+        translationSheet = TranslationSheetRequest(target: target, initialLanguage: language)
+    }
+
     /// Changes the selection without touching the inspector tab.
     func select(_ item: LibraryItemID?, updateViewer: Bool = true) {
+        if let item, let session = blenderEditing.session {
+            guard item != session.asset.libraryItemID else { return }
+            blenderEditing.leave { [weak self] in self?.select(item, updateViewer: updateViewer) }
+            return
+        }
         // A click is a decision, so it outranks whatever the pointer is
         // skimming. A skim that never reported its end — the pointer left with
         // the app, or while the window was not key — would otherwise keep that

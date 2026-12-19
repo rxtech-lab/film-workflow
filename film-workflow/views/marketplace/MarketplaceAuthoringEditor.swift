@@ -403,7 +403,7 @@ struct MarketplaceAuthoringEditor: View {
                 Button("Choose File…", systemImage: "folder") { selectFile(role: "content") }
                 if layout.filmAsset {
                     Button("Use Film Footage…", systemImage: "film") { choosingFilmAsset = true }
-                        .disabled(ProjectDocumentController.shared.activeDocument == nil)
+                        .disabled(ProjectDocumentController.shared.activeFilm == nil)
                 }
                 ForEach(layout.generators.filter { $0 != .image }, id: \.self) { generator in
                     Button(generator.title, systemImage: "sparkles") { generationKind = generator.rawValue; generationPrompt = input.description }
@@ -790,7 +790,7 @@ private struct MarketplaceFilmAssetPicker: View {
         VStack { HStack { Text("Choose Film Footage").font(.headline); Spacer(); Button("Cancel") { dismiss() } }; if let error { Text(error).foregroundStyle(.red) }; List(rows) { row in Button(row.name) { onSelect(row.source, row.document) } } }
             .padding().frame(width: 500, height: 400)
             .task {
-                guard let document = ProjectDocumentController.shared.activeDocument else { return }
+                guard let document = ProjectDocumentController.shared.activeFilm else { return }
                 do {
                     let result = try await MCPLibraryHandlers.handle(name: "footage_list", arguments: [:], context: document.container.mainContext)
                     let items = (result["structuredContent"] as? [String: Any])?["items"] as? [[String: Any]] ?? []

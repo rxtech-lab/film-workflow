@@ -15,8 +15,10 @@ struct NarrationInspectorFooter: View {
     @State private var showError = false
 
     private var canGenerate: Bool {
-        guard project.providerEnum.isSupported, !project.speakers.isEmpty else { return false }
-        return project.paragraphs.contains { !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        let speakers = project.effectiveSpeakers(for: project.activeLanguage)
+        let paragraphs = project.effectiveParagraphs(for: project.activeLanguage)
+        guard project.providerEnum.isSupported, !speakers.isEmpty else { return false }
+        return paragraphs.contains { !$0.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
     var body: some View {
@@ -101,9 +103,14 @@ struct NarrativePromptPreviewSheet: View {
         }
         .frame(minWidth: 500, minHeight: 400)
         .task {
+            let lang = project.activeLanguage
             let full = await NarrativePreviewBuilder.build(
-                provider: project.providerEnum, speakers: project.speakers, paragraphs: project.paragraphs,
-                scene: project.sceneDescription, notes: project.notes, context: project.context
+                provider: project.providerEnum,
+                speakers: project.effectiveSpeakers(for: lang),
+                paragraphs: project.effectiveParagraphs(for: lang),
+                scene: project.effectiveSceneDescription(for: lang),
+                notes: project.effectiveNotes(for: lang),
+                context: project.effectiveContext(for: lang)
             )
             if full.count > displayLimit {
                 transcript = String(full.prefix(displayLimit)); didTruncate = true

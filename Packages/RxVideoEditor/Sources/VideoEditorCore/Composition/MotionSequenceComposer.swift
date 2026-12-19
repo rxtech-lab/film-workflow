@@ -26,6 +26,8 @@ public struct MotionSequenceSources: Sendable {
     public var naturalSizes: [URL: CGSize]
     /// Natural duration of each video file.
     public var durations: [URL: TimeInterval]
+    /// Verified constant-rate, silent image sequences encoded as movies.
+    public var imageSequenceFrameDurations: [URL: TimeInterval] = [:]
     /// Reversed copies of audio, for reversed clips.
     public var reversedAudio: [URL: URL]
     /// Remotion projects by source id.
@@ -204,7 +206,8 @@ public enum MotionSequenceComposer {
                 return
             }
             let processed = clip.effects.contains(where: \.isEnabled) || clip.recording != nil
-            let window = clip.isReversed ? clip.range : renderWindow(clip)
+            let sampleDuration = sources.imageSequenceFrameDurations[url]
+            let window = clip.isReversed && sampleDuration == nil ? clip.range : renderWindow(clip)
             let windowFrom = frame(window.lowerBound), windowDuration = frame(window.upperBound) - windowFrom
             guard windowDuration > 0 else { return }
             let natural = sources.naturalSizes[url] ?? .zero
@@ -223,7 +226,13 @@ public enum MotionSequenceComposer {
                 let volume = min(1, max(0, Double(clip.volume)))
                 let process = key.map { " process=\(js($0))" } ?? ""
                 let sound = hearsVideo ? " volume={\(volume)}" : " muted"
-                if clip.isReversed {
+                if let sampleDuration, let duration = sources.durations[url], sampleDuration > 0 {
+                    let count = max(1, Int((duration / sampleDuration).rounded()))
+                    let origin = clip.isReversed ? clip.sourceEnd : clip.inPoint
+                    let speed = clip.isReversed ? -rate : rate
+                    let offset = Double(windowFrom - frame(clip.start)) / Double(fps)
+                    inner.append(#"<SampledVideo src=\#(js(url.path)) origin={\#(origin + offset * speed)} speed={\#(speed)} step={\#(sampleDuration)} count={\#(count)}\#(process) style=\#(style) />"#)
+                } else if clip.isReversed {
                     let start = clip.inPoint * Double(fps), length = clip.sourceRangeDuration * Double(fps)
                     inner.append(#"<OffthreadVideo src=\#(js(url.path)) trimBefore={\#(start)} durationInFrames={\#(length)} playbackRate={\#(rate)} reverse muted\#(process) style=\#(style) />"#)
                 } else {
@@ -475,6 +484,17 @@ public enum MotionSequenceComposer {
                 fps: props.fps || 30, durationInFrames: Math.max(1, props.durationInFrames || 1), defaultProps: props.defaultProps || {}};
               return entry.resolved;
             }
+            // Decode inside the sample. Converting a boundary to the decoder's
+            // timescale can otherwise select the preceding ProRes image.
+            const SampledVideo = ({src, origin, speed, step, count, process, style}) => {
+              const f = useCurrentFrame();
+              const position = (origin + f * speed / FPS) / step;
+              // The upper trim boundary is exclusive, including at half speed.
+              const index = speed < 0 ? Math.ceil(position - 1e-9) - 1 : Math.floor(position + 1e-9);
+              const sample = Math.max(0, Math.min(count - 1, index));
+              return <Freeze frame={0}><OffthreadVideo src={src} muted process={process}
+                       trimBefore={(sample + 0.5) * step * FPS} style={style} /></Freeze>;
+            };
             const Nested = ({n, t, t0, ip, rate, rev, se, muted}) => {
               const f = useCurrentFrame();
               const parent = useVideoConfig();

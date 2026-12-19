@@ -8,7 +8,7 @@ import SwiftData
 /// The surface mirrors the editor: `film_*` for open documents, `footage_*` and
 /// `folder_*` for the library, `sequence_*` for timelines, and one family per
 /// generator (`music_*`, `narration_*`, `image_*`, `video_*`, `caption_*`,
-/// `remotion_*`, `podcast_*`).
+/// `remotion_*`, `blender_*`, `podcast_*`).
 @MainActor
 enum MCPToolRegistry {
     /// All tools, in the order surfaced to clients.
@@ -25,10 +25,10 @@ enum MCPToolRegistry {
         tools.append(contentsOf: MCPCaptionHandlers.descriptors)
         #if os(macOS)
         tools.append(contentsOf: RemotionMCPHandlers.descriptors)
+        tools.append(contentsOf: BlenderMCPHandlers.descriptors)
         #endif
         tools.append(contentsOf: MCPPodcastHandlers.descriptors)
         tools.append(contentsOf: MCPWebHandlers.descriptors)
-        tools.append(contentsOf: MCPWizardHandlers.descriptors)
         // Film tools can be pointed at a film other than the active one. Added
         // here rather than in fifty descriptors so the schema cannot drift.
         return tools.map(withFilmArgument)
@@ -74,9 +74,11 @@ enum MCPToolRegistry {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty, key != "*" else { return nil }
         let controller = ProjectDocumentController.shared
-        if let uuid = UUID(uuidString: key), let doc = controller.document(id: uuid) ?? MarketplaceAuthoringService.shared.document(id: uuid) { return doc }
-        if let doc = controller.document(for: URL(fileURLWithPath: key)) { return doc }
-        if let doc = controller.openDocuments.first(where: { $0.displayName.localizedCaseInsensitiveCompare(key) == .orderedSame }) {
+        if let uuid = UUID(uuidString: key),
+           let doc = controller.document(id: uuid) ?? MarketplaceAuthoringService.shared.document(id: uuid),
+           doc.metadata.mode == .video { return doc }
+        if let doc = controller.document(for: URL(fileURLWithPath: key)), doc.metadata.mode == .video { return doc }
+        if let doc = controller.openFilms.first(where: { $0.displayName.localizedCaseInsensitiveCompare(key) == .orderedSame }) {
             return doc
         }
         throw MCPToolError.invalidArguments("no open film matches \"\(key)\"; call film_list")
@@ -87,7 +89,7 @@ enum MCPToolRegistry {
             "id": doc.id.uuidString,
             "name": doc.displayName,
             "path": doc.packageURL.path,
-            "isActive": ProjectDocumentController.shared.activeDocument === doc
+            "isActive": ProjectDocumentController.shared.activeFilm === doc
         ]
     }
 
@@ -114,22 +116,22 @@ enum MCPToolRegistry {
                 "message": "Sign-in dialog requested. Wait for the user to finish signing in before retrying the operation that requires an account."
             ] as [String: Any])
         }
+        if let defaultContainer,
+           ProjectDocumentController.shared.document(forContainer: defaultContainer)?.metadata.mode == .streaming {
+            throw MCPToolError.invalidArguments("Film tools require a video project.")
+        }
         if MCPMarketplaceHandlers.isMarketplaceTool(name) {
             return try await MCPMarketplaceHandlers.handle(name: name, arguments: rawArguments, container: defaultContainer)
         }
         if MCPWebHandlers.canHandle(name) {
-            // Reading a web page has nothing to do with a film, and the wizard
-            // may call it before one is the active document.
             var arguments = rawArguments
             arguments.removeValue(forKey: filmArgument)
             return try await MCPWebHandlers.handle(name: name, arguments: arguments)
         }
         if name == filmListDescriptor.name {
-            return jsonResult(ProjectDocumentController.shared.openDocuments.map(filmSummary))
+            return jsonResult(ProjectDocumentController.shared.openFilms.map(filmSummary))
         }
         if MCPModelHandlers.canHandle(name) {
-            // The catalog belongs to the account, not to a film, and the
-            // wizard reads it before one is the active document.
             var arguments = rawArguments
             arguments.removeValue(forKey: filmArgument)
             return try await MCPModelHandlers.handle(name: name, arguments: arguments)
@@ -141,7 +143,7 @@ enum MCPToolRegistry {
         // `footage_list` across every open film: run it per film and tag rows.
         if name == "footage_list", (filmValue as? String) == "*" {
             var items: [[String: Any]] = []
-            for doc in ProjectDocumentController.shared.openDocuments {
+            for doc in ProjectDocumentController.shared.openFilms {
                 let result = try await invoke(name: name, arguments: arguments, container: doc.container)
                 let rows = ((result["structuredContent"] as? [String: Any])?["items"] as? [[String: Any]]) ?? []
                 for var row in rows {
@@ -181,15 +183,17 @@ enum MCPToolRegistry {
         if MCPPodcastHandlers.canHandle(name) {
             return try await MCPPodcastHandlers.handle(name: name, arguments: arguments, context: context)
         }
-        if MCPWizardHandlers.canHandle(name) {
-            return try await MCPWizardHandlers.handle(name: name, arguments: arguments, context: context)
-        }
         #if os(macOS)
+        if BlenderMCPHandlers.canHandle(name) {
+            // The film's render coordinator retains an asset across requests.
+            // Share its context with the inspector, watcher, and timeline.
+            return try await BlenderMCPHandlers.handle(name: name, arguments: arguments, context: container.mainContext)
+        }
         if RemotionMCPHandlers.canHandle(name) {
             return try await RemotionMCPHandlers.handle(name: name, arguments: arguments, context: context)
         }
         #else
-        if name.hasPrefix("remotion_") {
+        if name.hasPrefix("remotion_") || name.hasPrefix("blender_") {
             // Should never get here — descriptors aren't surfaced — but be defensive.
             throw MCPToolError.macOSOnly
         }

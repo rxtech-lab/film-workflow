@@ -6,11 +6,14 @@ nonisolated final class RecordingAudioTap: @unchecked Sendable {
     private var tap: AudioObjectID = 0
     private var device: AudioObjectID = 0
     private var proc: AudioDeviceIOProcID?
-    private let writer: RecordingMediaWriter
+    private let receive: @Sendable (CMSampleBuffer) -> Void
     private var format: CMAudioFormatDescription?
     private let queue = DispatchQueue(label: "rx.recording.audio-tap")
-    init(processes: [AudioObjectID], excluding: Bool, writer: RecordingMediaWriter) throws {
-        self.writer = writer
+    convenience init(processes: [AudioObjectID], excluding: Bool, writer: RecordingMediaWriter) throws {
+        try self.init(processes: processes, excluding: excluding) { writer.append($0) }
+    }
+    init(processes: [AudioObjectID], excluding: Bool, receive: @escaping @Sendable (CMSampleBuffer) -> Void) throws {
+        self.receive = receive
         let description = excluding ? CATapDescription(stereoGlobalTapButExcludeProcesses: processes) : CATapDescription(stereoMixdownOfProcesses: processes)
         description.name = "RxFilmStudio Recording"; description.isPrivate = true; description.muteBehavior = .unmuted
         try check(AudioHardwareCreateProcessTap(description, &tap))
@@ -31,7 +34,7 @@ nonisolated final class RecordingAudioTap: @unchecked Sendable {
                 guard CMSampleBufferCreate(allocator: kCFAllocatorDefault, dataBuffer: nil, dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: format, sampleCount: frames, sampleTimingEntryCount: 1, sampleTimingArray: &timing, sampleSizeEntryCount: 0, sampleSizeArray: nil, sampleBufferOut: &sample) == noErr, let sample else { return }
                 guard CMSampleBufferSetDataBufferFromAudioBufferList(sample, blockBufferAllocator: kCFAllocatorDefault, blockBufferMemoryAllocator: kCFAllocatorDefault, flags: 0, bufferList: input) == noErr else { return }
                 CMSampleBufferSetDataReady(sample)
-                self.writer.append(sample)
+                self.receive(sample)
             })
             try check(AudioDeviceStart(device, proc))
         } catch { stop(); throw error }

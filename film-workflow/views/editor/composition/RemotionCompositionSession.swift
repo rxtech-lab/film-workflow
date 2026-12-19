@@ -51,14 +51,21 @@ final class RemotionCompositionSession {
         guard model == nil else { return }
         setupError = nil
         do {
-            let directory = project.projectDir
+            let resolvedLang = project.effectiveLanguage(project.activeLanguage)
+            let directory = resolvedLang.isEmpty ? project.projectDir : try project.prepareTranslationDirectory(for: resolvedLang)
             try RemotionRuntime.shared.prepareProjectDirectory(directory)
-            if !FileManager.default.fileExists(atPath: project.compositionSourceURL.path) {
-                guard !project.compositionSource.isEmpty else {
+            let sourceURL = project.compositionSourceURL(for: resolvedLang)
+            let sourceText = project.compositionSource(for: resolvedLang)
+            if !FileManager.default.fileExists(atPath: sourceURL.path) {
+                guard !sourceText.isEmpty else {
                     setupError = String(localized: "Generate the composition, then edit its elements here.")
                     return
                 }
-                try RemotionCodeBuilder.writeComposition(project: project, source: project.compositionSource)
+                if resolvedLang.isEmpty {
+                    try RemotionCodeBuilder.writeComposition(project: project, source: sourceText)
+                } else {
+                    try sourceText.write(to: sourceURL, atomically: true, encoding: .utf8)
+                }
             }
             let longest = Double(max(1, project.compositionWidth, project.compositionHeight))
             let scale = min(1, 1280 / longest)
@@ -87,7 +94,7 @@ final class RemotionCompositionSession {
 
     /// The agent, the Source sheet or another window changed the composition on disk.
     func reloadIfChanged() async {
-        guard let model, model.files[RemotionElementsTab.compositionPath] != project.compositionSource else { return }
+        guard let model, model.files[RemotionElementsTab.compositionPath] != project.activeCompositionSource else { return }
         await model.open(compositionID: MotionSwiftEngine.compositionID)
         rebuildTimeline()
     }

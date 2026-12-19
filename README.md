@@ -53,9 +53,11 @@ generated media. See `docs/document-package.md`.
 
 1. Open `film-workflow.xcodeproj` in Xcode and run the macOS target. Xcode resolves
    the pinned Swift packages and downloads MotionSwift’s versioned native XCFramework.
-2. Create a film from the Welcome window (**New Film…**).
+2. Choose **Video** in the Welcome window or via **File → New Film…** (⌘N) and save the project.
 3. Add footage with the **New** menu, set parameters in the inspector and click **Generate**.
 4. Create a **Sequence**, drag footage onto its timeline, and click **Render**.
+
+Choose **Streaming** in the same window to save a broadcast project. **Open Existing…** and **Recent Projects** return you to the workspace stored in the project. Older films open in the video editor with their saved library and sequences, including projects that stopped after importing footage.
 
 Launch argument `-skipStartupAuth` skips the keychain read at startup, which
 is useful for unattended debug launches.

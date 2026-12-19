@@ -37,7 +37,9 @@ enum RemotionMCPHandlers {
         backdrop-filter blur, clip-path, 2D/3D transforms, and text styling. \
         Declare each export on its own line (export const COMPOSITION_FPS = 30;), not comma-separated. \
         Drive all animation from useCurrentFrame(); no wall-clock time, timers or accumulated state. \
-        For 3D, use ThreeCanvas from @remotion/three with width and height from useVideoConfig(); meshes, \
+        Use Film Studio's 3D film tools for new 3D scenes. Only use ThreeCanvas for an existing or \
+        explicitly requested Remotion composition. Import it from @remotion/three and set width and \
+        height from useVideoConfig(). Meshes, \
         standard geometries and materials, lights, fog and USDZ models via useLoader(USDLoader, staticFile(...)) \
         are supported, but not textures, shadows or useFrame. \
         Use local assets via staticFile() from public/; give images an explicit width and height. \
@@ -49,74 +51,80 @@ enum RemotionMCPHandlers {
     static let descriptors: [MCPToolDescriptor] = [
         MCPToolDescriptor(
             name: "remotion_list_files",
-            description: "List a Remotion composition's source files (relative paths under src/, public/, plus root configs). Excludes node_modules / build output.",
+            description: "List a Remotion composition's source files (relative paths under src/, public/, plus root configs). Pass `language` (BCP-47, e.g. 'zh-Hans') to inspect a translated variant; omit for original. Excludes node_modules / build output.",
             inputSchema: [
                 "type": "object",
                 "properties": [
-                    "footage_id": ["type": "string", "description": "A Remotion composition's id from footage_list."] as [String: Any]
+                    "footage_id": ["type": "string", "description": "A Remotion composition's id from footage_list."] as [String: Any],
+                    "language": ["type": "string", "description": "Optional BCP-47 language code for a translated variant (e.g. 'zh-Hans', 'ja'). Omit or empty for original."] as [String: Any]
                 ],
                 "required": ["footage_id"]
             ]
         ),
         MCPToolDescriptor(
             name: "remotion_read_file",
-            description: "Read a file in a Remotion composition. Capped at 200KB; the response indicates truncation when applicable.",
+            description: "Read a file in a Remotion composition. Pass `language` (BCP-47) to read a translated variant; omit for original. Capped at 200KB; the response indicates truncation when applicable.",
             inputSchema: [
                 "type": "object",
                 "properties": [
                     "footage_id": ["type": "string", "description": "A Remotion composition's id from footage_list."] as [String: Any],
-                    "path": ["type": "string", "description": "Relative path inside the composition, e.g. 'src/Composition.tsx'."] as [String: Any]
+                    "path": ["type": "string", "description": "Relative path inside the composition, e.g. 'src/Composition.tsx'."] as [String: Any],
+                    "language": ["type": "string", "description": "Optional BCP-47 language code for a translated variant. Omit or empty for original."] as [String: Any]
                 ],
                 "required": ["footage_id", "path"]
             ]
         ),
         MCPToolDescriptor(
             name: "remotion_write_file",
-            description: "Write (create or overwrite) a file in a Remotion composition. Writing src/Composition.tsx also updates the item's compositionSource. Parent directories are created. NOTE: package.json, package-lock.json, bun.lockb, tsconfig.json, remotion.config.ts and anything under node_modules/ are protected and will be rejected — you cannot add npm packages. " + authoringInstructions,
+            description: "Write (create or overwrite) a file in a Remotion composition. Pass `language` (BCP-47, e.g. 'zh-Hans') to write a translated variant without modifying the original. Writing src/Composition.tsx also updates the item's compositionSource (or that language's translation). Parent directories are created. NOTE: package.json, package-lock.json, bun.lockb, tsconfig.json, remotion.config.ts and anything under node_modules/ are protected and will be rejected — you cannot add npm packages. " + authoringInstructions,
             inputSchema: [
                 "type": "object",
                 "properties": [
                     "footage_id": ["type": "string", "description": "A Remotion composition's id from footage_list."] as [String: Any],
                     "path": ["type": "string"] as [String: Any],
-                    "content": ["type": "string"] as [String: Any]
+                    "content": ["type": "string"] as [String: Any],
+                    "language": ["type": "string", "description": "Optional BCP-47 language code for a translated variant. Omit or empty for original."] as [String: Any]
                 ],
                 "required": ["footage_id", "path", "content"]
             ]
         ),
         MCPToolDescriptor(
             name: "remotion_edit_file",
-            description: "Targeted edit. If file exists: replace a single exact occurrence of old_string with new_string (must occur exactly once; pass empty old_string to overwrite). If file doesn't exist: create it with new_string. Same protected-paths list as remotion_write_file applies.",
+            description: "Targeted edit. Pass `language` (BCP-47) to edit a translated variant without modifying the original. If file exists: replace a single exact occurrence of old_string with new_string (must occur exactly once; pass empty old_string to overwrite). If file doesn't exist: create it with new_string. Same protected-paths list as remotion_write_file applies.",
             inputSchema: [
                 "type": "object",
                 "properties": [
                     "footage_id": ["type": "string", "description": "A Remotion composition's id from footage_list."] as [String: Any],
                     "path": ["type": "string"] as [String: Any],
                     "old_string": ["type": "string"] as [String: Any],
-                    "new_string": ["type": "string"] as [String: Any]
+                    "new_string": ["type": "string"] as [String: Any],
+                    "language": ["type": "string", "description": "Optional BCP-47 language code for a translated variant. Omit or empty for original."] as [String: Any]
                 ],
                 "required": ["footage_id", "path", "old_string", "new_string"]
             ]
         ),
         MCPToolDescriptor(
             name: "remotion_take_screenshot",
-            description: "Capture a deterministic PNG of the composition at the given timestamp and return it as an image. Use it to check your work before telling the user it is done.",
+            description: "Capture a deterministic PNG of the composition at the given timestamp and return it as an image. Pass `language` (BCP-47) to capture a translated variant. Use it to check your work before telling the user it is done.",
             inputSchema: [
                 "type": "object",
                 "properties": [
                     "footage_id": ["type": "string", "description": "A Remotion composition's id from footage_list."] as [String: Any],
-                    "time_seconds": ["type": "number", "minimum": 0] as [String: Any]
+                    "time_seconds": ["type": "number", "minimum": 0] as [String: Any],
+                    "language": ["type": "string", "description": "Optional BCP-47 language code for a translated variant. Omit or empty for original."] as [String: Any]
                 ],
                 "required": ["footage_id", "time_seconds"]
             ]
         ),
         MCPToolDescriptor(
             name: "remotion_take_screenshots",
-            description: "Render N evenly-spaced PNG frames covering the composition's duration (count between 2 and 8).",
+            description: "Render N evenly-spaced PNG frames covering the composition's duration (count between 2 and 8). Pass `language` (BCP-47) to capture a translated variant.",
             inputSchema: [
                 "type": "object",
                 "properties": [
                     "footage_id": ["type": "string", "description": "A Remotion composition's id from footage_list."] as [String: Any],
-                    "count": ["type": "integer", "minimum": 2, "maximum": 8] as [String: Any]
+                    "count": ["type": "integer", "minimum": 2, "maximum": 8] as [String: Any],
+                    "language": ["type": "string", "description": "Optional BCP-47 language code for a translated variant. Omit or empty for original."] as [String: Any]
                 ],
                 "required": ["footage_id", "count"]
             ]
@@ -212,27 +220,35 @@ enum RemotionMCPHandlers {
         return url
     }
 
-    /// Mirror an on-disk edit of `src/Composition.tsx` back into `project.compositionSource`.
-    ///
-    /// The in-app chat controller does this for its own writes; the MCP write/edit tools
-    /// must too. Otherwise `compositionSource` goes stale, and the next time the Form tab
-    /// tweaks a setting it runs `syncCompositionConstants()` — which rewrites Composition.tsx
-    /// from the stale `compositionSource`, silently reverting the agent's work on disk.
+    /// Mirror an on-disk edit of `src/Composition.tsx` back into `project.compositionSource`
+    /// (or into the matching `RemotionTranslation` when `language` is non-empty).
     private static func syncCompositionSourceIfNeeded(
         project: RemotionProject,
         projectDir: URL,
+        language: String,
         path: String,
         content: String,
         context: ModelContext
     ) {
-        guard
-            let target = try? RemotionTools.resolveProjectPath(path, projectDir: projectDir),
-            let composition = try? RemotionTools.resolveProjectPath("src/Composition.tsx", projectDir: projectDir),
-            target.standardizedFileURL.path == composition.standardizedFileURL.path
-        else { return }
-        project.compositionSource = content
-        project.updatedAt = Date()
+        let isComposition = (try? RemotionTools.resolveProjectPath(path, projectDir: projectDir))?.standardizedFileURL.path
+            == (try? RemotionTools.resolveProjectPath("src/Composition.tsx", projectDir: projectDir))?.standardizedFileURL.path
+        if language.isEmpty {
+            guard isComposition else { return }
+            project.compositionSource = content
+            project.updatedAt = Date()
+        } else {
+            let compSource: String
+            if isComposition {
+                compSource = content
+            } else {
+                let compURL = projectDir.appendingPathComponent("src/Composition.tsx")
+                compSource = (try? String(contentsOf: compURL, encoding: .utf8)) ?? project.compositionSource(for: language)
+            }
+            project.upsertTranslation(languageCode: language, compositionSource: compSource)
+        }
         try? context.save()
+        NotificationCenter.default.post(name: .remotionPreviewChanged, object: nil,
+                                        userInfo: ["directory": project.projectDir.standardizedFileURL])
     }
 
     static let toolNames: Set<String> = Set(descriptors.map(\.name))
@@ -249,27 +265,44 @@ enum RemotionMCPHandlers {
         }
         let project = try MCPLibraryHandlers.fetchRemotion(id: footageID, context: context)
         let storage = ProjectStorage.forContainer(context.container)
-        let projectDir = project.projectDir
+        let language: String
+        if let rawLang = arguments["language"] as? String, !rawLang.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            do {
+                language = try CaptionLanguage.normalized(rawLang)
+            } catch {
+                throw MCPToolError.invalidArguments("invalid language code: \(rawLang)")
+            }
+        } else {
+            language = ""
+        }
+        let rootProjectDir = project.projectDir
         await RemotionFileWorker.shared.perform {
-            _ = try? RemotionRuntime.scaffold(at: projectDir, includeComposition: false)
+            _ = try? RemotionRuntime.scaffold(at: rootProjectDir, includeComposition: false)
+        }
+        let targetDir: URL
+        if language.isEmpty {
+            targetDir = rootProjectDir
+        } else {
+            targetDir = try project.prepareTranslationDirectory(for: language)
         }
 
         switch name {
         case "remotion_list_files":
             let entries = await RemotionFileWorker.shared.perform {
-                RemotionProjectFiles.list(projectDir: projectDir)
+                RemotionProjectFiles.list(projectDir: targetDir)
             }
-            return MCPToolRegistry.jsonResult(["files": entries] as [String: Any])
+            return MCPToolRegistry.jsonResult(["files": entries, "language": language] as [String: Any])
 
         case "remotion_read_file":
             guard let path = arguments["path"] as? String else {
                 throw MCPToolError.invalidArguments("missing path")
             }
             let result = try await RemotionFileWorker.shared.perform {
-                try RemotionTools.readFile(projectDir: projectDir, path: path)
+                try RemotionTools.readFile(projectDir: targetDir, path: path)
             }
             return MCPToolRegistry.jsonResult([
                 "path": path,
+                "language": language,
                 "bytes": result.bytes,
                 "truncated": result.truncated,
                 "content": result.text
@@ -281,13 +314,13 @@ enum RemotionMCPHandlers {
                 throw MCPToolError.invalidArguments("missing path or content")
             }
             try await RemotionFileWorker.shared.perform {
-                try RemotionTools.writeFile(projectDir: projectDir, path: path, content: content)
+                try RemotionTools.writeFile(projectDir: targetDir, path: path, content: content)
             }
             syncCompositionSourceIfNeeded(
-                project: project, projectDir: projectDir, path: path, content: content, context: context
+                project: project, projectDir: targetDir, language: language, path: path, content: content, context: context
             )
             return MCPToolRegistry.jsonResult([
-                "ok": true, "path": path, "bytes": content.utf8.count
+                "ok": true, "path": path, "language": language, "bytes": content.utf8.count
             ] as [String: Any])
 
         case "remotion_edit_file":
@@ -298,14 +331,14 @@ enum RemotionMCPHandlers {
             let newStr = (arguments["new_string"] as? String) ?? ""
             let res = try await RemotionFileWorker.shared.perform {
                 try RemotionTools.editFile(
-                    projectDir: projectDir, path: path, oldString: oldStr, newString: newStr
+                    projectDir: targetDir, path: path, oldString: oldStr, newString: newStr
                 )
             }
             syncCompositionSourceIfNeeded(
-                project: project, projectDir: projectDir, path: res.path, content: res.content, context: context
+                project: project, projectDir: targetDir, language: language, path: res.path, content: res.content, context: context
             )
             return MCPToolRegistry.jsonResult([
-                "ok": true, "path": res.path, "summary": res.summary,
+                "ok": true, "path": res.path, "language": language, "summary": res.summary,
                 "bytes": res.content.utf8.count
             ] as [String: Any])
 
@@ -316,9 +349,9 @@ enum RemotionMCPHandlers {
             let durationFrames = max(1, Int((project.durationSeconds * Double(fps)).rounded()))
             let frame = max(0, min(Int((t * Double(fps)).rounded()), durationFrames - 1))
             let runId = UUID().uuidString.prefix(8).lowercased()
-            defer { RemotionStillCapture.cleanup(projectDir: projectDir, runId: String(runId)) }
+            defer { RemotionStillCapture.cleanup(projectDir: targetDir, runId: String(runId)) }
             let url = try await RemotionStillCapture.still(
-                projectDir: projectDir, frame: frame, runId: String(runId)
+                projectDir: targetDir, frame: frame, runId: String(runId)
             )
             let image = try await RemotionFileWorker.shared.perform {
                 let data = try Data(contentsOf: url)
@@ -335,6 +368,7 @@ enum RemotionMCPHandlers {
                 "structuredContent": [
                     "frame": frame,
                     "time_seconds": Double(frame) / Double(fps),
+                    "language": language,
                     "bytes": image.bytes
                 ]
             ]
@@ -347,9 +381,9 @@ enum RemotionMCPHandlers {
             let fps = max(1, project.compositionFps)
             let durationFrames = max(1, Int((project.durationSeconds * Double(fps)).rounded()))
             let runId = UUID().uuidString.prefix(8).lowercased()
-            defer { RemotionStillCapture.cleanup(projectDir: projectDir, runId: String(runId)) }
+            defer { RemotionStillCapture.cleanup(projectDir: targetDir, runId: String(runId)) }
             let results = try await RemotionStillCapture.stills(
-                projectDir: projectDir, count: count, durationFrames: durationFrames, runId: String(runId)
+                projectDir: targetDir, count: count, durationFrames: durationFrames, runId: String(runId)
             )
             var contentParts: [[String: Any]] = []
             var structured: [[String: Any]] = []
@@ -376,7 +410,7 @@ enum RemotionMCPHandlers {
             }
             return [
                 "content": contentParts,
-                "structuredContent": ["frames": structured]
+                "structuredContent": ["frames": structured, "language": language]
             ]
 
         case "remotion_add_image":
@@ -401,6 +435,7 @@ enum RemotionMCPHandlers {
             ] as [String: Any])
 
         case "remotion_remove_image":
+            let projectDir = rootProjectDir
             var resolvedIndex: Int?
             if let n = arguments["index"] as? Int { resolvedIndex = n }
             else if let n = arguments["index"] as? Double { resolvedIndex = Int(n) }
@@ -444,6 +479,7 @@ enum RemotionMCPHandlers {
             ] as [String: Any])
 
         case "remotion_remove_audio":
+            let projectDir = rootProjectDir
             var resolvedIndex: Int?
             if let n = arguments["index"] as? Int { resolvedIndex = n }
             else if let n = arguments["index"] as? Double { resolvedIndex = Int(n) }
@@ -469,6 +505,7 @@ enum RemotionMCPHandlers {
             ] as [String: Any])
 
         case "remotion_generate_image":
+            let projectDir = rootProjectDir
             guard let prompt = arguments["prompt"] as? String, !prompt.isEmpty else {
                 throw MCPToolError.invalidArguments("missing prompt")
             }

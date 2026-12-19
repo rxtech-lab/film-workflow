@@ -11,6 +11,7 @@ final class CaptionLibraryPreviewCache {
     struct Preview {
         let source: LibPreviewSource
         let captionCount: Int
+        let cues: [TextCue]
     }
 
     static let shared = CaptionLibraryPreviewCache()

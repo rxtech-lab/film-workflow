@@ -9,12 +9,30 @@ import SwiftData
 /// looks the same however it arrived.
 @MainActor
 enum MediaImporter {
-    /// Copies `url` into the package and inserts the asset.
-    static func importCopy(url: URL, kind: ImportedAssetKind, name: String, groupID: UUID?, storage: ProjectStorage, context: ModelContext) async throws -> ImportedAsset {
-        let asset = ImportedAsset(name: name, kind: kind, originalPath: url.path)
+    /// Stage the entire selection before inserting any rows. A failed import
+    /// can then retry without duplicating previously linked scenes.
+    static func prepare(url: URL, kind: ImportedAssetKind, name: String, groupID: UUID?,
+                        storage: ProjectStorage, copy: Bool, securityScoped: Bool = false) async throws -> ImportedAsset {
+        let asset = ImportedAsset(name: name, kind: url.isBlenderProject ? .video : kind, originalPath: url.path)
         asset.groupID = groupID
-        asset.relativePath = try storage.copyFile(from: url, kind: .imported, fallbackExtension: kind == .image ? "png" : "mp4")
-        await probe(asset, mediaURL: storage.absoluteURL(for: asset.relativePath!), kind: kind, storage: storage)
+        if url.isBlenderProject {
+            try asset.linkBlenderSource(url)
+            return asset
+        }
+        if copy {
+            asset.relativePath = try storage.copyFile(from: url, kind: .imported, fallbackExtension: kind == .image ? "png" : "mp4")
+        } else if securityScoped, let bookmark = try? url.bookmarkData(options: [.withSecurityScope]) {
+            asset.bookmarkData = bookmark
+            asset.bookmarkIsSecurityScoped = true
+        } else {
+            asset.bookmarkData = try url.bookmarkData()
+        }
+        await probe(asset, mediaURL: asset.relativePath.map(storage.absoluteURL(for:)) ?? url, kind: kind, storage: storage)
+        return asset
+    }
+
+    static func importCopy(url: URL, kind: ImportedAssetKind, name: String, groupID: UUID?, storage: ProjectStorage, context: ModelContext) async throws -> ImportedAsset {
+        let asset = try await prepare(url: url, kind: kind, name: name, groupID: groupID, storage: storage, copy: true)
         context.insert(asset)
         return asset
     }

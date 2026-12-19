@@ -38,7 +38,7 @@ struct EditorWindowRoot: View {
                     .frame(minWidth: 480, minHeight: 320)
             }
         }
-        .alert("Couldn’t Open Film", isPresented: Binding(
+        .alert("Couldn’t Open Project", isPresented: Binding(
             get: { openError != nil },
             set: { if !$0 { openError = nil; dismiss() } }
         )) {
@@ -68,6 +68,11 @@ private struct EditorWindowContent: View {
     let document: ProjectDocument
 
     var body: some View {
-        EditorWindowView(document: document)
+        switch document.metadata.mode {
+        case .video:
+            EditorWindowView(document: document)
+        case .streaming:
+            BroadcastDeskView(document: document)
+        }
     }
 }

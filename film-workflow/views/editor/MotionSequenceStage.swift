@@ -16,6 +16,8 @@ struct MotionSequenceStage: View {
     @Bindable var controller: TimelinePlayerController
     /// Resolves the film's media; the document's resolver when nil.
     var resolver: (any MediaResolver)? = nil
+    /// Active sequence language (BCP-47). Empty means original.
+    var language: String = ""
     @State private var player = MotionPlayer(configuration: .init(scale: 1, backend: .gpu))
     @State private var processor: MotionSequenceProcessor?
     @State private var loadError: String?
@@ -26,6 +28,7 @@ struct MotionSequenceStage: View {
 
     private struct LoadKey: Hashable {
         let timeline: Timeline
+        let language: String
         let token: Int
     }
 
@@ -73,10 +76,11 @@ struct MotionSequenceStage: View {
         // macOS UI automation reads a group's label, not its value.
         .accessibilityLabel(player.displayedFrame.map { "Rendered frame \($0.frame)" } ?? (error ?? "Loading preview"))
         .accessibilityIdentifier("sequence.motionStage")
-        .task(id: LoadKey(timeline: timeline, token: reloadToken)) { await load() }
+        .task(id: LoadKey(timeline: timeline, language: language, token: reloadToken)) { await load() }
         .modifier(MotionPreviewResolution(player: player, width: timeline.width, height: timeline.height))
         .onChange(of: controller.currentTime) { follow() }
         .onChange(of: controller.isPlaying) { follow(force: true) }
+        .onChange(of: document.blender.revision) { reloadToken += 1 }
         .onReceive(NotificationCenter.default.publisher(for: .remotionPreviewChanged)) { _ in
             // A nested composition changed on disk; its sources are read when the film is composed.
             if timeline.renderedClips.contains(where: { $0.source.kind == .remotion }) { reloadToken += 1 }
@@ -95,8 +99,8 @@ struct MotionSequenceStage: View {
         compiling = true
         defer { compiling = false }
         do {
-            let resolver = resolver ?? DocumentMediaResolver(document: document, width: timeline.width, height: timeline.height, fps: timeline.fps)
-            let compiled = try await MotionSequenceEngine.compile(timeline, document: document, resolver: resolver, options: .preview)
+            let resolver = resolver ?? DocumentMediaResolver(document: document, width: timeline.width, height: timeline.height, fps: timeline.fps, language: language)
+            let compiled = try await MotionSequenceEngine.compile(timeline, document: document, resolver: resolver, options: .preview, language: language)
             try Task.checkCancellation()
             let previous = processor
             compiled.film.processor.register()

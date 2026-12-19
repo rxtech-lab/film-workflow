@@ -35,10 +35,10 @@ struct RemotionElementsTab: View {
                 }
         }
         .sheet(item: $codeLocation) { location in
-            RemotionSourceSheetView(projectDir: project.projectDir, refreshToken: 0, initialLocation: location,
+            RemotionSourceSheetView(projectDir: project.activeProjectDir, refreshToken: 0, initialLocation: location,
                                     onSaved: { _ in project.syncCompositionSourceFromDisk(context: modelContext) }) { codeLocation = nil }
         }
-        .task(id: project.id) { await open() }
+        .task(id: "\(project.id.uuidString):\(project.activeLanguage)") { await open() }
         .onChange(of: model?.player.displayedFrame?.frame) { _, _ in
             model?.observeTimelineFrame()
         }
@@ -46,7 +46,7 @@ struct RemotionElementsTab: View {
             // MotionSwift wrote an edit back to disk.
             project.syncCompositionSourceFromDisk(context: modelContext)
         }
-        .onChange(of: project.compositionSource) { _, source in
+        .onChange(of: project.activeCompositionSource) { _, source in
             // The agent, the Source sheet or the canvas editor changed the composition.
             guard let model, model.files[Self.compositionPath] != source else { return }
             Task { await model.open(compositionID: MotionSwiftEngine.compositionID) }
@@ -116,12 +116,19 @@ struct RemotionElementsTab: View {
         model = nil
         path = []
         setupError = nil
-        guard !project.compositionSource.isEmpty else { return }
+        let resolvedLang = project.effectiveLanguage(project.activeLanguage)
+        let sourceText = project.compositionSource(for: resolvedLang)
+        guard !sourceText.isEmpty else { return }
         do {
-            let directory = project.projectDir
+            let directory = resolvedLang.isEmpty ? project.projectDir : try project.prepareTranslationDirectory(for: resolvedLang)
             try RemotionRuntime.shared.prepareProjectDirectory(directory)
-            if !FileManager.default.fileExists(atPath: project.compositionSourceURL.path) {
-                try RemotionCodeBuilder.writeComposition(project: project, source: project.compositionSource)
+            let sourceURL = project.compositionSourceURL(for: resolvedLang)
+            if !FileManager.default.fileExists(atPath: sourceURL.path) {
+                if resolvedLang.isEmpty {
+                    try RemotionCodeBuilder.writeComposition(project: project, source: sourceText)
+                } else {
+                    try sourceText.write(to: sourceURL, atomically: true, encoding: .utf8)
+                }
             }
             // Layout only: run on GPU at quarter scale so inspector discovery and style resolution stay instant.
             let editor = EditorModel(

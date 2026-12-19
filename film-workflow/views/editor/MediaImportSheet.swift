@@ -1,4 +1,3 @@
-import AVFoundation
 import AppKit
 import SwiftData
 import SwiftUI
@@ -8,6 +7,7 @@ import UniformTypeIdentifiers
 struct MediaImportSheet: View {
     let urls: [URL]
     let groupID: UUID?
+    var onLinked: (ImportedAsset) -> Void = { _ in }
     let onDone: () -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -25,27 +25,30 @@ struct MediaImportSheet: View {
             Text("Import \(supported.count) file\(supported.count == 1 ? "" : "s")")
                 .font(.headline)
             List(supported, id: \.self) { url in
-                Label(url.lastPathComponent, systemImage: Self.kind(of: url)?.systemImage ?? "doc")
+                Label(url.lastPathComponent, systemImage: url.isBlenderProject ? "cube.fill" : Self.kind(of: url)?.systemImage ?? "doc")
             }
             .frame(height: min(200, CGFloat(supported.count) * 26 + 20))
-            Picker("Storage", selection: $copyIntoFilm) {
-                Text("Copy into the film").tag(true)
-                Text("Leave in place (reference)").tag(false)
+            if supported.contains(where: \.isBlenderProject) {
+                Label("Blender files (.blend) become 3D films and stay linked at their original location. Rendered movies are stored inside the film.", systemImage: "link")
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
             }
-            .pickerStyle(.radioGroup)
-            .filmTip(.importStorage, when: !isImporting)
-            Text(copyIntoFilm
-                 ? "The film stays self-contained and portable. Large footage takes space twice."
-                 : "The film stays small, but breaks if the original file moves.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let errorMessage {
-                Text(errorMessage).font(.caption).foregroundStyle(.red)
+            if supported.contains(where: { !$0.isBlenderProject }) {
+                Picker(supported.contains(where: \.isBlenderProject) ? "Other media" : "Storage", selection: $copyIntoFilm) {
+                    Text("Copy into the film").tag(true)
+                    Text("Leave in place (reference)").tag(false)
+                }
+                .pickerStyle(.radioGroup)
+                .filmTip(.importStorage, when: !isImporting)
+                Text(copyIntoFilm
+                     ? "Copied media travels with the film and uses additional disk space."
+                     : "Referenced media stays outside the film and may need relinking if moved.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             HStack {
                 Spacer()
                 Button("Cancel", action: onDone).keyboardShortcut(.cancelAction)
-                Button(isImporting ? "Importing…" : "Import") { Task { await runImport() } }
+                Button("Import") { Task { await runImport() } }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
                     .disabled(isImporting || supported.isEmpty)
@@ -53,9 +56,21 @@ struct MediaImportSheet: View {
         }
         .padding(20)
         .frame(width: 460)
+        .disabled(isImporting)
+        .interactiveDismissDisabled(isImporting)
+        .overlay {
+            if isImporting {
+                ProgressView("Importing media…")
+                    .padding(20).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .alert("Couldn’t import media", isPresented: Binding(
+            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } }
+        )) { Button("OK", role: .cancel) {} } message: { Text(errorMessage ?? "") }
     }
 
     static func kind(of url: URL) -> ImportedAssetKind? {
+        if url.isBlenderProject { return .video }
         guard let type = UTType(filenameExtension: url.pathExtension) else { return nil }
         if type.conforms(to: .movie) { return .video }
         if type.conforms(to: .audio) { return .audio }
@@ -64,37 +79,37 @@ struct MediaImportSheet: View {
     }
 
     private func runImport() async {
+        guard !isImporting else { return }
         FilmFeatureTip.importStorage.didPerform()
         isImporting = true
         defer { isImporting = false }
-        for url in supported {
-            guard let kind = Self.kind(of: url) else { continue }
-            let accessing = url.startAccessingSecurityScopedResource()
-            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-            let asset = ImportedAsset(name: url.deletingPathExtension().lastPathComponent, kind: kind, originalPath: url.path)
-            asset.groupID = groupID
-            do {
-                if copyIntoFilm {
-                    asset.relativePath = try storage.copyFile(from: url, kind: .imported, fallbackExtension: kind == .image ? "png" : "mp4")
-                } else {
-                    // Security-scoped bookmarks need the sandbox; the plain kind is the fallback.
-                    if let scoped = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) {
-                        asset.bookmarkData = scoped
-                        asset.bookmarkIsSecurityScoped = true
-                    } else {
-                        asset.bookmarkData = try url.bookmarkData()
-                        asset.bookmarkIsSecurityScoped = false
-                    }
-                }
-                let mediaURL = asset.relativePath.map(storage.absoluteURL(for:)) ?? url
-                await MediaImporter.probe(asset, mediaURL: mediaURL, kind: kind, storage: storage)
-                modelContext.insert(asset)
-            } catch {
-                errorMessage = "\(url.lastPathComponent): \(error.localizedDescription)"
-                return
+        var staged: [ImportedAsset] = []
+        var createdFiles: [String] = []
+        do {
+            for url in supported {
+                guard let kind = Self.kind(of: url) else { continue }
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                let asset = try await MediaImporter.prepare(
+                    url: url, kind: kind, name: url.deletingPathExtension().lastPathComponent,
+                    groupID: groupID, storage: storage, copy: copyIntoFilm, securityScoped: true)
+                staged.append(asset)
+                if let path = asset.relativePath { createdFiles.append(path) }
+                if let thumbnail = asset.thumbnailFilePath { createdFiles.append(thumbnail) }
             }
+            // Save other edits separately so a failed import only rolls back this batch.
+            try modelContext.save()
+            for asset in staged { modelContext.insert(asset) }
+            do { try modelContext.save() } catch {
+                modelContext.rollback()
+                throw error
+            }
+        } catch {
+            for path in createdFiles { storage.deleteFile(at: path) }
+            errorMessage = error.localizedDescription
+            return
         }
-        try? modelContext.save()
+        if let linked = staged.first(where: \.isBlender) { onLinked(linked) }
         onDone()
     }
 }

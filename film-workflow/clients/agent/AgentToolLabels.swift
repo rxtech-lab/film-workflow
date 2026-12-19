@@ -1,10 +1,6 @@
 import Foundation
 
 /// Plain-language names for what a tool is doing.
-///
-/// The wizard shows one line of status instead of a transcript, so a raw tool
-/// name would be the only thing a user sees during a long build. Anything not
-/// listed falls back to a readable form of its own name.
 nonisolated enum AgentToolLabels {
     static func progressLabel(for tool: String) -> String {
         if let known = labels[tool] { return known }
@@ -43,6 +39,12 @@ nonisolated enum AgentToolLabels {
         "sequence_set_timeline": String(localized: "Arranging the timeline…"),
         "sequence_find_gaps": String(localized: "Checking for gaps…"),
         "sequence_close_gap": String(localized: "Closing a gap…"),
+        "blender_create_scene": String(localized: "Creating a 3D film…"),
+        "blender_get_scene": String(localized: "Reading a 3D film…"),
+        "blender_update_scene": String(localized: "Saving a 3D film…"),
+        "blender_render": String(localized: "Rendering a 3D film…"),
+        "blender_render_status": String(localized: "Checking the 3D film render…"),
+        "blender_set_translation": String(localized: "Translating a 3D film…"),
         "remotion_write_file": String(localized: "Writing a card…"),
         "remotion_edit_file": String(localized: "Editing a card…"),
         "remotion_generate_image": String(localized: "Generating an image…"),
@@ -50,10 +52,10 @@ nonisolated enum AgentToolLabels {
         "remotion_take_screenshots": String(localized: "Checking how it looks…"),
         "caption_create": String(localized: "Adding captions…"),
         "caption_transcribe": String(localized: "Transcribing…"),
-        "wizard_present_templates": String(localized: "Preparing template options…"),
-        "wizard_skip_templates": String(localized: "Looking for another way in…"),
-        "wizard_present_options": String(localized: "Preparing your choices…"),
-        "wizard_report_progress": String(localized: "Working…"),
+        "caption_translate": String(localized: "Translating captions…"),
+        "caption_set_translations": String(localized: "Saving caption translations…"),
+        "podcast_set_translation": String(localized: "Saving narration translation…"),
+        "sequence_set_language": String(localized: "Updating sequence languages…"),
         // The engine's own tools. Capitalised, so the `_`-splitting fallback
         // would leave them as bare "Bash…".
         "Bash": String(localized: "Running a command…"),

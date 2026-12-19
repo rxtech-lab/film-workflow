@@ -12,6 +12,8 @@ struct LibraryGrid: View {
     let onMove: (LibraryItemID, UUID?) -> Void
     let onCreate: (FootageKind, UUID?) -> Void
     let onImport: () -> Void
+    @Environment(BlenderWorkspace.self) private var blender: BlenderWorkspace?
+    @Environment(BlenderEditing.self) private var blenderEditing: BlenderEditing?
     @Environment(\.openWindow) private var openWindow
     let onCreateGroup: () -> Void
     let onRenameGroup: (ProjectGroup) -> Void
@@ -42,6 +44,10 @@ struct LibraryGrid: View {
     var onSeek: (LibraryItemID, FootageCell, Double) -> Void = { _, _, _ in }
     /// Double-clicking a row opens what it contains (a Remotion composition's timeline).
     var onOpen: (LibraryRow) -> Void = { _ in }
+    /// Switches the active language for a Remotion, Narrative, Caption, or Sequence row.
+    var onSelectLanguage: (LibraryRow, String) -> Void = { _, _ in }
+    /// Opens the translation sheet to add a new language to a translatable row.
+    var onAddLanguage: (LibraryRow) -> Void = { _ in }
 
     @State private var collapsed: Set<UUID> = []
     @State private var ungroupedCollapsed = false
@@ -107,14 +113,17 @@ struct LibraryGrid: View {
     }
 
     private func rowView(_ row: LibraryRow) -> some View {
-        LibraryItemCard(row: row, footage: footage(row.id), payload: dragPayload(row), isSelected: selection == row.id,
+        let cell = footage(row.id)
+        return LibraryItemCard(row: row, footage: cell, payload: dragPayload(row), isSelected: selection == row.id,
                         player: player,
                         onSkim: { fraction in
-                            if let cell = footage(row.id) { onSkim(row.id, cell, fraction) }
+                            if let cell { onSkim(row.id, cell, fraction) }
                         },
                         onSeek: { fraction in
-                            if let cell = footage(row.id) { onSeek(row.id, cell, fraction) }
-                        })
+                            if let cell { onSeek(row.id, cell, fraction) }
+                        },
+                        onSelectLanguage: { code in onSelectLanguage(row, code) },
+                        onAddLanguage: { onAddLanguage(row) })
         .modifier(LibraryGroupDropTarget(groupID: row.groupID, onMove: move))
         .onTapGesture { selection = row.id }
         // Simultaneous, so a single click still selects at once; the second click opens.
@@ -124,15 +133,25 @@ struct LibraryGrid: View {
         })
         .accessibilityAction { selection = row.id }
         .contextMenu {
+            if row.isBlender, let blender, let asset = blender.assets[row.id.id] {
+                Button("Edit 3D Scene", systemImage: "cube") { onOpen(row) }
+                Button("Open in Blender", systemImage: "arrow.up.forward.app") { blender.perform(.open, on: asset) }
+                Button(asset.relativePath == nil ? "Render" : "Render Again", systemImage: "film") {
+                    blender.perform(.render, on: asset)
+                }
+                Button("Relink…", systemImage: "link") { blender.relink(asset) }
+                Divider()
+            }
             if row.id.kind == .remotion {
                 Button { onOpen(row) } label: { Label("Open Composition", systemImage: "sparkles.rectangle.stack") }
                     .help("Edit the composition's elements on the timeline and canvas")
                 Divider()
             }
+            languageMenu(row)
             versionsMenu(row)
             MusicLyricsContextMenu(sourceID: row.id.kind == .caption
                                    ? DocumentMediaResolver.sourceID(.caption, row.id.id)
-                                   : footage(row.id)?.drag.source.id) { player?.pause(); lyricsRequest = $0 }
+                                   : cell?.drag.source.id) { player?.pause(); lyricsRequest = $0 }
             if row.id.kind == .narration {
                 Button { onCreateCaptions(row) } label: {
                     Label("Create Captions", systemImage: "captions.bubble")
@@ -163,7 +182,7 @@ struct LibraryGrid: View {
             // shows. A composition publishes its project rather than that
             // version's file, so it asks for the project instead. An item that
             // came from the marketplace is never offered back to it.
-            if authoring.canAuthor, !row.isFromMarketplace, let cell = footage(row.id), MarketplaceKind.canBeFootage(cell.kind) {
+            if authoring.canAuthor, !row.isFromMarketplace, row.id.kind != .sequence, let cell, MarketplaceKind.canBeFootage(cell.kind) {
                 Divider()
                 Button {
                     seedRequest = row.id.kind == .remotion
@@ -201,6 +220,52 @@ struct LibraryGrid: View {
                 """
         )
         openWindow(id: AgentWindowID.value)
+    }
+
+    /// Language switcher and "Add Language…" action for Remotion, Narrative, Caption, and Sequence rows.
+    @ViewBuilder
+    private func languageMenu(_ row: LibraryRow) -> some View {
+        if row.supportsTranslation {
+            let pendingSet = Set(row.pendingLanguages)
+            let readyLanguages = row.supportedLanguages.filter { !pendingSet.contains($0) }
+            Menu {
+                Toggle(isOn: Binding(
+                    get: { row.activeLanguage.isEmpty },
+                    set: { if $0 { onSelectLanguage(row, "") } }
+                )) {
+                    Text(ProjectLanguageBadge.displayName("", sourceLanguage: row.sourceLanguage))
+                }
+                ForEach(readyLanguages, id: \.self) { code in
+                    Toggle(isOn: Binding(
+                        get: { row.activeLanguage == code },
+                        set: { if $0 { onSelectLanguage(row, code) } }
+                    )) {
+                        Text(CaptionTranslationAvailability.displayName(code))
+                    }
+                }
+                ForEach(row.pendingLanguages, id: \.self) { code in
+                    Button {} label: {
+                        Text("\(CaptionTranslationAvailability.displayName(code)) (Translating…)")
+                    }
+                    .disabled(true)
+                }
+                Divider()
+                Button {
+                    onAddLanguage(row)
+                } label: {
+                    Label("Add Language…", systemImage: "plus")
+                }
+            } label: {
+                if !row.pendingLanguages.isEmpty {
+                    Label("Language (Translating…)", systemImage: "globe")
+                } else if row.activeLanguage.isEmpty {
+                    Label("Language", systemImage: "globe")
+                } else {
+                    Label("Language (\(ProjectLanguageBadge.shortCode(row.activeLanguage)))", systemImage: "globe")
+                }
+            }
+            Divider()
+        }
     }
 
     /// Each version is a checkable item; the checked one is current.
@@ -277,6 +342,9 @@ struct LibraryGrid: View {
         Menu("New") {
             ForEach(FootageKind.creatable) { kind in
                 Button { onCreate(kind, groupID) } label: { Label(kind.displayName, systemImage: kind.systemImage) }
+            }
+            if let blenderEditing {
+                Button("3D", systemImage: "cube") { blenderEditing.newScene(groupID: groupID) }
             }
         }
         Button { onCreateGroup() } label: { Label("New Folder…", systemImage: "folder.badge.plus") }

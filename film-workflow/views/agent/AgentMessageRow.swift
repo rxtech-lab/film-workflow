@@ -98,16 +98,21 @@ struct AgentMessageRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)
         } else if role == .user {
-            HStack {
-                Spacer(minLength: 40)
-                Text(text)
-                    .font(.body)
-                    .textSelection(.enabled)
-                    .padding()
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(Color.accentColor.opacity(0.18))
-                    )
+            if let summary = TranslationRequestSummary.parse(from: text) {
+                TranslationRequestCard(summary: summary)
+            } else {
+                HStack {
+                    Spacer(minLength: 40)
+                    Text(AgentPreset.displayText(text))
+                        .accessibilityIdentifier("agent-user-message")
+                        .font(.body)
+                        .textSelection(.enabled)
+                        .padding()
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color.accentColor.opacity(0.18))
+                        )
+                }
             }
         } else {
             StructuredText(markdown: text)
@@ -163,8 +168,7 @@ struct AgentMessageRow: View {
         for block in blocks {
             if case .toolCall(let call) = block,
                proposalRow(for: call) == nil,
-               marketplaceCard(for: call) == nil,
-               WizardStepCard.summary(for: call) == nil {
+               marketplaceCard(for: call) == nil {
                 run.append(call)
             } else {
                 flush()
@@ -200,8 +204,6 @@ struct AgentMessageRow: View {
     private func toolRow(_ call: AgentToolCall) -> some View {
         if let payload = marketplaceCard(for: call) {
             MarketplaceChatCard(payload: payload, showPublishButton: payload.showPublishButton ?? true)
-        } else if let summary = WizardStepCard.summary(for: call) {
-            WizardStepCard(summary: summary)
         } else if let row = proposalRow(for: call) {
             proposalCard(row)
         } else {

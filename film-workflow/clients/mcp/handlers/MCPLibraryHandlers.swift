@@ -14,7 +14,7 @@ enum MCPLibraryHandlers {
     static let descriptors: [MCPToolDescriptor] = [
         MCPToolDescriptor(
             name: "footage_list",
-            description: "The film's library: every footage item — music, narration, captions, images, video, Remotion compositions, imported files — and its sequences. Each row carries `id` (the footage_id other tools take), `kind`, `name`, `folderId`, `versionCount` and `sourceId`: the newest take, ready for sequence_add_clip (null until something has been generated). Pass `include_versions` to get every take with its own `sourceId`. Filter with `kind`, and with `folder_id` (null for items in no folder).",
+            description: "The film's library: every footage item — music, narration, captions, images, video, Remotion compositions, imported files — and its sequences. Each row carries `id` (the footage_id other tools take), `kind`, `name`, `folderId`, `versionCount` and `sourceId`: the newest take, ready for sequence_add_clip (null until something has been generated). 3D films appear with kind imported and externalEditor blender. Check blender_render_status for changes since the last render. Pass `include_versions` to get every take with its own `sourceId`. Filter with `kind`, and with `folder_id` (null for items in no folder).",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -37,7 +37,7 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_create",
-            description: "Add a new item to the library. Returns it, with its id. Imported files come in through footage_import instead. A new Remotion composition is seeded with a default source and starts its live preview.",
+            description: "Add a new item to the library. Returns it, with its id. Use blender_create_scene for editable 3D films and footage_import for files on disk. A new Remotion composition is seeded with a default source and starts its live preview.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -98,12 +98,12 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_import",
-            description: "Bring a video, audio or image file from disk into the library as an imported item. Returns it with its `sourceId`, ready for sequence_add_clip.",
+            description: "Import video, audio, an image or an existing Blender project from disk. Import a .blend file only at the user's request. Use blender_create_scene for new scenes. An imported .blend appears as a 3D film and stays linked at its original location. Use blender_get_scene to inspect it and blender_render before sequence_add_clip. The sourceId is null until footage is available.",
             inputSchema: [
                 "type": "object",
                 "properties": [
                     "path": ["type": "string", "description": "Absolute path of the file."] as [String: Any],
-                    "copy": ["type": "boolean", "description": "Copy into the film package (default true) or reference in place."] as [String: Any],
+                    "copy": ["type": "boolean", "description": "Copy into the film package (default true) or reference in place. Ignored for .blend files."] as [String: Any],
                     "name": ["type": "string", "description": "Display name; defaults to the file name."] as [String: Any],
                     "folder_id": ["type": "string", "description": "Optional folder id to file it under."] as [String: Any],
                 ],
@@ -530,27 +530,21 @@ enum MCPLibraryHandlers {
         guard let path = arguments["path"] as? String else { throw MCPToolError.invalidArguments("missing path") }
         let url = URL(fileURLWithPath: path)
         guard FileManager.default.fileExists(atPath: url.path) else { throw MCPToolError.invalidArguments("no file at \(path)") }
-        guard let kind = MediaImportSheet.kind(of: url) else { throw MCPToolError.invalidArguments("not a video, audio or image file") }
+        guard let kind = MediaImportSheet.kind(of: url) else { throw MCPToolError.invalidArguments("not a video, audio, image or Blender file") }
         let folderID = try optionalFolderID(arguments["folder_id"], context: context)
         let copy = (arguments["copy"] as? Bool) ?? true
         let storage = ProjectStorage.forContainer(context.container)
-        let asset = ImportedAsset(name: (arguments["name"] as? String) ?? url.deletingPathExtension().lastPathComponent, kind: kind, originalPath: url.path)
-        asset.groupID = folderID
+        let name = (arguments["name"] as? String) ?? url.deletingPathExtension().lastPathComponent
+        let asset: ImportedAsset
         do {
-            if copy {
-                asset.relativePath = try storage.copyFile(from: url, kind: .imported, fallbackExtension: kind == .image ? "png" : "mp4")
-            } else {
-                asset.bookmarkData = try url.bookmarkData()
-            }
+            asset = try await MediaImporter.prepare(url: url, kind: kind, name: name, groupID: folderID, storage: storage, copy: copy)
         } catch {
             throw MCPToolError.underlying(error)
         }
-        let mediaURL = asset.relativePath.map(storage.absoluteURL(for:)) ?? url
-        await MediaImporter.probe(asset, mediaURL: mediaURL, kind: kind, storage: storage)
         context.insert(asset)
         try context.save()
         var payload = full(.imported(asset), context: context)
-        payload["stored"] = copy ? "copied" : "referenced"
+        payload["stored"] = copy && !asset.isBlender ? "copied" : "referenced"
         return MCPToolRegistry.jsonResult(payload)
     }
 
@@ -787,7 +781,7 @@ enum MCPLibraryHandlers {
         return try ProjectGroupService.fetch(id: id, context: context)
     }
 
-    private static func optionalFolderID(_ raw: Any?, context: ModelContext) throws -> UUID? {
+    static func optionalFolderID(_ raw: Any?, context: ModelContext) throws -> UUID? {
         guard let raw, !(raw is NSNull) else { return nil }
         guard let value = raw as? String, let id = UUID(uuidString: value) else {
             throw MCPToolError.invalidArguments("folder_id must be a folder id or null")
@@ -852,6 +846,10 @@ enum MCPLibraryHandlers {
             out["durationSeconds"] = s.timeline.duration
             out["clipCount"] = s.timeline.allClips.count
         case .imported(let a):
+            if a.isBlender {
+                out["externalEditor"] = "blender"
+                out["hasRenderedMovie"] = a.canDrag
+            }
             out["mediaKind"] = a.kind
             out["durationSeconds"] = a.durationSeconds
             out["width"] = a.width
@@ -881,7 +879,7 @@ enum MCPLibraryHandlers {
         case .remotion(let p):
             return DocumentMediaResolver.sourceID(.remotion, p.id)
         case .imported(let a):
-            return DocumentMediaResolver.sourceID(.imported, a.id)
+            return a.canDrag ? DocumentMediaResolver.sourceID(.imported, a.id) : nil
         case .sequence:
             return nil
         }
@@ -1146,7 +1144,7 @@ enum MCPLibraryHandlers {
     }
 
     private static func importedFields(_ a: ImportedAsset) -> [String: Any] {
-        [
+        var fields: [String: Any] = [
             "mediaKind": a.kind,
             "path": a.relativePath.map { ProjectStorage.for(model: a).absoluteURL(for: $0).path } ?? a.originalPath,
             "referenced": a.isReferenced,
@@ -1154,6 +1152,11 @@ enum MCPLibraryHandlers {
             "width": a.width,
             "height": a.height,
         ]
+        if a.isBlender {
+            fields["sourcePath"] = a.blenderSourceURL()?.path ?? a.originalPath
+            fields["path"] = a.resolveURL()?.path as Any? ?? NSNull()
+        }
+        return fields
     }
 
     // MARK: - Field appliers

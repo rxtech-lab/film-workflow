@@ -74,6 +74,19 @@ enum SequenceCaptionSources {
         return copy
     }
 
+    /// Applies a sequence's active language to caption clips that are still on their default
+    /// (`[""]`) language setting, leaving explicit per-clip overrides (such as bilingual clips) intact.
+    static func timeline(_ timeline: Timeline, applyingSequenceLanguage language: String) -> Timeline {
+        guard !language.isEmpty else { return timeline }
+        var copy = timeline
+        for clip in copy.allClips where clip.source.kind == .captions && clip.captions.languages == [""] {
+            try? TimelineEditor.update(&copy, clipID: clip.id) {
+                $0.captions = CaptionOptions(languages: [language], stripsPunctuation: $0.captions.stripsPunctuation)
+            }
+        }
+        return copy
+    }
+
     /// Cues per language on the timeline clock, across every caption clip.
     /// The original is tagged with the transcript's own language.
     static func captionTracks(in sequence: SequenceProject, document: ProjectDocument, languages: [String]) async throws -> [CaptionTrack] {

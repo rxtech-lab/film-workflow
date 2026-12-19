@@ -38,12 +38,8 @@ final class AgentThread {
     var documentID: UUID?
     var documentPath: String?
 
-    /// Empty for an ordinary conversation; `simple:<templateID>` for a thread
-    /// driving the Simple mode wizard. See ``AgentThreadMode``.
-    ///
-    /// Stored as a string with a default so existing threads migrate without a
-    /// schema version, and so a thread that was mid-wizard when the app quit
-    /// still knows what it was.
+    /// Retain the old thread column so existing transcripts open without
+    /// migrating the app store. No saved thread starts an automated run.
     var modeRaw: String = ""
 
     // MARK: - Backend
@@ -138,11 +134,6 @@ final class AgentThread {
         }
     }
 
-    var mode: AgentThreadMode {
-        get { AgentThreadMode(raw: modeRaw) }
-        set { modeRaw = newValue.raw }
-    }
-
     /// The thread's backend override, or nil to follow the app default.
     var backendOverride: AgentBackend? {
         get { backendRaw.isEmpty ? nil : AgentBackend(rawValue: backendRaw) }
@@ -180,7 +171,9 @@ final class AgentThread {
     }
 
     static func titleLine(from content: String) -> String {
-        let line = content
+        // Keep the full directions in replayable history, but use the same
+        // readable preset labels as the chat bubble before truncating.
+        let line = AgentPreset.displayText(content)
             .split(separator: "\n")
             .first
             .map(String.init) ?? content

@@ -404,4 +404,16 @@ final class CaptionProject: GroupableProject {
     var usableTerms: [CaptionTerm] {
         terms.filter { !$0.isEmpty }
     }
+
+    /// Unified multi-language accessors matching `RemotionProject`, `NarrativeProject`, and `SequenceProject`.
+    var supportedLanguages: [String] { translatedLanguages }
+
+    var activeLanguage: String {
+        get { displayedTranslationLanguage }
+        set {
+            guard displayedTranslationLanguage != newValue else { return }
+            displayedTranslationLanguage = newValue
+            updatedAt = Date()
+        }
+    }
 }

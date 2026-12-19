@@ -24,25 +24,32 @@ enum NarrativeGenerationService {
     @discardableResult
     static func generate(
         project: NarrativeProject,
+        language: String? = nil,
         context: ModelContext,
         config: AppConfig,
         onProgress: (@MainActor (NarrativeGenerationProgress) -> Void)? = nil
     ) async throws -> GeneratedNarrative {
-        let summary = speakerSummary(for: project)
+        let targetLanguage = language ?? project.activeLanguage
+        let speakers = project.effectiveSpeakers(for: targetLanguage)
+        let paragraphs = project.effectiveParagraphs(for: targetLanguage)
+        let scene = project.effectiveSceneDescription(for: targetLanguage)
+        let notes = project.effectiveNotes(for: targetLanguage)
+        let narrativeContext = project.effectiveContext(for: targetLanguage)
+        let summary = speakerSummary(for: project, speakers: speakers)
 
         switch project.providerEnum {
         case .gemini:
             let transcript = NarrativePromptBuilder.build(
-                speakers: project.speakers,
-                paragraphs: project.paragraphs,
-                scene: project.sceneDescription,
-                notes: project.notes,
-                context: project.context
+                speakers: speakers,
+                paragraphs: paragraphs,
+                scene: scene,
+                notes: notes,
+                context: narrativeContext
             )
             try AIRoute.requireSubscription()
             let response = try await BackendSpeechClient.generateGemini(
                 transcript: transcript,
-                speakers: project.speakers
+                speakers: speakers
             )
             // Write the (potentially large) audio off the main actor so the UI doesn't freeze.
             let audioData = response.audioData
@@ -55,23 +62,22 @@ enum NarrativeGenerationService {
                 transcriptText: transcript,
                 project: project,
                 providerName: project.providerEnum.displayName,
-                speakerSummary: summary
+                speakerSummary: summary,
+                languageCode: targetLanguage
             )
             generated.durationSeconds = await AudioProbe.durationSeconds(of: storage.absoluteURL(for: relativePath))
             context.insert(generated)
             project.updatedAt = Date()
-            await generateCaptionsIfEnabled(
-                for: generated, project: project, context: context,
-                config: config, onProgress: onProgress
-            )
+            if targetLanguage.isEmpty {
+                await generateCaptionsIfEnabled(
+                    for: generated, project: project, context: context,
+                    config: config, onProgress: onProgress
+                )
+            }
             return generated
 
         case .azure:
-            try await validateAzureVoices(project)
-            // Snapshot the main-actor SwiftData model into Sendable values *before* handing work to
-            // the off-main TTS client, so SSML building, network, and stitching never touch the UI.
-            let speakers = project.speakers
-            let paragraphs = project.paragraphs
+            try await validateAzureVoices(speakers: speakers)
             try AIRoute.requireSubscription()
             let response = try await BackendSpeechClient.generateAzure(
                 speakers: speakers,
@@ -91,15 +97,18 @@ enum NarrativeGenerationService {
                 transcriptText: response.ssml,
                 project: project,
                 providerName: project.providerEnum.displayName,
-                speakerSummary: summary
+                speakerSummary: summary,
+                languageCode: targetLanguage
             )
             generated.durationSeconds = await AudioProbe.durationSeconds(of: storage.absoluteURL(for: relativePath))
             context.insert(generated)
             project.updatedAt = Date()
-            await generateCaptionsIfEnabled(
-                for: generated, project: project, context: context,
-                config: config, onProgress: onProgress
-            )
+            if targetLanguage.isEmpty {
+                await generateCaptionsIfEnabled(
+                    for: generated, project: project, context: context,
+                    config: config, onProgress: onProgress
+                )
+            }
             return generated
         }
     }
@@ -143,13 +152,13 @@ enum NarrativeGenerationService {
     ///
     /// Only enforced when the voice list is actually available — if it can't be loaded
     /// (offline, missing credentials) we fall through and let Azure do the validating.
-    private static func validateAzureVoices(_ project: NarrativeProject) async throws {
+    private static func validateAzureVoices(speakers: [NarrativeSpeaker]) async throws {
         let store = AzureVoiceStore.shared
         await store.fetchIfNeeded()
         guard !store.voices.isEmpty else { return }
 
         // The SSML builder sends `speaker.voice` as the `<voice name>`, so validate that.
-        let used = Set(project.speakers.map { $0.voice }.filter { !$0.isEmpty })
+        let used = Set(speakers.map { $0.voice }.filter { !$0.isEmpty })
         let missing = used.filter { store.voice(forShortName: $0) == nil }.sorted()
         guard !missing.isEmpty else { return }
 
@@ -185,8 +194,8 @@ enum NarrativeGenerationService {
         return Array(matches.prefix(limit))
     }
 
-    static func speakerSummary(for project: NarrativeProject) -> String {
-        project.speakers
+    static func speakerSummary(for project: NarrativeProject, speakers: [NarrativeSpeaker]? = nil) -> String {
+        (speakers ?? project.speakers)
             .map { speaker -> String in
                 let voiceName: String
                 switch project.providerEnum {

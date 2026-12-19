@@ -16,7 +16,13 @@ struct InspectorPanel: View {
     let onRender: () -> Void
 
     var body: some View {
-        if let composition = state.composition {
+        if let session = state.blenderEditing.session {
+            VStack(spacing: 0) {
+                StudioPanelHeader(title: "Inspector", symbol: "slider.horizontal.3")
+                BlenderEditorInspector(session: session).id(session.asset.id)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        } else if let composition = state.composition {
             VStack(spacing: 0) {
                 StudioPanelHeader(title: "Inspector", symbol: "slider.horizontal.3")
                 RemotionCompositionInspector(session: composition)

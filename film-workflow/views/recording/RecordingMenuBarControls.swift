@@ -17,7 +17,7 @@ struct RecordingMenuBarControls: View {
             Button("Show Recording Setup", systemImage: "record.circle") { RecordingWindows.shared.showSetup() }
             Button("Cancel Recording Setup", role: .cancel) { setup.cancel() }
         } else {
-            if let document = documents.activeDocument {
+            if let document = documents.activeFilm {
                 Text(document.displayName).font(.headline)
             }
             Button("Quick Recording…", systemImage: "record.circle") {
@@ -30,7 +30,7 @@ struct RecordingMenuBarControls: View {
             }
             .disabled(choosingFilm)
             .accessibilityIdentifier("recording.quickWebcam")
-            if let document = documents.activeDocument {
+            if let document = documents.activeFilm {
                 Button("Show Film", systemImage: "film") {
                     openWindow(id: EditorWindowID.value, value: document.packageURL)
                     NSApp.activate()
@@ -46,7 +46,7 @@ struct RecordingMenuBarControls: View {
         defer { choosingFilm = false }
         do {
             let document: ProjectDocument
-            if let active = documents.activeDocument {
+            if let active = documents.activeFilm {
                 document = active
             } else {
                 NSApp.activate()
