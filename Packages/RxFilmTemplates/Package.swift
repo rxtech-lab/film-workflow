@@ -9,14 +9,7 @@ let package = Package(
         .library(name: "JSONRenderUI", targets: ["JSONRenderUI"]),
         .library(name: "FilmTemplateUI", targets: ["FilmTemplateUI"]),
     ],
-    dependencies: [
-        .package(url: "https://github.com/sirily11/swift-jsonschema-form", exact: "1.0.8"),
-        .package(url: "https://github.com/sirily11/swift-json-schema", from: "1.0.2"),
-    ],
     targets: [
-        // Template catalog, wizard steps, intake schema and prompt text. No
-        // SwiftUI and no app coupling, so the prompts and the schema can be
-        // tested without a window.
         .target(
             name: "FilmTemplateKit",
             swiftSettings: [.enableUpcomingFeature("MemberImportVisibility")]
@@ -30,16 +23,9 @@ let package = Package(
                 .enableUpcomingFeature("MemberImportVisibility"),
             ]
         ),
-        // The wizard's pages. Every page is a plain view over data plus
-        // callbacks so the app owns all the state and the services.
         .target(
             name: "FilmTemplateUI",
-            dependencies: [
-                "FilmTemplateKit",
-                "JSONRenderUI",
-                .product(name: "JSONSchemaForm", package: "swift-jsonschema-form"),
-                .product(name: "JSONSchema", package: "swift-json-schema"),
-            ],
+            dependencies: ["FilmTemplateKit"],
             swiftSettings: [
                 .defaultIsolation(MainActor.self),
                 .enableUpcomingFeature("MemberImportVisibility"),

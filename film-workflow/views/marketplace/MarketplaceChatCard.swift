@@ -40,7 +40,7 @@ nonisolated struct MarketplaceCardPayload: Codable, Sendable {
     /// Opens a thread for marketplace work that has no item yet, such as
     /// turning a sequence into a template draft.
     static func start(title: String, instruction: String, document: ProjectDocument? = nil) {
-        let document = document ?? ProjectDocumentController.shared.activeDocument
+        let document = document ?? ProjectDocumentController.shared.activeFilm
         let context = AppModelContainer.shared.mainContext
         let thread = AgentThread(title: title)
         thread.documentID = document?.id; thread.documentPath = document?.packageURL.path
@@ -139,7 +139,7 @@ struct MarketplaceChatCard: View {
                 if !item.isEntitled { Button("Buy · \(item.pricePoints) credits") { action { _ = await MarketplaceStore.shared.purchase(item); current = try await MarketplaceClient().item(item.id) } } }
                 else if item.kind == .projectTemplate {
                     Button("Use in Current Film") { MarketplaceAgentLauncher.start(item: item, instruction: "Apply marketplace project template \(item.id) to the current film. Inspect the existing footage, show the template card, collect missing requirements, and build a new sequence."); openWindow(id: AgentWindowID.value) }
-                        .disabled(ProjectDocumentController.shared.activeDocument == nil)
+                        .disabled(ProjectDocumentController.shared.activeFilm == nil)
                 } else { Button("Install") { action { _ = await MarketplaceStore.shared.install(item) } } }
                 }
                 if busy { ProgressView().controlSize(.small) }

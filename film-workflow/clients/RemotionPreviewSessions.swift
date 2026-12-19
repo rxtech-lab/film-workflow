@@ -88,7 +88,7 @@ enum RemotionPreviewRenderCache {
         let fps = max(1, project.compositionFps)
         let scale = captureScale(width: width, height: height)
         let sourceHash = try RemotionSourceHasher.hash(projectDir: projectDir, width: width, height: height, fps: fps)
-        let key = SHA256.hash(data: Data("native-alpha-preview-v3-960:\(MotionSwiftEngine.fingerprint):\(projectDir.path):\(sourceHash)".utf8)).map { String(format: "%02x", $0) }.joined()
+        let key = SHA256.hash(data: Data("native-alpha-preview-v4-960:\(MotionSwiftEngine.fingerprint):\(projectDir.path):\(sourceHash)".utf8)).map { String(format: "%02x", $0) }.joined()
         let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("com.rxlab.film-workflow/RemotionPreview/\(key)", isDirectory: true)
         let output = root.appendingPathComponent("source.mov")

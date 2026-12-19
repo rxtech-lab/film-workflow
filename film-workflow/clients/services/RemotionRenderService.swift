@@ -36,7 +36,8 @@ enum RemotionRenderService {
         }
         let hash = try RemotionSourceHasher.hash(projectDir: dir, width: width, height: height, fps: fps)
         let langPart = resolvedLang.isEmpty ? "" : "lang-\(resolvedLang)-"
-        return "native-v1-" + MotionSwiftEngine.fingerprint + "-" + langPart + (preserveAlpha ? "alpha-" : "opaque-") + hash
+        // Earlier ProRes renders contain premultiplied RGB tagged as straight alpha.
+        return "native-v1-" + MotionSwiftEngine.fingerprint + "-" + langPart + (preserveAlpha ? "straight-alpha-" : "opaque-") + hash
     }
 
     /// An existing render that matches the project's current source, if any.

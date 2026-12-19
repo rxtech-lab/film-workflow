@@ -33,7 +33,7 @@ struct AgentWindowView: View {
     @State private var sequences: [SequenceProject] = []
 
     private var documentContext: ModelContext? {
-        documentController.activeDocument?.container.mainContext
+        documentController.activeFilm?.container.mainContext
     }
 
     @State private var selectedThreadID: UUID?
@@ -137,7 +137,7 @@ struct AgentWindowView: View {
             if let requested = navigation.pendingAgentThreadID { selectedThreadID = requested; navigation.pendingAgentThreadID = nil }
             else if threads.isEmpty { newThread() }
         }
-        .task(id: documentController.activeDocument?.id) {
+        .task(id: documentController.activeFilm?.id) {
             reloadProjects()
         }
         .onChange(of: navigation.pendingAgentThreadID) { _, id in
@@ -333,7 +333,7 @@ struct AgentWindowView: View {
         // A new thread inherits whatever the app is currently showing and the
         // engine/model the user last picked; existing threads keep their own.
         let thread = AgentThread.startingFromLastPick(target: navigation.currentTarget)
-        if let doc = documentController.activeDocument {
+        if let doc = documentController.activeFilm {
             thread.documentID = doc.id
             thread.documentPath = doc.packageURL.path
         }

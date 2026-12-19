@@ -16,6 +16,7 @@ final class MotionSwiftMovieWriter {
     private let fps: Double
     private let width: Int
     private let height: Int
+    private let preservesAlpha: Bool
     private let cancellation: CancellationFlag
     private var frames = 0
 
@@ -61,6 +62,7 @@ final class MotionSwiftMovieWriter {
         self.fps = fps
         self.width = width
         self.height = height
+        self.preservesAlpha = codec == .proRes4444
         self.cancellation = cancellation
     }
 
@@ -90,12 +92,20 @@ final class MotionSwiftMovieWriter {
                                     rowBytes: width * 4)
             var dst = vImage_Buffer(data: CVPixelBufferGetBaseAddress(buffer), height: vImagePixelCount(height),
                                     width: vImagePixelCount(width), rowBytes: CVPixelBufferGetBytesPerRow(buffer))
-            // Core Video BGRA is premultiplied.
-            guard vImagePremultiplyData_RGBA8888(&src, &src, vImage_Flags(kvImageNoFlags)) == kvImageNoError else { return false }
+            // ProRes 4444 stores straight alpha. Premultiplying MotionSwift's
+            // straight RGB here would attenuate edges a second time on playback.
+            if !preservesAlpha,
+               vImagePremultiplyData_RGBA8888(&src, &src, vImage_Flags(kvImageNoFlags)) != kvImageNoError {
+                return false
+            }
             let map: [UInt8] = [2, 1, 0, 3]
             return vImagePermuteChannels_ARGB8888(&src, &dst, map, vImage_Flags(kvImageNoFlags)) == kvImageNoError
         }
         guard converted else { throw MotionSwiftEngine.Failure("Cannot convert an export frame") }
+        if preservesAlpha {
+            CVBufferSetAttachment(buffer, kCVImageBufferAlphaChannelModeKey,
+                                  kCVImageBufferAlphaChannelMode_StraightAlpha, .shouldPropagate)
+        }
         guard adaptor.append(buffer, withPresentationTime: time(frames)) else {
             throw writer.error ?? MotionSwiftEngine.Failure("Could not append an export frame")
         }

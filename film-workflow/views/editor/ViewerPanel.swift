@@ -70,6 +70,7 @@ struct ViewerPanel: View {
     /// Which of the three things the centre column can be showing.
     private enum ViewerContent {
         case footage(ViewerFootage)
+        case blender(ImportedAsset)
         /// An item picked in the library that has produced nothing yet.
         case nothingYet(LibraryItemID)
         case sequence
@@ -84,6 +85,9 @@ struct ViewerPanel: View {
                                           skimFraction: preview.skimFraction, onSelectVersion: { _ in }))
         }
         guard let item = shownItem, item.kind != .sequence else { return .sequence }
+        if item.kind == .imported, let asset = index.imported(item.id), asset.isBlender, !asset.canDrag {
+            return .blender(asset)
+        }
         let cells = index.footage(for: item)
         let wanted = state.footageSkim?.cellID ?? state.currentVersion(for: item)
         guard let cell = cells.first(where: { $0.id == wanted }) ?? cells.first else { return .nothingYet(item) }
@@ -95,6 +99,8 @@ struct ViewerPanel: View {
     private var viewerContent: some View {
         Group {
             switch content {
+            case .blender(let asset):
+                BlenderScenePreview(asset: asset, workspace: document.blender)
             case .footage(let footage):
                 FootageViewer(
                     cell: footage.cell,

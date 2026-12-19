@@ -115,11 +115,19 @@ enum SequenceRenderService {
         options: TimelineExporter.Options,
         captions: CaptionRenderRequest = CaptionRenderRequest(),
         destination: SequenceRenderDestination,
+        blenderSnapshot: BlenderExportSnapshot? = nil,
         onProgress: @escaping @MainActor (SequenceRenderProgress) -> Void
     ) async throws -> SequenceRenderOutput {
         // Work in the context that owns `sequence`: an MCP call's context holds
         // edits the window's main context may not have merged yet.
         let context = sequence.modelContext ?? document.container.mainContext
+        // The sheet can be waiting for confirmation while a replacement
+        // finishes. Export the versions the user reviewed, never a mix.
+        let snapshot = try blenderSnapshot ?? BlenderExportSnapshot(timeline: sequence.timeline, context: context)
+        try snapshot.validate(for: sequence.timeline, in: document.storage)
+        if blenderSnapshot == nil, !snapshot.outdated.isEmpty {
+            throw BlenderFailure("Blender footage is outdated for \(snapshot.outdated.joined(separator: ", ")). Review it in the render sheet before exporting.")
+        }
         var options = options.normalized
         if !SequenceCaptionSources.hasCaptions(in: sequence) { options.captions = .none }
         let captions = captions.narrowed(to: SequenceCaptionSources.availableLanguages(in: sequence, context: context))
@@ -142,7 +150,7 @@ enum SequenceRenderService {
             : outputURL
 
         let activeLanguage = sequence.activeLanguage
-        let resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps,
+        var resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps,
                                              captionText: options.captions == .burnIn ? captions.burnInSelection : .original,
                                              language: activeLanguage)
         // Caption clips carry their own languages, which the inspector and the
@@ -150,12 +158,13 @@ enum SequenceRenderService {
         // say — overrides them for this export only.
         let timeline: Timeline
         if options.captions == .burnIn && captions.burnInLanguages != [""] {
-            timeline = SequenceCaptionSources.timeline(sequence.timeline, burningIn: captions.burnInLanguages)
+            timeline = SequenceCaptionSources.timeline(snapshot.timeline, burningIn: captions.burnInLanguages)
         } else if options.captions == .burnIn && !activeLanguage.isEmpty {
-            timeline = SequenceCaptionSources.timeline(sequence.timeline, applyingSequenceLanguage: activeLanguage)
+            timeline = SequenceCaptionSources.timeline(snapshot.timeline, applyingSequenceLanguage: activeLanguage)
         } else {
-            timeline = sequence.timeline
+            timeline = snapshot.timeline
         }
+        resolver.blenderMovies = snapshot.media
         onProgress(.exporting(0))
         var isExporting = true
         defer { isExporting = false }
@@ -196,10 +205,10 @@ enum SequenceRenderService {
         let captionPaths = captionFiles.map { storage.relativePath(for: $0) ?? "Renders/Sequences/\(sequence.id.uuidString)/\($0.lastPathComponent)" }
         let thumbnail = options.isAudioOnly ? nil : await VideoThumbnailer.generate(for: outputURL, storage: storage)
         let probed = options.isAudioOnly ? nil : await VideoThumbnailer.probe(url: outputURL)
-        let size = options.outputSize(for: sequence.timeline.size)
+        let size = options.outputSize(for: timeline.size)
         let duration: Double
         if let probed { duration = probed.duration } else {
-            duration = (try? await CMTimeGetSeconds(AVURLAsset(url: outputURL).load(.duration))) ?? sequence.timeline.duration
+            duration = (try? await CMTimeGetSeconds(AVURLAsset(url: outputURL).load(.duration))) ?? timeline.duration
         }
         let render = SequenceRender(
             sequenceID: sequence.id,
@@ -208,7 +217,7 @@ enum SequenceRenderService {
             thumbnailFilePath: thumbnail,
             width: probed?.width ?? size.map { Int($0.width) } ?? 0,
             height: probed?.height ?? size.map { Int($0.height) } ?? 0,
-            fps: options.isAudioOnly ? 0 : sequence.fps,
+            fps: options.isAudioOnly ? 0 : timeline.fps,
             durationSeconds: duration,
             preset: options.video?.rawValue ?? "audio",
             captionFilePaths: captionPaths,

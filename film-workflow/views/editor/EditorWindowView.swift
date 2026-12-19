@@ -27,7 +27,13 @@ struct EditorWindowView: View {
     @Query(sort: \SequenceRender.versionNumber, order: .reverse) private var sequenceRenders: [SequenceRender]
     @Query(sort: \RemotionRender.versionNumber, order: .reverse) private var remotionRenders: [RemotionRender]
 
-    @State private var state = EditorWindowState()
+    @State private var state: EditorWindowState
+
+    init(document: ProjectDocument, state: EditorWindowState? = nil) {
+        self.document = document
+        _state = State(initialValue: state ?? EditorWindowState())
+    }
+
     /// The last focus this window moved to; see ``TimelineFocus``.
     @State private var appliedFocus: UUID?
     @State private var isFirstFocus = true
@@ -170,18 +176,20 @@ struct EditorWindowView: View {
 
     var body: some View {
         observedEditorContent
+            .modifier(BlenderHost(workspace: document.blender, assets: imported.filter(\.isBlender)))
+            .onChange(of: document.blender.revision) { reloadPlayer() }
             .modifier(EditorTranslationHost(state: state, document: document))
             .sheet(isPresented: $state.showImportSheet) {
-                MediaImportSheet(urls: state.pendingImportURLs, groupID: nil) {
+                MediaImportSheet(urls: state.pendingImportURLs, groupID: nil, onLinked: { state.select($0.libraryItemID) }) {
                     state.showImportSheet = false
                     state.pendingImportURLs = []
                 }
             }
             .sheet(isPresented: $state.showRenderSheet) {
                 if let sequence = currentSequence {
-                    SequenceRenderSheet(sequence: sequence) { options, captions, destination in
+                    SequenceRenderSheet(sequence: sequence) { options, captions, destination, snapshot in
                         state.showRenderSheet = false
-                        startRender(sequence: sequence, options: options, captions: captions, destination: destination)
+                        startRender(sequence: sequence, options: options, captions: captions, destination: destination, snapshot: snapshot)
                     } onCancel: {
                         state.showRenderSheet = false
                     }
@@ -476,7 +484,7 @@ struct EditorWindowView: View {
 
     private func delete(_ row: LibraryRow) {
         if row.id.kind == .sequence, let sequence = index.sequence(row.id.id) {
-            undoManager?.removeAllActions(withTarget: sequence)
+            sequence.discardTimelineUndo()
         }
         if state.selection == row.id { state.select(nil, updateViewer: false) }
         if state.viewerSelection == row.id { state.viewerSelection = nil }
@@ -484,6 +492,7 @@ struct EditorWindowView: View {
             state.currentSequenceID = nil
             state.player.unload()
         }
+        if document.blender.job?.asset.id == row.id.id { document.blender.cancel() }
         ProjectLifecycleService.delete(row.id, context: modelContext)
     }
 
@@ -491,7 +500,7 @@ struct EditorWindowView: View {
 
     private func chooseFilesToImport() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie, .audio, .image]
+        panel.allowedContentTypes = [.movie, .audio, .image, .blenderProject]
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.title = "Import Media"
@@ -567,7 +576,8 @@ struct EditorWindowView: View {
         state.showRenderSheet = true
     }
 
-    private func startRender(sequence: SequenceProject, options: TimelineExporter.Options, captions: CaptionRenderRequest, destination: SequenceRenderDestination) {
+    private func startRender(sequence: SequenceProject, options: TimelineExporter.Options, captions: CaptionRenderRequest,
+                             destination: SequenceRenderDestination, snapshot: BlenderExportSnapshot) {
         state.renderError = nil
         state.renderProgress = .exporting(0)
         state.renderTask = Task { @MainActor in
@@ -576,7 +586,8 @@ struct EditorWindowView: View {
                 state.renderTask = nil
             }
             do {
-                let output = try await SequenceRenderService.render(sequence: sequence, document: document, options: options, captions: captions, destination: destination) { p in
+                let output = try await SequenceRenderService.render(sequence: sequence, document: document, options: options,
+                                                                    captions: captions, destination: destination, blenderSnapshot: snapshot) { p in
                     state.renderProgress = p
                 }
                 switch output {

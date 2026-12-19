@@ -167,8 +167,7 @@ struct AgentMessageRow: View {
         for block in blocks {
             if case .toolCall(let call) = block,
                proposalRow(for: call) == nil,
-               marketplaceCard(for: call) == nil,
-               WizardStepCard.summary(for: call) == nil {
+               marketplaceCard(for: call) == nil {
                 run.append(call)
             } else {
                 flush()
@@ -204,8 +203,6 @@ struct AgentMessageRow: View {
     private func toolRow(_ call: AgentToolCall) -> some View {
         if let payload = marketplaceCard(for: call) {
             MarketplaceChatCard(payload: payload, showPublishButton: payload.showPublishButton ?? true)
-        } else if let summary = WizardStepCard.summary(for: call) {
-            WizardStepCard(summary: summary)
         } else if let row = proposalRow(for: call) {
             proposalCard(row)
         } else {

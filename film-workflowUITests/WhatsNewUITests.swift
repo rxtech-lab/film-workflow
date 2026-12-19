@@ -2,6 +2,29 @@ import XCTest
 
 final class WhatsNewUITests: XCTestCase {
     @MainActor
+    func testLaunchAndNewFilmSharePicker() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-skipStartupAuth", "-NSQuitAlwaysKeepsWindows", "NO"]
+        app.launch()
+        for attempt in 0...1 {
+            if attempt == 1 {
+                app.typeKey("w", modifierFlags: .command)
+                XCTAssertTrue(app.windows.firstMatch.waitForNonExistence(timeout: 5))
+                app.typeKey("n", modifierFlags: .command)
+            }
+            for name in ["video", "streaming", "open"] {
+                XCTAssertTrue(app.buttons["new-film.\(name)"].waitForExistence(timeout: 10))
+            }
+            if attempt == 0 {
+                let snapshot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+                snapshot.name = "Project picker"
+                snapshot.lifetime = .keepAlways
+                add(snapshot)
+            }
+        }
+    }
+
+    @MainActor
     func testAnnouncementMenuReplayAndNewFilmNavigation() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -35,15 +58,6 @@ final class WhatsNewUITests: XCTestCase {
         templatesLight.lifetime = .keepAlways
         add(templatesLight)
 
-        app.buttons["whats-new.next"].click()
-        waitForCard("Simple mode", in: app)
-        XCTAssertTrue(app.staticTexts["Start from a template"].exists)
-        XCTAssertFalse(app.buttons["whats-new.explore"].exists)
-        let simpleLight = XCTAttachment(screenshot: app.screenshot())
-        simpleLight.name = "Simple mode announcement — light"
-        simpleLight.lifetime = .keepAlways
-        add(simpleLight)
-
         advanceToCaptionExport(in: app)
         let captionsLight = XCTAttachment(screenshot: app.screenshot())
         captionsLight.name = "Caption export announcement — light"
@@ -56,8 +70,6 @@ final class WhatsNewUITests: XCTestCase {
         back.click()
         waitForCard("Background rendering", in: app)
         back.click()
-        waitForCard("Simple mode", in: app)
-        back.click()
         waitForCard("Project templates are here", in: app)
         back.click()
         waitForCard("Marketplace is here", in: app)
@@ -66,8 +78,6 @@ final class WhatsNewUITests: XCTestCase {
         XCTAssertTrue(app.buttons["whats-new.next"].exists)
         app.buttons["whats-new.next"].click()
         waitForCard("Project templates are here", in: app)
-        app.buttons["whats-new.next"].click()
-        waitForCard("Simple mode", in: app)
         advanceToCaptionExport(in: app)
         XCTAssertTrue(dismiss.waitForExistence(timeout: 5))
 
@@ -85,8 +95,6 @@ final class WhatsNewUITests: XCTestCase {
         XCTAssertEqual(app.sheets.count, 1)
         app.buttons["whats-new.next"].click()
         waitForCard("Project templates are here", in: app)
-        app.buttons["whats-new.next"].click()
-        waitForCard("Simple mode", in: app)
         advanceToCaptionExport(in: app)
         let dark = XCTAttachment(screenshot: app.screenshot())
         dark.name = "Caption export announcement — dark"
@@ -99,16 +107,15 @@ final class WhatsNewUITests: XCTestCase {
         XCTAssertTrue(app.buttons["whats-new.next"].waitForExistence(timeout: 5))
         app.buttons["whats-new.next"].click()
         waitForCard("Project templates are here", in: app)
-        app.buttons["whats-new.next"].click()
-        waitForCard("Simple mode", in: app)
         advanceToCaptionExport(in: app)
         // The last card offers a new film so users can try caption export.
         let startFilm = app.buttons["whats-new.explore"]
         XCTAssertTrue(startFilm.waitForExistence(timeout: 5))
         startFilm.click()
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.otherElements["new-film.gallery"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["new-film.template.company-intro-video"].exists)
+        XCTAssertTrue(app.buttons["new-film.video"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["new-film.streaming"].exists)
+        XCTAssertTrue(app.buttons["new-film.open"].exists)
 
         // The app menu also works when the Welcome window, rather than a film, is key.
         showWhatsNew(in: app)

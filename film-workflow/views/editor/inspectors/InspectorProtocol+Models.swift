@@ -87,7 +87,10 @@ extension ImportedAsset: InspectorProtocol {
     var footageName: String { name }
     var settingsTabTitle: LocalizedStringKey { "File" }
     var settingsTabSystemImage: String { "doc" }
-    func makeSettingsTab(_ context: InspectorContext) -> AnyView { AnyView(ImportedInspector(asset: self)) }
+    func makeSettingsTab(_ context: InspectorContext) -> AnyView {
+        if isBlender { return AnyView(BlenderInspector(asset: self, context: context).id(id)) }
+        return AnyView(ImportedInspector(asset: self))
+    }
 }
 
 extension SequenceProject: InspectorProtocol, TranslationTabProviding {

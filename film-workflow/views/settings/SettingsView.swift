@@ -28,6 +28,10 @@ struct SettingsView: View {
                 .tabItem { Label("Remotion", systemImage: "film") }
                 .tag(AppNavigation.SettingsSection.remotion)
 
+            ExternalEditorSettingsView()
+                .tabItem { Label("External Editors", systemImage: "app.connected.to.app.below.fill") }
+                .tag(AppNavigation.SettingsSection.externalEditors)
+
             MCPSettingsView()
                 .tabItem {
                     Label("MCP Server", systemImage: "network")

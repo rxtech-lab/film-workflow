@@ -53,6 +53,8 @@ struct DocumentMediaResolver: MediaResolver {
     /// What caption clips resolve to. Glossary placeholders are resolved
     /// either way, so a burned-in caption reads like an exported one.
     var captionText: CaptionTextSelection
+    /// An export keeps using the exact movie versions checked before it started.
+    var blenderMovies: [UUID: ResolvedMedia] = [:]
     /// Active sequence language (BCP-47). Empty means original. When set,
     /// narration clips resolve to that language's latest audio take (if any),
     /// Remotion renders look up that language's cache, and default captions
@@ -141,7 +143,9 @@ struct DocumentMediaResolver: MediaResolver {
             }
             return .file(storage.absoluteURL(for: render.filePath), naturalDuration: render.durationSeconds, naturalSize: CGSize(width: render.width, height: render.height))
         case .imported:
+            if let pinned = blenderMovies[uuid] { return pinned }
             let rows = try context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == uuid }))
+            if let row = rows.first, row.isBlender, row.blenderLink?.movie == nil { throw MediaResolverError.unrendered(source) }
             guard let row = rows.first, let url = row.resolveURL() else { throw MediaResolverError.missing(source) }
             if row.kindEnum == .image { return .file(url, naturalDuration: nil, naturalSize: nil) }
             return .file(url, naturalDuration: row.durationSeconds > 0 ? row.durationSeconds : nil, naturalSize: row.width > 0 ? CGSize(width: row.width, height: row.height) : nil)

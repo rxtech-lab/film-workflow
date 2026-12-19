@@ -17,6 +17,7 @@ struct LibraryRow: Identifiable, Hashable {
     /// Added to this film from the marketplace, and so never offered back to
     /// it: republishing someone else's item is not a thing to invite.
     var isFromMarketplace = false
+    var isBlender = false
     /// Multi-language translation metadata for Remotion, Narrative, Caption, and Sequence rows.
     var supportsTranslation = false
     var sourceLanguage: String = ""
@@ -97,7 +98,7 @@ struct LibraryIndex {
         }
         rows += imported.map { a in
             LibraryRow(id: LibraryItemID(kind: .imported, id: a.id), name: a.name, subtitle: a.dimensionsLabel, updatedAt: a.updatedAt, groupID: a.groupID,
-                       dragItem: a.dragItem, versions: [], isFromMarketplace: a.marketplaceItemId != nil)
+                       dragItem: a.canDrag ? a.dragItem : nil, versions: [], isFromMarketplace: a.marketplaceItemId != nil, isBlender: a.isBlender)
         }
         rows += recordings.map { p in
             let newest = p.visibleTakes.max { $0.createdAt < $1.createdAt }
@@ -395,10 +396,16 @@ struct FootageCell: Identifiable, Hashable {
         self.previewSource = (footage as? any LibPreviewableProtocol)?.makeLibPreviewSource()
         self.duration = previewSource?.duration ?? footage.knownDuration
         self.drag = footage.dragItem
-        self.isTimelineDraggable = true
+        self.isTimelineDraggable = footage.canDrag
         self.captionStyle = (footage as? CaptionProject)?.captionStyle
         self.captionAudioURL = (footage as? CaptionProject).flatMap { $0.hasAudio ? $0.audioURL : nil }
-        self.previewFPS = (footage as? RemotionProject)?.compositionFps ?? 30
+        if let scene = (footage as? ImportedAsset)?.blenderLink?.movie?.scene {
+            // The library stage uses an integer clock. The movie retains its
+            // rational timestamps, including when only every nth frame was rendered.
+            self.previewFPS = max(1, Int((scene.fps / Double(max(1, scene.step))).rounded()))
+        } else {
+            self.previewFPS = (footage as? RemotionProject)?.compositionFps ?? 30
+        }
         self.previewDirectory = (footage as? RemotionProject)?.activeProjectDir.standardizedFileURL
         self.previewDirectories = []
     }

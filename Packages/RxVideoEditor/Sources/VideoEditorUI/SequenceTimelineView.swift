@@ -79,6 +79,10 @@ public struct SequenceTimelineView: View {
     /// Called when a clip body is double-clicked, to open what the clip contains (a nested
     /// composition, say). Nil leaves double-clicks to the speed and volume strips only.
     let onOpenClip: ((Clip) -> Void)?
+    /// Linked movies keep their source ID across replacements. Use their
+    /// current clip duration and revision-aware filmstrip instead of caches
+    /// keyed solely by the stable ID.
+    let linkedSourceBadges: [String: String]
 
     @Binding private var pixelsPerSecond: Double
     /// Whether moving the pointer across the lanes previews the frame under
@@ -167,6 +171,7 @@ public struct SequenceTimelineView: View {
         onInspectEffects: ((UUID) -> Void)? = nil,
         onInspectTransition: ((UUID) -> Void)? = nil,
         onOpenClip: ((Clip) -> Void)? = nil,
+        linkedSourceBadges: [String: String] = [:],
         trackTypeNames: [UUID: String]? = nil
     ) {
         _timeline = timeline
@@ -188,6 +193,7 @@ public struct SequenceTimelineView: View {
         self.onInspectEffects = onInspectEffects
         self.onInspectTransition = onInspectTransition
         self.onOpenClip = onOpenClip
+        self.linkedSourceBadges = linkedSourceBadges
         self.trackTypeNames = trackTypeNames
     }
 
@@ -1194,7 +1200,7 @@ public struct SequenceTimelineView: View {
                 // The poster is keyed on the source alone and never redrawn for a
                 // new revision, so recording lanes — whose picture is generated
                 // from presentation data — take the filmstrip only.
-                if isRecordingLane == false, let image = thumbnails[clip.source.id] {
+                if isRecordingLane == false, linkedSourceBadges[clip.source.id] == nil, let image = thumbnails[clip.source.id] {
                     Image(decorative: image, scale: 1)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -1234,7 +1240,7 @@ public struct SequenceTimelineView: View {
             }
             VStack(spacing: 0) {
                 if showsSpeed { speedOverlay(displayedClip, width: width) }
-                Text(clip.source.displayName)
+                clipTitle(clip, width: width)
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -1392,10 +1398,32 @@ public struct SequenceTimelineView: View {
             }
         }
         .task(id: clip.source.id) {
+            guard linkedSourceBadges[clip.source.id] == nil else { return }
             if !isRecordingLane { await loadThumbnail(for: clip.source) }
             await loadSourceDuration(for: clip)
         }
         .help("\(clip.source.displayName) · \(Timecode.string(seconds: clip.duration, fps: timeline.fps))")
+    }
+
+    @ViewBuilder
+    private func clipTitle(_ clip: Clip, width: CGFloat) -> some View {
+        if let badge = linkedSourceBadges[clip.source.id] {
+            HStack(spacing: 4) {
+                HStack(spacing: 2) {
+                    Image(systemName: "cube.fill")
+                    if width >= 100 { Text(badge) }
+                }
+                .font(.system(size: 9, weight: .semibold))
+                .padding(.horizontal, 3)
+                .background(.orange, in: RoundedRectangle(cornerRadius: 3))
+                .foregroundStyle(.black)
+                Text(clip.source.displayName)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(badge), \(clip.source.displayName)")
+        } else {
+            Text(clip.source.displayName)
+        }
     }
 
     /// A zoom clip shows what it does: how far it zooms, and the ramp in and
@@ -1554,7 +1582,7 @@ public struct SequenceTimelineView: View {
                 guard dragState.clipID == clip.id else { return }
                 var preview = timeline
                 let delta = value.translation.width / pixelsPerSecond
-                let natural = sourceDurations[clip.source.id] ?? clip.sourceDuration
+                let natural = naturalDuration(of: clip)
                 do {
                     switch dragState.mode {
                     case .trimLeading:
@@ -1599,7 +1627,7 @@ public struct SequenceTimelineView: View {
                 guard dragState.clipID == clip.id else { return }
                 if let rejection = dragState.rejection { editError = rejection; return }
                 guard let preview = dragState.previewClip else { return }
-                let natural = sourceDurations[clip.source.id] ?? clip.sourceDuration
+                let natural = naturalDuration(of: clip)
                 performEdit {
                     switch dragState.mode {
                     case .trimLeading:
@@ -1636,6 +1664,11 @@ public struct SequenceTimelineView: View {
             }
         }
         return TimelineEditor.canShiftLanes(timeline, clipIDs: clipIDs, by: offset) ? offset : 0
+    }
+
+    private func naturalDuration(of clip: Clip) -> TimeInterval? {
+        if linkedSourceBadges[clip.source.id] != nil { return clip.sourceDuration }
+        return sourceDurations[clip.source.id] ?? clip.sourceDuration
     }
 
     private func loadSourceDuration(for clip: Clip) async {
@@ -1761,6 +1794,8 @@ public struct SequenceTimelineView: View {
     }
 
     private func loadThumbnail(for source: ClipSource) async {
+        // A drag preview of a linked movie must read the current version.
+        if linkedSourceBadges[source.id] != nil { thumbnails[source.id] = nil }
         guard thumbnails[source.id] == nil, let resolver, source.kind != .audio, source.kind != .captions, source.kind != .zoom else { return }
         if let image = await resolver.thumbnail(for: source, at: 0.5) {
             thumbnails[source.id] = image

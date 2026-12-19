@@ -171,7 +171,7 @@ final class AgentController {
         _ = await MarketplaceAuthoringService.shared.refreshAccess()
         guard !Task.isCancelled else { return }
         let container = ProjectDocumentController.shared.document(for: thread)?.container
-            ?? ProjectDocumentController.shared.activeDocument?.container
+            ?? ProjectDocumentController.shared.activeFilm?.container
 
         do {
             _ = try await agent(for: thread, context: context, container: container)
@@ -202,10 +202,6 @@ final class AgentController {
         transcriptTasks.removeValue(forKey: threadID)?.cancel()
         agentACPConfigurations.removeValue(forKey: threadID)
         agentRuntimeRevisions.removeValue(forKey: threadID)
-        // The mode goes with the agent: it gates which tools the CLI approval
-        // hook allows, and a torn-down wizard thread must not keep answering
-        // for a Simple mode allowlist.
-        threadModes[threadID] = nil
         guard let agent = agents.removeValue(forKey: threadID) else {
             runs[threadID] = nil
             drafts[threadID] = nil
@@ -223,28 +219,6 @@ final class AgentController {
         thread.backendOverride ?? AgentSettings.shared.defaultBackend
     }
 
-    static let wizardToolIterations = 40
-
-    /// Each live thread's mode, so the CLI approval hook can answer for the
-    /// right allowlist. Keyed by id because the hook only knows the thread it
-    /// was built for, not the SwiftData row.
-    private var threadModes: [UUID: AgentThreadMode] = [:]
-
-    func mode(forThreadID id: UUID?) -> AgentThreadMode {
-        guard let id else { return .conversation }
-        return threadModes[id] ?? .conversation
-    }
-
-    /// How this thread's engine spells an MCP tool name.
-    ///
-    /// A CLI engine discovers the app's tools through an MCP server and
-    /// namespaces every one of them; an in-process client speaks MCP itself and
-    /// sees the bare name. A prompt that names the wrong one describes a tool
-    /// the model cannot find.
-    func toolNamePrefix(for thread: AgentThread) -> String {
-        backend(for: thread).isCommandLine ? "mcp__\(AgentMCPBridge.serverKey)__" : ""
-    }
-
     /// The tool a thread is running right now, phrased for a status line, or
     /// nil when nothing is in flight.
     func activeToolLabel(for thread: AgentThread) -> String? {
@@ -254,17 +228,6 @@ final class AgentController {
             .last { !$0.isComplete }
         guard let active else { return nil }
         return AgentToolLabels.progressLabel(for: MCPToolName.bare(active.name))
-    }
-
-    /// The assistant's last piece of prose, for a summary line outside the
-    /// transcript.
-    func lastAssistantText(for thread: AgentThread) -> String? {
-        guard let agent = agents[thread.id] else { return nil }
-        let text = agent.thread.messages
-            .last { $0.role == .assistant && !$0.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }?
-            .plainText
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return (text?.isEmpty == false) ? text : nil
     }
 
     /// The model a thread's next turn will run on for `backend`: its own pin,
@@ -344,10 +307,7 @@ final class AgentController {
 
     /// Tells the model what the user decided somewhere outside the transcript.
     ///
-    /// Simple mode asks its questions as wizard pages, so without this the
-    /// agent's next turn would begin with no idea which template or which
-    /// options came back. The note goes to both transcripts: the persisted one
-    /// the UI shows, and the SDK's, which is what the model actually replays.
+    /// Update both the persisted transcript and the history the SDK replays.
     func recordDecision(_ note: String, thread: AgentThread, context: ModelContext) {
         _ = AgentTranscriptStore.append(
             role: .system,
@@ -533,7 +493,7 @@ final class AgentController {
             // `.default` rather than `.bypassPermissions` is load-bearing:
             // bypass turns off the very pipeline that carries `--allowedTools`,
             // which would hand a coding agent an unscoped shell.
-            permissions: AgentPolicyPermissions(threadID: thread.id),
+            permissions: AgentPolicyPermissions(),
             permissionMode: .default
         )
 
@@ -595,24 +555,17 @@ final class AgentController {
         logger.info("\(summary, privacy: .public)")
 
         let policy = AgentSettings.shared.writePolicy
-        let mode = thread.mode
-        let appTools = AgentToolPolicy.toolNames(policy: policy, mode: mode)
-        let builtIns = AgentToolPolicy.builtInTools(mode: mode)
+        let appTools = AgentToolPolicy.toolNames(policy: policy)
+        let builtIns = AgentToolPolicy.builtInTools
         // Built-ins go on the allowlist for every engine, not just the CLI
         // ones. An allowlist filters, it never conjures: an in-process client
         // only ever sees what our MCP server advertises, so naming `Bash` here
         // cannot hand one a shell. Gating it on the backend instead would leave
         // a stale list behind whenever a thread switches engines between turns.
         agent.allowedTools = appTools + builtIns
-        agent.disallowedTools = AgentToolPolicy.disallowedToolNames(policy: policy, mode: mode)
-        // A wizard run spends a whole turn researching or building and is
-        // tool-heavy by design; the conversational default would cut it off
-        // partway through a cut.
-        agent.maxToolIterations = mode.isSimpleMode
-            ? max(AgentSettings.shared.maxIterations, Self.wizardToolIterations)
-            : AgentSettings.shared.maxIterations
+        agent.disallowedTools = AgentToolPolicy.disallowedToolNames(policy: policy)
+        agent.maxToolIterations = AgentSettings.shared.maxIterations
         agent.workingDirectory = workingDirectory(for: thread)
-        threadModes[thread.id] = mode
 
         agent.context = AgentPrompts.context(
             target: thread.target,
@@ -622,7 +575,6 @@ final class AgentController {
             // nothing but MCP is how a turn ends in an apology.
             builtInToolNames: backend.isCommandLine ? builtIns : [],
             policy: policy,
-            mode: mode,
             context: container.map { ModelContext($0) },
             // A CLI agent namespaces every MCP tool it discovers; an in-process
             // client speaks MCP itself and sees the bare name. The prompt has to
@@ -644,7 +596,7 @@ final class AgentController {
         if let document = ProjectDocumentController.shared.document(for: thread) {
             return document.packageURL
         }
-        return ProjectDocumentController.shared.activeDocument?.packageURL
+        return ProjectDocumentController.shared.activeFilm?.packageURL
             ?? FileStorage.appSupportURL
     }
 

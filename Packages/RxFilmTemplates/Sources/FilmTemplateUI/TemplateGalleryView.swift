@@ -1,8 +1,6 @@
 import FilmTemplateKit
 import SwiftUI
 
-/// The page "New Film" lands on: guided templates by group, plus the escape
-/// hatch to the old empty-film flow.
 public struct TemplateGalleryView: View {
     let groups: [(group: FilmTemplateGroup, templates: [FilmTemplate])]
     let onPick: (FilmTemplate) -> Void
@@ -22,7 +20,6 @@ public struct TemplateGalleryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
                 header
-                    .templateTip(.gallery)
 
                 ForEach(groups, id: \.group) { entry in
                     VStack(alignment: .leading, spacing: 10) {
@@ -40,7 +37,6 @@ public struct TemplateGalleryView: View {
                         ) {
                             ForEach(entry.templates) { template in
                                 TemplateGalleryCard(template: template) {
-                                    FilmTemplateTip.gallery.didPerform()
                                     onPick(template)
                                 }
                             }
@@ -61,7 +57,7 @@ public struct TemplateGalleryView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Start a new film")
                 .font(.system(size: 24, weight: .bold, design: .rounded))
-            Text("Pick a starting point. We'll ask a few questions, then build a first cut you can refine in the editor.")
+            Text("Choose a template or start with an empty timeline.")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -95,10 +91,6 @@ struct TemplateGalleryCard: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
-
-                Label("Guided", systemImage: "sparkles")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.tertiary)
             }
             .frame(maxWidth: .infinity, minHeight: 168, alignment: .leading)
             .padding(14)

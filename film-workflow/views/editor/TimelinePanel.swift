@@ -108,7 +108,14 @@ struct TimelinePanel: View {
                 selectedTransitionID: state.selectedTransitionID,
                 onInspectEffects: { state.inspectEffects($0) },
                 onInspectTransition: { state.inspectTransition($0) },
-                onOpenClip: { clip in openComposition(for: clip) }
+                onOpenClip: { clip in
+                    if let asset = BlenderWorkspace.linkedAsset(for: clip.source, in: modelContext) {
+                        document.blender.perform(.open, on: asset)
+                    } else {
+                        openComposition(for: clip)
+                    }
+                },
+                linkedSourceBadges: document.blender.badges
             )
             .alert("Couldn’t add footage", isPresented: Binding(get: { dropError != nil }, set: { if !$0 { dropError = nil } })) {
                 Button("OK") { dropError = nil }
@@ -290,6 +297,11 @@ struct TimelinePanel: View {
                 state.selectedClipID = ids.first
             } catch { dropError = error.localizedDescription }
             return
+        }
+        var item = item
+        if let asset = BlenderWorkspace.linkedAsset(for: item.source, in: modelContext) {
+            guard asset.canDrag else { dropError = "Render this Blender scene before adding it."; return }
+            item = asset.dragItem
         }
         var duration = item.duration ?? 0
         if duration <= 0, item.source.kind != .image {

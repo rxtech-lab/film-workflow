@@ -5,6 +5,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #if DEBUG
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { @MainActor in await RemotionFootageUITestFixture.openIfRequested() }
+        BroadcastUITestFixture.openIfRequested()
         TimelineTrackUITestFixture.openIfRequested()
         NarrativeCaptionUITestFixture.openIfRequested()
         CaptionPerformanceUITestFixture.openIfRequested()
@@ -27,6 +28,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ProjectDocumentController.shared.saveAll()
         #if os(macOS)
         Task { @MainActor in
+            for document in ProjectDocumentController.shared.openDocuments {
+                await document.broadcastDesk?.close()
+            }
             if RecordingSession.shared.isActive { await RecordingSession.shared.stop() }
             RemotionProjectWatcher.stopAll()
             sender.reply(toApplicationShouldTerminate: true)

@@ -75,20 +75,25 @@ enum MotionSequenceEngine {
             }
         }
         let reversedFiles = Set(timeline.renderedClips.filter(\.isReversed).compactMap { sources.media[$0.source.id]?.fileURL })
-        let probed = await Task.detached(priority: .userInitiated) { () -> [(URL, CGSize?, TimeInterval?, URL?)] in
-            var result: [(URL, CGSize?, TimeInterval?, URL?)] = []
+        let blenderRoot = document.storage.blenderRoot.standardizedFileURL.path + "/"
+        let probed = await Task.detached(priority: .userInitiated) { () -> [(URL, CGSize?, TimeInterval?, URL?, TimeInterval?)] in
+            var result: [(URL, CGSize?, TimeInterval?, URL?, TimeInterval?)] = []
             for (url, kind) in files {
-                let reversed = reversedFiles.contains(url) ? try? await ReversedAudioCache.shared.file(for: url) : nil
+                // Read the clock from the pinned movie, even if the linked scene
+                // has been re-rendered since this export began.
+                let blender = url.standardizedFileURL.path.hasPrefix(blenderRoot)
+                let reversed = !blender && reversedFiles.contains(url) ? try? await ReversedAudioCache.shared.file(for: url) : nil
                 if kind == .image {
-                    result.append((url, imageSize(url), nil, reversed))
+                    result.append((url, imageSize(url), nil, reversed, nil))
                 } else {
-                    let (size, duration) = await videoInfo(url)
-                    result.append((url, size, duration, reversed))
+                    let (size, duration, step) = await videoInfo(url, readFrameDuration: blender)
+                    result.append((url, size, duration, reversed, step))
                 }
             }
             return result
         }.value
-        for (url, size, duration, reversed) in probed {
+        for (url, size, duration, reversed, step) in probed {
+            if let step, step.isFinite, step > 0 { sources.imageSequenceFrameDurations[url] = step }
             if let size { sources.naturalSizes[url] = size }
             if let duration { sources.durations[url] = duration }
             if let reversed { sources.reversedAudio[url] = reversed }
@@ -135,16 +140,17 @@ enum MotionSequenceEngine {
     }
 
     /// Oriented size, as MotionSwift decodes with the preferred transform applied.
-    nonisolated static func videoInfo(_ url: URL) async -> (CGSize?, TimeInterval?) {
+    nonisolated static func videoInfo(_ url: URL, readFrameDuration: Bool = false) async -> (CGSize?, TimeInterval?, TimeInterval?) {
         let asset = AVURLAsset(url: url)
         let duration = try? await CMTimeGetSeconds(asset.load(.duration))
         guard let track = try? await asset.loadTracks(withMediaType: .video).first,
               let natural = try? await track.load(.naturalSize),
               let transform = try? await track.load(.preferredTransform) else {
-            return (nil, duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil })
+            return (nil, duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }, nil)
         }
         let oriented = CGRect(origin: .zero, size: natural).applying(transform).size
-        return (CGSize(width: abs(oriented.width), height: abs(oriented.height)), duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil })
+        let step = readFrameDuration ? try? await track.load(.minFrameDuration).seconds : nil
+        return (CGSize(width: abs(oriented.width), height: abs(oriented.height)), duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }, step)
     }
 
     // MARK: Compile

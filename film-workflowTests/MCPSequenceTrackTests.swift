@@ -20,19 +20,17 @@ struct MCPSequenceTrackTests {
         return try JSONDecoder().decode(Timeline.self, from: JSONSerialization.data(withJSONObject: object))
     }
 
-    @Test("Track creation is callable in conversations and Simple mode under either write policy")
+    @Test("Track creation is callable under either write policy")
     func toolAvailability() throws {
         for policy in AgentWritePolicy.allCases {
-            for mode in [AgentThreadMode.conversation, .simpleMode(templateID: "company-intro-video")] {
-                let descriptor = try #require(AgentToolPolicy.descriptors(policy: policy, mode: mode)
-                    .first { $0.name == "sequence_add_track" })
-                let properties = try #require(descriptor.inputSchema["properties"] as? [String: Any])
-                #expect(properties["film"] != nil)
-                #expect(descriptor.inputSchema["required"] as? [String] == ["sequence_id", "kind"])
-                let kind = try #require(properties["kind"] as? [String: Any])
-                #expect(kind["enum"] as? [String] == ["video", "audio", "overlay", "caption"])
-                #expect(AgentToolPolicy.allows(descriptor.name, policy: policy, mode: mode))
-            }
+            let descriptor = try #require(AgentToolPolicy.descriptors(policy: policy)
+                .first { $0.name == "sequence_add_track" })
+            let properties = try #require(descriptor.inputSchema["properties"] as? [String: Any])
+            #expect(properties["film"] != nil)
+            #expect(descriptor.inputSchema["required"] as? [String] == ["sequence_id", "kind"])
+            let kind = try #require(properties["kind"] as? [String: Any])
+            #expect(kind["enum"] as? [String] == ["video", "audio", "overlay", "caption"])
+            #expect(AgentToolPolicy.allows(descriptor.name, policy: policy))
         }
     }
 
@@ -164,10 +162,8 @@ struct MCPSequenceTrackTests {
             #expect(try await readTimeline(sequenceID: sequence.id, container: container) == saved)
         }
         for policy in AgentWritePolicy.allCases {
-            for mode in [AgentThreadMode.conversation, .simpleMode(templateID: "company-intro-video")] {
-                #expect(AgentToolPolicy.toolNames(policy: policy, mode: mode).contains("sequence_reorder_tracks"))
-                #expect(AgentToolPolicy.allows("sequence_reorder_tracks", policy: policy, mode: mode))
-            }
+            #expect(AgentToolPolicy.toolNames(policy: policy).contains("sequence_reorder_tracks"))
+            #expect(AgentToolPolicy.allows("sequence_reorder_tracks", policy: policy))
         }
     }
 

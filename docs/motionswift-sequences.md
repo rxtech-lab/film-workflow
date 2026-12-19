@@ -1,7 +1,6 @@
 # Sequences rendered by MotionSwift
 
-Every picture in the app — sequences, library footage, the simple-mode preview and exports — is drawn by
-MotionSwift. There is no AVFoundation compositor fallback; AVFoundation only keeps the clock and plays file audio.
+MotionSwift draws sequences, library footage and exports in the video editor. There is no AVFoundation compositor fallback; AVFoundation only keeps the clock and plays file audio.
 The timeline model, editing operations and undo stay in `VideoEditorCore`; only drawing moved.
 
 ## How a sequence becomes a film

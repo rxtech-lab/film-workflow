@@ -29,6 +29,7 @@ final class SequenceProject: GroupableProject {
 
     @Transient private var cachedTimeline: Timeline?
     @Transient private var cachedTimelineData: Data?
+    @Transient private var undoEntries = NSHashTable<TimelineUndoEntry>.weakObjects()
 
     init(name: String) {
         self.name = name
@@ -88,11 +89,31 @@ final class SequenceProject: GroupableProject {
     func editTimeline(_ newValue: Timeline, undoManager: UndoManager?, actionName: String = String(localized: "Edit Timeline")) {
         let previous = timeline
         guard previous != newValue else { return }
-        undoManager?.registerUndo(withTarget: self) { [weak undoManager] sequence in
-            sequence.editTimeline(previous, undoManager: undoManager, actionName: actionName)
+        if let undoManager {
+            // A separate target lets a media replacement retire only the cuts
+            // that are no longer possible. The undo stack owns the snapshots.
+            let entry = TimelineUndoEntry(previous, manager: undoManager)
+            undoEntries.add(entry)
+            undoManager.registerUndo(withTarget: entry) { [weak self, entry] _ in
+                self?.editTimeline(entry.timeline, undoManager: entry.manager, actionName: actionName)
+            }
+            undoManager.setActionName(actionName)
         }
-        undoManager?.setActionName(actionName)
         timeline = newValue
+    }
+
+    func refreshTimelineUndo(_ update: (Timeline) -> Timeline?) {
+        for entry in undoEntries.allObjects {
+            if let timeline = update(entry.timeline) {
+                entry.timeline = timeline
+            } else {
+                entry.manager?.removeAllActions(withTarget: entry)
+            }
+        }
+    }
+
+    func discardTimelineUndo() {
+        refreshTimelineUndo { _ in nil }
     }
 
     // MARK: - Multi-language support
@@ -185,5 +206,15 @@ final class SequenceProject: GroupableProject {
         guard activeLanguage != code else { return }
         activeLanguage = code
         updatedAt = Date()
+    }
+}
+
+private final class TimelineUndoEntry {
+    var timeline: Timeline
+    weak var manager: UndoManager?
+
+    init(_ timeline: Timeline, manager: UndoManager) {
+        self.timeline = timeline
+        self.manager = manager
     }
 }

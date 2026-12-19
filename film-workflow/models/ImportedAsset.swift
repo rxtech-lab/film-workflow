@@ -33,6 +33,9 @@ final class ImportedAsset: GroupableProject {
     var bookmarkData: Data?
     var bookmarkIsSecurityScoped: Bool = false
     var captureMetadata: Data?
+    /// Optional for lightweight migration of existing film stores. The original
+    /// bookmark always points to the scene. Only the movie is package-relative.
+    var externalSourceData: Data?
     var originalPath: String = ""
 
     var durationSeconds: Double = 0
@@ -54,12 +57,23 @@ final class ImportedAsset: GroupableProject {
         set { kind = newValue.rawValue }
     }
 
-    var isReferenced: Bool { relativePath == nil }
+    var isReferenced: Bool { isBlender || relativePath == nil }
 
     var thumbnailURL: URL? { thumbnailFilePath.map { ProjectStorage.for(model: self).absoluteURL(for: $0) } }
 
     /// The media file, resolving a bookmark when the asset is referenced.
     func resolveURL() -> URL? {
+        if isBlender {
+            guard let movie = blenderLink?.movie, movie.relativePath == relativePath,
+                  movie.relativePath.hasPrefix("Media/Blender/\(id.uuidString)/Renders/"),
+                  !movie.relativePath.contains(".."), movie.relativePath.hasSuffix(".mov") else { return nil }
+            let storage = ProjectStorage.for(model: self)
+            let url = storage.absoluteURL(for: movie.relativePath)
+            guard storage.containsBlenderFile(url), movie.byteCount > 0,
+                  BlenderFingerprint(url)?.size == movie.byteCount,
+                  FileManager.default.isReadableFile(atPath: url.path) else { return nil }
+            return url
+        }
         if let relativePath {
             return ProjectStorage.for(model: self).absoluteURL(for: relativePath)
         }
@@ -82,7 +96,11 @@ final class ImportedAsset: GroupableProject {
         var parts: [String] = []
         if durationSeconds > 0 { parts.append("\(Int(durationSeconds.rounded()))s") }
         if width > 0, height > 0 { parts.append("\(width)×\(height)") }
-        parts.append(isReferenced ? "referenced" : "copied")
+        if let link = blenderLink, let scene = link.movie?.scene ?? link.scene {
+            parts.append("\((scene.fps / Double(max(1, scene.step))).formatted(.number.precision(.fractionLength(0...3)))) fps")
+        } else {
+            parts.append(isReferenced ? "referenced" : "copied")
+        }
         return parts.joined(separator: " · ")
     }
 }

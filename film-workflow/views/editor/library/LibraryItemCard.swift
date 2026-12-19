@@ -14,6 +14,7 @@ struct LibraryItemCard: View {
     var onSelectLanguage: (String) -> Void = { _ in }
     var onAddLanguage: () -> Void = {}
 
+    @Environment(BlenderWorkspace.self) private var blender: BlenderWorkspace?
     @State private var loadedDuration: TimeInterval?
 
     private var duration: TimeInterval? { footage?.duration ?? loadedDuration }
@@ -48,7 +49,9 @@ struct LibraryItemCard: View {
                 }
             }
             .overlay(alignment: .topLeading) {
-                if row.versions.count > 1 {
+                if row.isBlender {
+                    BlenderBadge().padding(4)
+                } else if row.versions.count > 1 {
                     Label("\(row.versions.count)", systemImage: "square.stack")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.white)
@@ -68,10 +71,17 @@ struct LibraryItemCard: View {
                 .font(.caption.weight(.medium))
                 .lineLimit(1)
             HStack(spacing: 4) {
-                Label(row.id.kind.displayName, systemImage: row.id.kind.systemImage)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                if row.isBlender, let blender, let asset = blender.assets[row.id.id] {
+                    let status = blender.status(asset)
+                    Text(status).font(.caption2.weight(.medium))
+                        .foregroundStyle(status == "Ready" ? Color.secondary : Color.orange)
+                        .lineLimit(1).help(status)
+                } else {
+                    Label(row.id.kind.displayName, systemImage: row.id.kind.systemImage)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 if row.supportsTranslation, !row.supportedLanguages.isEmpty {
                     Text("·")
                         .font(.caption2)
@@ -83,6 +93,11 @@ struct LibraryItemCard: View {
                         .foregroundStyle(row.activeLanguage.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
                         .lineLimit(1)
                 }
+            }
+            if row.isBlender, let link = blender?.assets[row.id.id]?.blenderLink, let scene = link.movie?.scene ?? link.scene {
+                let rate = scene.fps / Double(max(1, scene.step))
+                Text("\(scene.width)×\(scene.height) · \(rate.formatted(.number.precision(.fractionLength(0...3)))) fps")
+                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
         .frame(minWidth: 0,

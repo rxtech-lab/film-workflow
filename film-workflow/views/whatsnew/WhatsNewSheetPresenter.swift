@@ -78,7 +78,6 @@ private struct WhatsNewSheetPresenter: ViewModifier {
         case .exploreMarketplace:
             openWindow(id: MarketplaceWindowID.value)
         case .startNewFilm:
-            AppNavigation.shared.requestWelcomeRoute(.gallery)
             openWindow(id: WelcomeWindowID.value)
         case .openRenderQueue:
             openWindow(id: RenderQueueWindowID.value)

@@ -80,6 +80,7 @@ struct MotionSequenceStage: View {
         .modifier(MotionPreviewResolution(player: player, width: timeline.width, height: timeline.height))
         .onChange(of: controller.currentTime) { follow() }
         .onChange(of: controller.isPlaying) { follow(force: true) }
+        .onChange(of: document.blender.revision) { reloadToken += 1 }
         .onReceive(NotificationCenter.default.publisher(for: .remotionPreviewChanged)) { _ in
             // A nested composition changed on disk; its sources are read when the film is composed.
             if timeline.renderedClips.contains(where: { $0.source.kind == .remotion }) { reloadToken += 1 }

@@ -23,14 +23,7 @@ enum BackendImageClient {
 
     /// The image model a generation will actually be billed against.
     ///
-    /// The catalog is curated server-side and the saved id is not: Settings
-    /// keeps whatever was picked in the Keychain forever, and a Simple mode run
-    /// never visits Settings at all. So the saved id is routinely empty or
-    /// names a model the catalog has since dropped — and the backend answers
-    /// both with a 400, never with a substitution. Use the saved id only while
-    /// the catalog still offers it; otherwise take the catalog's own default,
-    /// or its first entry.
-    ///
+    /// An unavailable or unset selection falls back to the catalog default.
     /// Returns the id unchanged when the catalog cannot be reached, so an
     /// offline picker's choice is still attempted rather than blanked.
     static func resolvedModel(preferred: String, forceRefresh: Bool = false) async throws -> String {

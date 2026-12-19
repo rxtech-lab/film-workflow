@@ -1,10 +1,6 @@
 import Foundation
 
 /// Plain-language names for what a tool is doing.
-///
-/// The wizard shows one line of status instead of a transcript, so a raw tool
-/// name would be the only thing a user sees during a long build. Anything not
-/// listed falls back to a readable form of its own name.
 nonisolated enum AgentToolLabels {
     static func progressLabel(for tool: String) -> String {
         if let known = labels[tool] { return known }
@@ -54,10 +50,6 @@ nonisolated enum AgentToolLabels {
         "caption_set_translations": String(localized: "Saving caption translations…"),
         "podcast_set_translation": String(localized: "Saving narration translation…"),
         "sequence_set_language": String(localized: "Updating sequence languages…"),
-        "wizard_present_templates": String(localized: "Preparing template options…"),
-        "wizard_skip_templates": String(localized: "Looking for another way in…"),
-        "wizard_present_options": String(localized: "Preparing your choices…"),
-        "wizard_report_progress": String(localized: "Working…"),
         // The engine's own tools. Capitalised, so the `_`-splitting fallback
         // would leave them as bare "Bash…".
         "Bash": String(localized: "Running a command…"),

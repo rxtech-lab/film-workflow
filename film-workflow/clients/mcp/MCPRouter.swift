@@ -11,9 +11,9 @@ enum MCPRouter {
         let controller = ProjectDocumentController.shared
         if let raw = request.headers["x-rxfilm-document"], let id = UUID(uuidString: raw),
            let doc = controller.document(id: id) {
-            return doc.container
+            return doc.metadata.mode == .video ? doc.container : nil
         }
-        return controller.activeDocument?.container
+        return controller.activeFilm?.container
     }
 
     static func handle(

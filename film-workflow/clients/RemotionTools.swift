@@ -169,9 +169,6 @@ enum RemotionTools {
     ) async throws -> GeneratedImageOutput {
         try await MainActor.run { try AIRoute.requireSubscription() }
         let imageConfig = (try? AppConfig.loadFromKeychain())
-        // Settings is optional here: a composition built inside a Simple mode
-        // run has no one to visit it, so an unset choice falls through to the
-        // catalog's own default rather than refusing to generate.
         let model = try await BackendImageClient.resolvedModel(
             preferred: imageConfig?.subscriptionImageModel ?? ""
         )

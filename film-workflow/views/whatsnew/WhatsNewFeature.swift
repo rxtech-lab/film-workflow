@@ -103,30 +103,6 @@ struct WhatsNewFeature: Identifiable {
             ]
         ),
         WhatsNewFeature(
-            id: "simple-mode-guided-creation",
-            title: "Simple mode",
-            subtitle: "Answer a few questions. Get a first cut.",
-            imageName: "WhatsNewSimpleModeGenerated",
-            highlights: [
-                Highlight(
-                    icon: "square.grid.2x2",
-                    title: "Start from a template",
-                    detail: "New Film opens a gallery of guided starting points. Company intro video is first; more are coming."
-                ),
-                Highlight(
-                    icon: "globe",
-                    title: "Built from your website and your footage",
-                    detail: "Give us your site, a sentence about the film and any clips you have. We find a matching template and ask how it should look."
-                ),
-                Highlight(
-                    icon: "play.rectangle",
-                    title: "Watch it come together",
-                    detail: "The preview follows along as each shot lands. Ask for changes in plain words, then open it in the full editor."
-                ),
-            ],
-            callToAction: .startNewFilm
-        ),
-        WhatsNewFeature(
             id: "background-rendering-queue",
             title: "Background rendering",
             subtitle: "Keep editing while your media gets ready.",

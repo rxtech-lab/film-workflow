@@ -12,6 +12,7 @@ struct LibraryGrid: View {
     let onMove: (LibraryItemID, UUID?) -> Void
     let onCreate: (FootageKind, UUID?) -> Void
     let onImport: () -> Void
+    @Environment(BlenderWorkspace.self) private var blender: BlenderWorkspace?
     @Environment(\.openWindow) private var openWindow
     let onCreateGroup: () -> Void
     let onRenameGroup: (ProjectGroup) -> Void
@@ -130,6 +131,14 @@ struct LibraryGrid: View {
         })
         .accessibilityAction { selection = row.id }
         .contextMenu {
+            if row.isBlender, let blender, let asset = blender.assets[row.id.id] {
+                Button("Open in Blender", systemImage: "arrow.up.forward.app") { blender.perform(.open, on: asset) }
+                Button(asset.relativePath == nil ? "Render" : "Render Again", systemImage: "film") {
+                    blender.perform(.render, on: asset)
+                }
+                Button("Relink…", systemImage: "link") { blender.relink(asset) }
+                Divider()
+            }
             if row.id.kind == .remotion {
                 Button { onOpen(row) } label: { Label("Open Composition", systemImage: "sparkles.rectangle.stack") }
                     .help("Edit the composition's elements on the timeline and canvas")

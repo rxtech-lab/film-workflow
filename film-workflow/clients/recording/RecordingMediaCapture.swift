@@ -587,6 +587,7 @@ nonisolated final class SharedWebcamMicrophoneCapture: NSObject, AVCaptureAudioD
     private var disconnectObserver: NSObjectProtocol?
     var onMeter: (@Sendable (Double, Double) -> Void)?
     var onFreshAudioSample: (@Sendable () -> Void)?
+    var onAudioBuffer: (@Sendable (CMSampleBuffer, CMClock?) -> Void)?
     var onFailure: (@Sendable (String, String) -> Void)?
 
     init(deviceID: String) throws {
@@ -652,6 +653,7 @@ nonisolated final class SharedWebcamMicrophoneCapture: NSObject, AVCaptureAudioD
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard CMSampleBufferDataIsReady(sampleBuffer) else { return }
         onFreshAudioSample?()
+        onAudioBuffer?(sampleBuffer, session.synchronizationClock)
         let now = CMClockGetTime(CMClockGetHostTimeClock()).seconds
         if now - lastMeterTime > 0.06 {
             lastMeterTime = now
