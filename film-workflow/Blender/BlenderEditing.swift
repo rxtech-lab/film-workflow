@@ -49,7 +49,7 @@ final class BlenderEditing {
                     scene: draft.design.scene, rendered: asset.blenderLink?.movie?.scene)
                 baseline = draft
                 clipID = clip?.id
-                session = BlenderEditorSession(asset: asset, design: draft.design, frame: frame)
+                session = BlenderEditorSession(asset: asset, design: draft.design, frame: frame, fingerprint: draft.fingerprint)
             } catch {
                 guard !Task.isCancelled else { return }
                 if BlenderInstallationService.shared.installation == nil, asset.blenderSourceURL() != nil {
@@ -82,7 +82,8 @@ final class BlenderEditing {
             let draft = try await BlenderAuthoring.load(session.asset)
             guard !Task.isCancelled, self.session === session, cleanRevision == revision, busy == nil else { return }
             session.pause()
-            let updated = BlenderEditorSession(asset: session.asset, design: draft.design, frame: session.frame)
+            let updated = BlenderEditorSession(asset: session.asset, design: draft.design, frame: session.frame,
+                                               fingerprint: draft.fingerprint)
             if draft.design.nodes.contains(where: { $0.id == session.selection }) {
                 updated.selection = session.selection
             }
@@ -164,7 +165,7 @@ final class BlenderEditing {
                     throw BlenderFailure("The saved 3D scene is unavailable.")
                 }
                 self.baseline = BlenderDraft(design: session.design, fingerprint: fingerprint)
-                session.didSave()
+                session.didSave(fingerprint: fingerprint)
                 busy = nil
                 operation = nil
                 action()

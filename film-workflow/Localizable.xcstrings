@@ -4256,6 +4256,16 @@
     "Click Record below to choose what to capture. Your takes will appear here." : {
 
     },
+    "Click to focus. Use WASD to move, Q/E to turn, and K to add or remove a camera keyframe." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按以聚焦。用 WASD 移动，Q/E 转向，K 添加或移除相机关键帧。"
+          }
+        }
+      }
+    },
     "Click to preview, drag onto the timeline or into a library group" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11313,6 +11323,9 @@
         }
       }
     },
+    "On" : {
+
+    },
     "ON AIR" : {
 
     },
@@ -13704,6 +13717,16 @@
         }
       }
     },
+    "Rendered Preview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渲染预览"
+          }
+        }
+      }
+    },
     "Rendering" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15746,7 +15769,6 @@
       }
     },
     "Skim" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15755,6 +15777,9 @@
           }
         }
       }
+    },
+    "Skim (S) previews the frame under the pointer" : {
+
     },
     "Slide Guitar" : {
       "localizations" : {
@@ -19139,6 +19164,19 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "温暖"
+          }
+        }
+      }
+    },
+    "WASD · Q/E · K" : {
+      "shouldTranslate" : false
+    },
+    "WASD Move · Q/E Turn · K Keyframe" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WASD 移动 · Q/E 转向 · K 关键帧"
           }
         }
       }

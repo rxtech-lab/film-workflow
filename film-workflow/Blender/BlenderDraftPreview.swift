@@ -1,6 +1,7 @@
 import AppKit
 import Metal
 import SceneKit
+import SwiftData
 import VideoEditorCore
 
 extension ImportedAsset {

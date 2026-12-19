@@ -1,5 +1,44 @@
 import Foundation
 import Observation
+import simd
+
+nonisolated enum BlenderCameraKey: String {
+    case forward = "w", backward = "s", left = "a", right = "d"
+    case turnLeft = "q", turnRight = "e", keyframe = "k"
+
+    func apply(to pose: inout BlenderPose, orthoScale: Double?) {
+        switch self {
+        case .turnLeft, .turnRight:
+            // Keep yaw continuous across 360° for linear keyframe interpolation.
+            pose.rotation.z += self == .turnLeft ? 2 : -2
+        case .forward, .backward, .left, .right:
+            let direction: SIMD3<Double>
+            if self == .left || self == .right {
+                direction = [1, 0, 0]
+            } else {
+                // Dolly along local -Z. In an orthographic view depth has no
+                // visible effect, so pan along the camera's up axis instead.
+                direction = orthoScale == nil ? [0, 0, -1] : [0, 1, 0]
+            }
+            let distance = orthoScale.map { $0 / 50 } ?? 0.2
+            let delta = pose.orientation.act(direction) * (self == .left || self == .backward ? -distance : distance)
+            pose.location.x += delta.x
+            pose.location.y += delta.y
+            pose.location.z += delta.z
+        case .keyframe:
+            break
+        }
+    }
+}
+
+extension BlenderPose {
+    nonisolated var orientation: simd_quatd {
+        let r = SIMD3(rotation.x, rotation.y, rotation.z) * (.pi / 180)
+        return simd_quatd(angle: r.z, axis: [0, 0, 1])
+            * simd_quatd(angle: r.y, axis: [0, 1, 0])
+            * simd_quatd(angle: r.x, axis: [1, 0, 0])
+    }
+}
 
 /// A single draft shared by the viewer, inspector and timeline. Keeping its history
 /// separate from the sequence prevents an undo from trimming the parent clip.
@@ -8,6 +47,7 @@ final class BlenderEditorSession {
     let asset: ImportedAsset
     private(set) var design: BlenderDesign
     private var baseline: BlenderDesign
+    private(set) var sourceFingerprint: BlenderFingerprint?
     var isDirty: Bool { design != baseline }
     var isSaving = false
     var selection: UUID?
@@ -25,6 +65,7 @@ final class BlenderEditorSession {
 
     private var past: [Snapshot] = []
     private var future: [Snapshot] = []
+    private var lastCameraKey: BlenderCameraKey?
     private var playback: Task<Void, Never>?
     var isPlaying: Bool { playback != nil }
     var canUndo: Bool { !past.isEmpty }
@@ -33,19 +74,24 @@ final class BlenderEditorSession {
     var camera: BlenderNode? { design.nodes.first { $0.kind == .camera } }
     var range: ClosedRange<Int> { design.scene.first...design.scene.last }
 
-    init(asset: ImportedAsset, design: BlenderDesign, frame: Int) {
+    init(asset: ImportedAsset, design: BlenderDesign, frame: Int, fingerprint: BlenderFingerprint? = nil) {
         self.asset = asset
         self.design = design
         self.baseline = design
+        self.sourceFingerprint = fingerprint
         self.frame = min(design.scene.last, max(design.scene.first, frame))
         self.selection = design.nodes.first?.id
+        cameraView = camera != nil && currentRender != nil
     }
 
-    func didSave() {
+    func didSave(fingerprint: BlenderFingerprint? = nil) {
+        lastCameraKey = nil
+        sourceFingerprint = fingerprint
         baseline = design
     }
 
     func seek(_ destination: Int) {
+        lastCameraKey = nil
         pause()
         frame = min(range.upperBound, max(range.lowerBound, destination))
     }
@@ -61,6 +107,7 @@ final class BlenderEditorSession {
     }
 
     func togglePlayback() {
+        lastCameraKey = nil
         if isPlaying { pause(); return }
         if let skimFrame {
             frame = skimFrame
@@ -95,6 +142,7 @@ final class BlenderEditorSession {
         get { Snapshot(design: design, selection: selection, frame: frame) }
         set {
             pause()
+            lastCameraKey = nil
             design = newValue.design
             selection = newValue.selection
             frame = newValue.frame
@@ -114,12 +162,12 @@ final class BlenderEditorSession {
         snapshot = next
     }
 
-    private func edit(_ change: (inout Snapshot) -> Void) {
+    private func edit(coalescing: Bool = false, _ change: (inout Snapshot) -> Void) {
         guard !isSaving else { return }
         var updated = snapshot
         change(&updated)
         guard updated.design != design else { return }
-        past.append(snapshot)
+        if !coalescing { past.append(snapshot) }
         if past.count > 100 { past.removeFirst() }
         future.removeAll()
         snapshot = updated
@@ -152,37 +200,33 @@ final class BlenderEditorSession {
         edit { change(&$0.design.nodes[index]) }
     }
 
-    /// Before the first key, edits apply to the entire scene. After that, edit
-    /// the exact current pose, seeding a new key from the interpolated values.
-    func updatePose(_ id: UUID, _ change: (inout BlenderPose) -> Void) {
-        update(id) { node in
-            var pose = node.pose(at: frame)
-            let previous = pose
-            change(&pose)
-            guard pose != previous else { return }
-            if node.keyframes.isEmpty {
-                node.pose = pose
-            } else if let index = node.keyframes.firstIndex(where: { $0.frame == frame }) {
-                node.keyframes[index].pose = pose
+    /// A held key edits one pose and takes one undo step, even across many repeats.
+    func handleCameraKey(_ key: BlenderCameraKey, isRepeat: Bool) {
+        guard cameraView, !isSaving, let index = design.nodes.firstIndex(where: { $0.kind == .camera }) else { return }
+        if key == .keyframe && isRepeat { return }
+        edit(coalescing: isRepeat && lastCameraKey == key) { draft in
+            let camera = draft.design.nodes[index]
+            draft.selection = camera.id
+            if key == .keyframe {
+                draft.design.nodes[index].toggleKeyframe(at: draft.frame)
             } else {
-                node.keyframes.append(.init(frame: frame, pose: pose))
-                node.keyframes.sort { $0.frame < $1.frame }
+                draft.design.nodes[index].updatePose(at: draft.frame) { pose in
+                    var moved = pose
+                    key.apply(to: &moved, orthoScale: camera.orthoScale)
+                    if moved.isValid { pose = moved }
+                }
             }
         }
+        lastCameraKey = key
+    }
+
+    func updatePose(_ id: UUID, _ change: (inout BlenderPose) -> Void) {
+        update(id) { $0.updatePose(at: frame, change) }
     }
 
     func toggleKeyframe() {
         guard let selection else { return }
-        update(selection) { node in
-            if let index = node.keyframes.firstIndex(where: { $0.frame == frame }) {
-                let key = node.keyframes.remove(at: index)
-                if node.keyframes.isEmpty { node.pose = key.pose }
-            } else {
-                let key = BlenderKeyframe(frame: frame, pose: node.pose(at: frame))
-                node.keyframes.append(key)
-                node.keyframes.sort { $0.frame < $1.frame }
-            }
-        }
+        update(selection) { $0.toggleKeyframe(at: frame) }
     }
 
     func moveKeyframe(_ id: UUID, from: Int, to: Int) {
@@ -193,6 +237,35 @@ final class BlenderEditorSession {
             $0.design.nodes[index].keyframes[keyIndex].frame = to
             $0.design.nodes[index].keyframes.sort { $0.frame < $1.frame }
             $0.frame = to
+        }
+    }
+}
+
+private extension BlenderNode {
+    /// Before the first key, edits apply to the entire scene. After that, edit
+    /// the exact current pose, seeding a new key from the interpolated values.
+    mutating func updatePose(at frame: Int, _ change: (inout BlenderPose) -> Void) {
+        let previous = pose(at: frame)
+        var updated = previous
+        change(&updated)
+        guard updated != previous else { return }
+        if keyframes.isEmpty {
+            pose = updated
+        } else if let index = keyframes.firstIndex(where: { $0.frame == frame }) {
+            keyframes[index].pose = updated
+        } else {
+            keyframes.append(.init(frame: frame, pose: updated))
+            keyframes.sort { $0.frame < $1.frame }
+        }
+    }
+
+    mutating func toggleKeyframe(at frame: Int) {
+        if let index = keyframes.firstIndex(where: { $0.frame == frame }) {
+            let key = keyframes.remove(at: index)
+            if keyframes.isEmpty { pose = key.pose }
+        } else {
+            keyframes.append(.init(frame: frame, pose: pose(at: frame)))
+            keyframes.sort { $0.frame < $1.frame }
         }
     }
 }

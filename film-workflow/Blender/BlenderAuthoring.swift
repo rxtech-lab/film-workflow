@@ -6,6 +6,38 @@ import SwiftData
 nonisolated struct BlenderDraft: Codable, Sendable {
     let design: BlenderDesign
     let fingerprint: BlenderFingerprint
+    // Unversioned sidecars contain only the original, limited mesh proxies.
+    fileprivate static let currentPreviewVersion = 1
+    var previewVersion: Int? = Self.currentPreviewVersion
+
+    // Decoding and validating large triangle buffers should never block the viewport.
+    @concurrent fileprivate static func cached(at url: URL, fingerprint: BlenderFingerprint, scene: String?) async -> BlenderDraft? {
+        guard let data = try? Data(contentsOf: url), let draft = try? JSONDecoder().decode(Self.self, from: data),
+              draft.fingerprint == fingerprint, draft.design.scene.name == scene,
+              (try? draft.design.validate()) != nil else { return nil }
+        return draft
+    }
+
+    @concurrent fileprivate func refreshingPreviews(from extracted: BlenderDesign) async throws -> BlenderDraft {
+        // The .blend stores rounded transforms and may assign different IDs.
+        // Match by unique object name and retain the editor's exact authored data.
+        let byName = Dictionary(uniqueKeysWithValues: extracted.nodes.map { ($0.name, $0) })
+        var updated = design
+        for index in updated.nodes.indices {
+            let saved = design.nodes[index]
+            guard let fresh = byName[saved.name], saved.kind == fresh.kind else { continue }
+            if saved.kind == .camera {
+                updated.nodes[index].orthoScale = fresh.orthoScale
+            } else if saved.kind == .mesh || (saved.kind == .text && saved.text == fresh.text) {
+                updated.nodes[index].preview = fresh.preview
+                updated.nodes[index].previewText = fresh.previewText
+                updated.nodes[index].dimensions = fresh.dimensions
+                updated.nodes[index].center = fresh.center
+            }
+        }
+        try updated.validate()
+        return BlenderDraft(design: updated, fingerprint: fingerprint)
+    }
 }
 
 /// Shared by the editor and agent tools. Write into a private staging area,
@@ -23,28 +55,48 @@ enum BlenderAuthoring {
         return asset
     }
 
-    static func load(_ asset: ImportedAsset) async throws -> BlenderDraft {
+    static func load(
+        _ asset: ImportedAsset,
+        read: @MainActor (ProjectStorage, URL, BlenderScene?) async throws -> BlenderDesign = readDesign
+    ) async throws -> BlenderDraft {
         guard let context = asset.modelContext, !asset.isDeleted, let link = asset.blenderLink,
               let source = asset.blenderSourceURL(), let fingerprint = BlenderFingerprint(source) else {
             throw BlenderFailure("Relink the 3D film before editing it.")
         }
         let storage = ProjectStorage.forContainer(context.container)
         let cache = source.deletingPathExtension().appendingPathExtension("json")
+        var legacy: BlenderDraft?
         if link.managedSource != nil, storage.containsBlenderFile(cache),
-           let data = try? Data(contentsOf: cache), let draft = try? JSONDecoder().decode(BlenderDraft.self, from: data),
-           draft.fingerprint == fingerprint, draft.design.scene.name == link.selected,
-           (try? draft.design.validate()) != nil {
-            return draft
+           let draft = await BlenderDraft.cached(at: cache, fingerprint: fingerprint, scene: link.selected) {
+            try Task.checkCancellation()
+            try check(asset, context: context, draft: draft)
+            if (draft.previewVersion ?? 0) >= BlenderDraft.currentPreviewVersion { return draft }
+            legacy = draft
         }
+        let draft: BlenderDraft
+        do {
+            let design = try await read(storage, source, link.scene)
+            draft = try await legacy?.refreshingPreviews(from: design) ?? BlenderDraft(design: design, fingerprint: fingerprint)
+        } catch {
+            // A valid older draft remains editable offline. Never mask cancellation or a source change.
+            try Task.checkCancellation()
+            guard let legacy, !(error is CancellationError) else { throw error }
+            try check(asset, context: context, draft: legacy)
+            return legacy
+        }
+        try Task.checkCancellation()
+        try check(asset, context: context, draft: draft)
+        if legacy != nil, storage.containsBlenderFile(cache) {
+            try? JSONEncoder().encode(draft).write(to: cache, options: .atomic)
+        }
+        return draft
+    }
+
+    private static func readDesign(_ storage: ProjectStorage, _ source: URL, _ scene: BlenderScene?) async throws -> BlenderDesign {
         let installation = try await installation()
         let directory = try storage.blenderJob(UUID())
         defer { try? FileManager.default.removeItem(at: directory) }
-        let design = try await BlenderDesignService.read(installation: installation, source: source,
-                                                         directory: directory, scene: link.scene)
-        try Task.checkCancellation()
-        let draft = BlenderDraft(design: design, fingerprint: fingerprint)
-        try check(asset, context: context, draft: draft)
-        return draft
+        return try await BlenderDesignService.read(installation: installation, source: source, directory: directory, scene: scene)
     }
 
     static func save(_ design: BlenderDesign, to asset: ImportedAsset, replacing draft: BlenderDraft) async throws {

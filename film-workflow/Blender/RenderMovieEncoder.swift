@@ -6,6 +6,13 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+extension BlenderScene {
+    nonisolated func presentationTime(sample index: Int) -> CMTime {
+        CMTime(value: Int64(index) * Int64(step) * Int64(fpsDenominator),
+               timescale: CMTimeScale(fpsNumerator))
+    }
+}
+
 /// Checks the full sequence before writing, then independently decodes the movie before publication.
 nonisolated struct BlenderMovieEncoder {
     let directory: URL
@@ -33,8 +40,7 @@ nonisolated struct BlenderMovieEncoder {
     }
 
     func time(_ index: Int) -> CMTime {
-        CMTime(value: Int64(index) * Int64(scene.step) * Int64(scene.fpsDenominator),
-               timescale: CMTimeScale(scene.fpsNumerator))
+        scene.presentationTime(sample: index)
     }
 
     func encode(progress: @Sendable (BlenderRenderProgress) -> Void) async throws -> BlenderRenderResult {

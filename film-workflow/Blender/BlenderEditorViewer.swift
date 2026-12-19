@@ -8,9 +8,16 @@ struct BlenderEditorViewer: View {
     @Bindable var session: BlenderEditorSession
     @State private var orbit = BlenderOrbit()
     @State private var moveTool = false
+    @State private var preview = BlenderCameraPreview()
 
     var body: some View {
-        let scene = session.design.scene
+        let scene = session.cameraScene
+        let frame = session.cameraFrame
+        let rendered = frame.flatMap { request in
+            preview.displayed.flatMap { shown in
+                shown.frame == request || (session.isPlaying && shown.frame.url == request.url) ? shown.image : nil
+            }
+        }
         VStack(spacing: 0) {
             HStack {
                 Label(session.asset.name, systemImage: "cube").lineLimit(1)
@@ -31,10 +38,26 @@ struct BlenderEditorViewer: View {
                 BlenderViewport(session: session, orbit: $orbit, moveTool: moveTool && !session.cameraView)
                     .frame(width: session.cameraView ? min(size.width, size.height * aspect) : size.width,
                            height: session.cameraView ? min(size.height, size.width / aspect) : size.height)
+                    .overlay {
+                        if let rendered {
+                            Image(decorative: rendered, scale: 1)
+                                .resizable().scaledToFit()
+                                .background(.black)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(.black)
                     .overlay(alignment: .topLeading) {
-                        Text(session.design.nodes.contains { $0.kind == .mesh && $0.preview == nil } ? "Proxy Preview" : "Draft Preview")
+                        Group {
+                            if rendered != nil {
+                                Text("Rendered Preview")
+                            } else if session.design.nodes.contains(where: { $0.kind == .mesh && $0.preview == nil }) {
+                                Text("Proxy Preview")
+                            } else {
+                                Text("Draft Preview")
+                            }
+                        }
                             .font(.caption.weight(.medium)).foregroundStyle(.white)
                             .padding(.horizontal, 8).padding(.vertical, 4)
                             .background(.black.opacity(0.5), in: Capsule())
@@ -45,7 +68,8 @@ struct BlenderEditorViewer: View {
             transport
         }
         .disabled(session.isSaving)
-        .onDisappear { session.pause() }
+        .onChange(of: frame, initial: true) { _, frame in preview.show(frame) }
+        .onDisappear { preview.show(nil); session.pause() }
     }
 
     private var transport: some View {
@@ -60,6 +84,12 @@ struct BlenderEditorViewer: View {
             Text("Frame \(session.previewFrame)").font(.callout.monospacedDigit()).lineLimit(1)
             Spacer(minLength: 0)
             if session.cameraView {
+                ViewThatFits(in: .horizontal) {
+                    Text("WASD Move · Q/E Turn · K Keyframe")
+                    Text("WASD · Q/E · K")
+                    EmptyView()
+                }
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 Button("Select Camera", systemImage: "video") { session.selection = session.camera?.id }
                     .help("Select the active camera in the inspector")
             } else {
@@ -135,10 +165,7 @@ private extension BlenderVector {
 private extension SCNNode {
     nonisolated func apply(_ pose: BlenderPose) {
         simdPosition = pose.location.vector
-        let r = pose.rotation.vector * (.pi / 180)
-        simdOrientation = simd_quatf(angle: r.z, axis: [0, 0, 1])
-            * simd_quatf(angle: r.y, axis: [0, 1, 0])
-            * simd_quatf(angle: r.x, axis: [1, 0, 0])
+        simdOrientation = simd_quatf(vector: SIMD4<Float>(pose.orientation.vector))
         simdScale = pose.scale.vector
     }
 }
@@ -155,6 +182,25 @@ private final class BlenderStage: SCNView {
     private let grid = SCNNode()
     private let graph = BlenderSceneGraph()
     private var mouseMoved = false
+    private weak var cameraSession: BlenderEditorSession?
+
+    override var acceptsFirstResponder: Bool { cameraSession != nil }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if acceptsFirstResponder { window?.makeFirstResponder(self) }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard let cameraSession, window?.firstResponder === self,
+              event.modifierFlags.isDisjoint(with: [.command, .control, .option]),
+              let text = event.charactersIgnoringModifiers?.lowercased(),
+              let key = BlenderCameraKey(rawValue: text) else {
+            super.keyDown(with: event)
+            return
+        }
+        cameraSession.handleCameraKey(key, isRepeat: event.isARepeat)
+    }
 
     func prepare() {
         antialiasingMode = .multisampling4X
@@ -184,11 +230,26 @@ private final class BlenderStage: SCNView {
         SCNTransaction.disableActions = true
         defer { SCNTransaction.commit() }
         self.orbit = orbit
-        toolTip = session.cameraView ? nil : moveTool
+        // Request focus when entering Camera, never on subsequent pose or
+        // frame updates while the timeline or an inspector field has focus.
+        let active = session.cameraView && session.camera != nil ? session : nil
+        if cameraSession !== active {
+            cameraSession = active
+            if active != nil {
+                window?.makeFirstResponder(self)
+            } else if window?.firstResponder === self {
+                window?.makeFirstResponder(nil)
+            }
+        }
+        toolTip = session.cameraView
+            ? String(localized: "Click to focus. Use WASD to move, Q/E to turn, and K to add or remove a camera keyframe.")
+            : moveTool
             ? String(localized: "Drag an object to move it. Use the inspector for exact coordinates.")
             : String(localized: "Click to select. Drag to orbit, Shift-drag to pan, scroll to zoom.")
         observer.apply(orbit.pose)
-        graph.apply(session.design, frame: session.previewFrame, cameraView: session.cameraView,
+        var design = session.design
+        design.scene = session.cameraScene
+        graph.apply(design, frame: session.previewFrame, cameraView: session.cameraView,
                     selection: session.selection, moving: move?.id)
         grid.isHidden = session.cameraView
         if session.cameraView, let id = session.camera?.id {
@@ -203,6 +264,7 @@ private final class BlenderStage: SCNView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        if acceptsFirstResponder { window?.makeFirstResponder(self) }
         mouseMoved = false
         move = nil
         let point = convert(event.locationInWindow, from: nil)
@@ -261,6 +323,7 @@ nonisolated final class BlenderSceneGraph {
     let scene = SCNScene()
     private let objects = SCNNode()
     private(set) var nodes: [UUID: SCNNode] = [:]
+    private var textBodies: [UUID: String] = [:]
 
     init() {
         scene.background.contents = NSColor(srgbRed: 0.115, green: 0.13, blue: 0.155, alpha: 1)
@@ -286,9 +349,7 @@ nonisolated final class BlenderSceneGraph {
     func apply(_ design: BlenderDesign, frame: Int, cameraView: Bool,
                selection: UUID? = nil, moving: UUID? = nil) {
         if nodes.keys.count != design.nodes.count || design.nodes.contains(where: { nodes[$0.id] == nil })
-            || design.nodes.contains(where: { item in
-                item.kind == .text && (nodes[item.id]?.childNodes.first?.geometry as? SCNText)?.string as? String != item.text
-            }) {
+            || design.nodes.contains(where: { $0.kind == .text && textBodies[$0.id] != $0.text }) {
             rebuild(design.nodes)
         }
         for item in design.nodes {
@@ -298,7 +359,13 @@ nonisolated final class BlenderSceneGraph {
             let color = NSColor(hex: item.color) ?? .white
             if let camera = node.camera {
                 camera.projectionDirection = design.scene.width >= design.scene.height ? .horizontal : .vertical
-                camera.fieldOfView = 2 * atan(18 / pose.lens) * 180 / .pi
+                camera.usesOrthographicProjection = item.orthoScale != nil
+                if let span = item.orthoScale {
+                    // SceneKit measures from the center to the edge. Blender uses the full span.
+                    camera.orthographicScale = span / 2
+                } else {
+                    camera.fieldOfView = 2 * atan(18 / pose.lens) * 180 / .pi
+                }
             }
             node.light?.intensity = pose.energy
             node.light?.color = color
@@ -313,6 +380,7 @@ nonisolated final class BlenderSceneGraph {
 
     private func rebuild(_ items: [BlenderNode]) {
         objects.childNodes.forEach { $0.removeFromParentNode() }
+        textBodies.removeAll(keepingCapacity: true)
         nodes = Dictionary(uniqueKeysWithValues: items.map { ($0.id, makeNode($0)) })
         for item in items {
             guard let node = nodes[item.id] else { continue }
@@ -340,6 +408,11 @@ nonisolated final class BlenderSceneGraph {
         case .cone: geometry = SCNCone(topRadius: 0, bottomRadius: 1, height: 2)
         case .plane: geometry = SCNPlane(width: 2, height: 2)
         case .text:
+            textBodies[item.id] = item.text
+            if item.previewText == item.text, let glyphs = mesh(item.preview) {
+                geometry = glyphs
+                break
+            }
             // Blender text of size 1 spans one unit per em. Build at 10 pt for smooth outlines, then scale.
             let text = SCNText(string: item.text ?? "", extrusionDepth: 1)
             text.font = NSFont.systemFont(ofSize: 10, weight: .semibold)
@@ -362,11 +435,16 @@ nonisolated final class BlenderSceneGraph {
         visual.name = item.id.uuidString
         visual.simdPosition = item.center?.vector ?? .zero
         if item.kind == .cylinder || item.kind == .cone { visual.eulerAngles.x = .pi / 2 }
-        if item.kind == .text {
-            // Blender centers text on its origin and extrudes it both ways.
+        if geometry is SCNText {
+            // Fit edits and translations to the imported sign until Blender supplies new glyphs.
             let (low, high) = geometry.boundingBox
             visual.pivot = SCNMatrix4MakeTranslation((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2)
-            visual.scale = SCNVector3(0.1, 0.1, 0.1)
+            if let size = item.dimensions, size.x > 0, size.y > 0, high.x > low.x, high.y > low.y {
+                let scale = min(size.x / (high.x - low.x), size.y / (high.y - low.y))
+                visual.scale = SCNVector3(scale, scale, max(size.z, 0.001))
+            } else {
+                visual.scale = SCNVector3(0.1, 0.1, 0.1)
+            }
         }
         let material = SCNMaterial()
         material.lightingModel = [.light, .camera].contains(item.kind) ? .constant : .blinn

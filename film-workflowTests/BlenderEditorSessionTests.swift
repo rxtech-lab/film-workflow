@@ -45,6 +45,70 @@ struct BlenderEditorSessionTests {
         #expect(!session.isDirty)
     }
 
+    @Test("WASD follows the active camera axes even when a different camera is selected")
+    func cameraMovement() throws {
+        let session = makeSession()
+        let active = try #require(session.camera)
+        session.updatePose(active.id) { $0 = BlenderPose(rotation: .init(x: 90, z: 90)) }
+        let other = BlenderNode(name: "Close-up", kind: .camera)
+        session.add(other)
+        session.cameraView = true
+        session.handleCameraKey(.forward, isRepeat: false)
+        session.handleCameraKey(.right, isRepeat: false)
+        let moved = try #require(session.camera)
+        #expect(session.selection == active.id)
+        #expect(session.design.nodes.last == other)
+        #expect(moved.keyframes.isEmpty)
+        #expect(abs(moved.pose.location.x + 0.2) < 1e-9)
+        #expect(abs(moved.pose.location.y - 0.2) < 1e-9)
+        session.handleCameraKey(.left, isRepeat: false)
+        session.handleCameraKey(.backward, isRepeat: false)
+        session.update(active.id) { $0.orthoScale = 20 }
+        session.handleCameraKey(.forward, isRepeat: false)
+        let pan = try #require(session.camera?.pose.location)
+        #expect(abs(pan.x) < 1e-9 && abs(pan.y) < 1e-9)
+        #expect(abs(pan.z - 0.4) < 1e-9)
+    }
+
+    @Test("K uses the playhead, and holding Q animates continuous yaw in one undo step")
+    func cameraKeyframeShortcut() throws {
+        let session = makeSession()
+        let camera = try #require(session.camera)
+        session.updatePose(camera.id) { $0.rotation.z = 359 }
+        session.cameraView = true
+        session.handleCameraKey(.keyframe, isRepeat: false)
+        session.handleCameraKey(.keyframe, isRepeat: true)
+        session.seek(50)
+        session.skim(to: 60)
+        session.handleCameraKey(.turnLeft, isRepeat: false)
+        session.handleCameraKey(.turnLeft, isRepeat: true)
+        let animated = try #require(session.camera)
+        #expect(session.previewFrame == 50)
+        #expect(animated.keyframes.map(\.frame) == [10, 50])
+        #expect(animated.pose(at: 30).rotation.z == 361)
+        session.undo()
+        #expect(session.camera?.keyframes.map(\.frame) == [10])
+        session.redo()
+        #expect(session.camera == animated)
+        session.handleCameraKey(.turnRight, isRepeat: false)
+        #expect(session.camera?.pose(at: 50).rotation.z == 361)
+        session.handleCameraKey(.keyframe, isRepeat: false)
+        #expect(session.camera?.keyframes.map(\.frame) == [10])
+    }
+
+    @Test("Orbit and saving ignore camera shortcuts without changing selection or history")
+    func inactiveCameraShortcuts() {
+        let session = makeSession()
+        let selection = session.selection
+        session.handleCameraKey(.forward, isRepeat: false)
+        session.cameraView = true
+        session.isSaving = true
+        session.handleCameraKey(.keyframe, isRepeat: false)
+        #expect(session.selection == selection)
+        #expect(!session.isDirty)
+        #expect(!session.canUndo)
+    }
+
     @Test("Moving a diamond preserves its pose, rejects collisions, and removes the last key without jumping")
     func moveKey() throws {
         let session = makeSession()

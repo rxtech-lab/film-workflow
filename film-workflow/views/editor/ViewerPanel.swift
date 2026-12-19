@@ -4,6 +4,39 @@ import SwiftUI
 import VideoEditorCore
 import VideoEditorUI
 
+struct LibrarySkim: Equatable {
+    let cell: FootageCell
+    let time: TimeInterval
+}
+
+private struct LibrarySkimView: View {
+    let state: EditorWindowState
+    @State private var frame: CGImage?
+
+    var body: some View {
+        let skim = state.librarySkim
+        ZStack {
+            if skim != nil, let frame {
+                Image(decorative: frame, scale: 1)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black)
+            }
+        }
+        .allowsHitTesting(false)
+        .task(id: skim) {
+            guard let skim, let source = skim.cell.previewSource else {
+                frame = nil
+                return
+            }
+            let image = await source.thumbnail(at: skim.time, maximumSize: CGSize(width: 1920, height: 1080))
+            guard !Task.isCancelled else { return }
+            frame = image
+        }
+    }
+}
+
 /// Centre column: the editor for the selected footage, or the sequence player.
 struct ViewerPanel: View {
     let index: LibraryIndex

@@ -115,7 +115,7 @@ extension ProjectStorage {
     }
 }
 
-private extension BlenderTiming {
+extension BlenderTiming {
     init(_ scene: BlenderScene, frameCount: Int) {
         self.init(scene: scene.name, first: scene.first, last: scene.last, step: scene.step,
                   fpsNumerator: scene.fpsNumerator, fpsDenominator: scene.fpsDenominator,

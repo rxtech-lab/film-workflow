@@ -51,6 +51,10 @@ struct BlenderDesignTests {
         }
         reject { $0.nodes[0].dimensions = .init(x: -2) }
         reject { $0.nodes[0].center = .init(y: .nan) }
+        reject { $0.nodes[0].orthoScale = 16 }
+        reject { $0.nodes[1].orthoScale = 0 }
+        reject { $0.nodes[0] = .init(name: "Sign", kind: .text, previewText: "A", text: "A") }
+        reject { $0.nodes[0] = .init(name: "Sign", kind: .text, preview: Data(count: 72), text: "A") }
         reject {
             $0.nodes[0].kind = .mesh
             $0.nodes[0].preview = Data(repeating: 0, count: 71)
@@ -59,6 +63,17 @@ struct BlenderDesignTests {
             $0.nodes[0].kind = .mesh
             $0.nodes[0].preview = Data(repeating: 0xff, count: 72)
         }
+    }
+
+    @Test("Multiple detailed props can exceed the old scene budget while each mesh stays bounded")
+    func previewBudget() throws {
+        let wheel = Data(count: 8_000 * 72)
+        var design = BlenderDesign(scene: scene, nodes: (1...4).map {
+            BlenderNode(name: "Wheel \($0)", kind: .mesh, preview: wheel)
+        })
+        try design.validate()
+        design.nodes[0].preview = Data(count: (BlenderDesign.previewTrianglesPerMesh + 1) * 72)
+        #expect(throws: BlenderFailure.self) { try design.validate() }
     }
 
     private func directory() -> URL {
@@ -121,6 +136,14 @@ struct BlenderDesignTests {
         cube.parent = bpy.context.object
         cube.matrix_parent_inverse = cube.parent.matrix_world.inverted()
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6)
+        camera = bpy.context.scene.camera.data
+        camera.type = "ORTHO"
+        camera.ortho_scale = 16
+        bpy.ops.object.text_add()
+        bpy.context.object.data.body = "Pitstop"
+        bpy.ops.curve.primitive_bezier_curve_add()
+        bpy.context.object.name = "Hose"
+        bpy.context.object.data.bevel_depth = 0.05
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(__file__).parent / "Imported.blend"))
         """#, request: [String: String]())
         let file = folder.appendingPathComponent("Imported.blend")
@@ -134,6 +157,12 @@ struct BlenderDesignTests {
         let sphere = try #require(read.nodes.first { $0.name == "Icosphere" })
         #expect(sphere.preview == nil)
         #expect(sphere.dimensions != nil)
-        #expect(read.nodesWithoutPreviews.allSatisfy { $0.preview == nil })
+        #expect(read.nodes.first(where: { $0.kind == .camera })?.orthoScale == 16)
+        let sign = try #require(read.textNodes.first)
+        #expect(sign.previewText == "Pitstop")
+        #expect(sign.dimensions != nil && sign.center != nil)
+        #expect(sign.preview != nil)
+        #expect(read.nodes.first(where: { $0.name == "Hose" })?.preview != nil)
+        #expect(read.nodesWithoutPreviews.allSatisfy { $0.preview == nil && $0.previewText == nil })
     }
 }

@@ -104,7 +104,9 @@ extension BlenderDesignService {
         if kind == "text":
             body = "".join(c for c in obj.data.body if c == "\n" or c.isprintable())[:1000]
             node["text"] = body if body.strip() else "Text"
-        if kind == "mesh" and obj.bound_box:
+        if kind == "camera" and obj.data.type == "ORTHO":
+            node["orthoScale"] = obj.data.ortho_scale
+        if kind in ("mesh", "text") and obj.bound_box:
             axes = list(zip(*obj.bound_box))
             node["dimensions"] = vector(max(a) - min(a) for a in axes)
             node["center"] = vector((max(a) + min(a)) / 2 for a in axes)
@@ -116,9 +118,23 @@ extension BlenderDesignService {
     def preview(obj, node, graph, budget):
         # Use the evaluated first-frame mesh including modifiers. Very large or
         # animated geometry still renders in Blender; the viewport falls back to bounds.
-        if node["kind"] != "mesh" or obj.type != "MESH" or budget <= 0:
+        if budget <= 0 or node["kind"] not in ("mesh", "text") or "center" not in node:
             return 0
-        mesh = obj.evaluated_get(graph).data
+        evaluated = obj.evaluated_get(graph)
+        if obj.type == "MESH":
+            return pack_mesh(evaluated.data, node, budget)
+        if obj.type not in ("CURVE", "SURFACE", "FONT"):
+            return 0
+        # Preserve bevels, glyph layout, alignment and the actual embedded font.
+        try:
+            count = pack_mesh(evaluated.to_mesh(), node, budget)
+            if count and node["kind"] == "text":
+                node["previewText"] = node["text"]
+            return count
+        finally:
+            evaluated.to_mesh_clear()
+
+    def pack_mesh(mesh, node, budget):
         if not mesh or len(mesh.polygons) > budget or len(mesh.loops) > budget * 3:
             return 0
         mesh.calc_loop_triangles()

@@ -29,7 +29,7 @@ nonisolated struct BlenderPose: Codable, Equatable, Sendable {
               lens: lens + (other.lens - lens) * t, energy: energy + (other.energy - energy) * t)
     }
 
-    fileprivate var isValid: Bool {
+    var isValid: Bool {
         location.isValid && rotation.isValid && scale.isValid
             && (1...100_000).contains(lens) && (0...1_000_000_000).contains(energy)
     }
@@ -55,13 +55,17 @@ nonisolated struct BlenderNode: Codable, Equatable, Identifiable, Sendable {
     /// sRGB #RRGGBB
     var color: String = "#86A9F9"
     var keyframes: [BlenderKeyframe] = []
-    /// Read-only layout hints for the editor's imported mesh proxies. Matrices are column-major.
+    /// Read-only layout hints from the imported scene. Matrices are column-major.
     var dimensions: BlenderVector?
     var center: BlenderVector?
+    /// Full camera span along Blender's fitted axis, absent for perspective cameras.
+    var orthoScale: Double?
     var parentID: UUID?
     var parentInverse: [Double]?
     /// Unindexed triangles. Each vertex is a position relative to center and a normal (six Float32s).
     var preview: Data?
+    /// A converted font mesh is valid only for the original string.
+    var previewText: String?
     /// The displayed string of a text object, in the film's original language.
     var text: String?
 
@@ -95,13 +99,18 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
     var scene: BlenderScene
     var nodes: [BlenderNode]
 
-    static let previewTriangles = 12_000
-    static let previewTrianglesPerMesh = 6_000
+    // 72 bytes per triangle. Bound the whole graph as well as each individual
+    // object so a detailed prop cannot exhaust the preview for the rest of a shot.
+    static let previewTriangles = 320_000
+    static let previewTrianglesPerMesh = 16_000
 
     /// The mesh is already in the .blend. Keep the preview in the local draft only.
     var nodesWithoutPreviews: [BlenderNode] {
         var result = nodes
-        for index in result.indices { result[index].preview = nil }
+        for index in result.indices {
+            result[index].preview = nil
+            result[index].previewText = nil
+        }
         return result
     }
 
@@ -162,6 +171,17 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
                 }
             }
             guard node.center?.isValid != false else { throw BlenderFailure("Invalid center for \(node.name).") }
+            if let scale = node.orthoScale {
+                guard node.kind == .camera, (0.000001...1_000_000).contains(scale) else {
+                    throw BlenderFailure("Invalid orthographic scale for \(node.name).")
+                }
+            }
+            if let body = node.previewText {
+                guard node.kind == .text, node.preview != nil else {
+                    throw BlenderFailure("Invalid text preview for \(node.name).")
+                }
+                try Self.validate(text: body, name: node.name)
+            }
             if node.kind == .text {
                 guard let text = node.text else { throw BlenderFailure("Enter text for \(node.name).") }
                 try Self.validate(text: text, name: node.name)
@@ -171,7 +191,8 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
             if let preview = node.preview {
                 let bytesPerTriangle = 3 * 6 * MemoryLayout<Float>.size
                 let count = preview.count / bytesPerTriangle
-                guard node.kind == .mesh, count > 0, count <= min(Self.previewTrianglesPerMesh, remaining),
+                guard node.kind == .mesh || node.previewText != nil,
+                      count > 0, count <= min(Self.previewTrianglesPerMesh, remaining),
                       preview.count.isMultiple(of: bytesPerTriangle), preview.withUnsafeBytes({ bytes in
                           stride(from: 0, to: bytes.count, by: MemoryLayout<Float>.size).allSatisfy {
                               abs(bytes.loadUnaligned(fromByteOffset: $0, as: Float.self)) <= 1_000_000

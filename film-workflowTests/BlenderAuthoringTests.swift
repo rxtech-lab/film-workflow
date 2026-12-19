@@ -94,6 +94,66 @@ struct BlenderAuthoringTests {
         await doc.close()
     }
 
+    @Test("A legacy sidecar stays usable offline and refreshes only preview data once")
+    func legacyPreviews() async throws {
+        let root = temporaryRoot
+        defer { try? FileManager.default.removeItem(at: root) }
+        let doc = try ProjectDocument.create(at: root.appending(path: "Film.rxfilmstudio"))
+        let asset = ImportedAsset(name: "Pitstop", kind: .video, originalPath: "")
+        let output = root.appending(path: "Draft.blend")
+        try Data([1]).write(to: output)
+        let camera = BlenderNode(name: "Camera", kind: .camera, pose: .init(lens: 36.123456789))
+        let wheel = BlenderNode(name: "Wheel", kind: .mesh)
+        let sign = BlenderNode(name: "Sign", kind: .text, text: "Pitstop")
+        let price = BlenderNode(name: "Price", kind: .text, text: "01")
+        let design = BlenderDesign(scene: scene, nodes: [camera, wheel, sign, price])
+        try BlenderAuthoring.publish(output, design: design, to: asset, context: doc.container.mainContext)
+        let source = try #require(asset.blenderSourceURL())
+        let cache = source.deletingPathExtension().appendingPathExtension("json")
+        let fingerprint = try #require(BlenderFingerprint(source))
+        let legacy = BlenderDraft(design: design, fingerprint: fingerprint, previewVersion: nil)
+        let original = try JSONEncoder().encode(legacy)
+        try original.write(to: cache, options: .atomic)
+
+        let offline = try await BlenderAuthoring.load(asset) { _, _, _ in throw BlenderFailure("Unavailable") }
+        #expect(offline.design == design)
+        #expect(try Data(contentsOf: cache) == original)
+
+        var expected = design
+        expected.nodes[0].orthoScale = 16
+        expected.nodes[1].center = .init(y: 0.75)
+        expected.nodes[1].dimensions = .init(x: 1, y: 1, z: 1)
+        expected.nodes[1].preview = Data(repeating: 0, count: 72)
+        expected.nodes[2].preview = Data(repeating: 0, count: 72)
+        expected.nodes[2].previewText = sign.text
+        var extracted = expected
+        extracted.nodes[0].pose.lens = 36
+        extracted.nodes[1].id = UUID()
+        extracted.nodes[3].text = "02"
+        extracted.nodes[3].previewText = "02"
+        extracted.nodes[3].preview = Data(repeating: 0, count: 72)
+        extracted.nodes.reverse()
+        let upgraded = try await BlenderAuthoring.load(asset) { _, _, _ in extracted }
+        #expect(upgraded.design == expected)
+        let cached = try await BlenderAuthoring.load(asset) { _, _, _ in
+            Issue.record("Unexpected second preview extraction")
+            return extracted
+        }
+        #expect(cached.design == expected)
+        #expect(BlenderFingerprint(source) == fingerprint)
+
+        // An external save while extraction is running must invalidate even the fallback.
+        try original.write(to: cache, options: .atomic)
+        await #expect(throws: BlenderFailure.self) {
+            try await BlenderAuthoring.load(asset) { _, _, _ in
+                try Data([2]).write(to: source, options: .atomic)
+                throw BlenderFailure("Unavailable")
+            }
+        }
+        #expect(try Data(contentsOf: cache) == original)
+        await doc.close()
+    }
+
     private func wait(seconds: Int = 10, until condition: () -> Bool) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         while !condition(), ContinuousClock.now < end {
