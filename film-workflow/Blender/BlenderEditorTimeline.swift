@@ -27,10 +27,12 @@ extension BlenderNode.Kind {
 struct BlenderEditorTimeline: View {
     @Bindable var session: BlenderEditorSession
     let sequenceName: String?
+    @Binding var skimming: Bool
     let onBack: () -> Void
     let onSave: () -> Void
     let onRender: () -> Void
     @State private var addingObject = false
+    @FocusState private var timelineFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,7 +83,28 @@ struct BlenderEditorTimeline: View {
                         }
                     }
                 }
+                .contentShape(Rectangle())
+                .onContinuousHover { phase in
+                    guard case .active(let point) = phase, skimming, point.x >= labelWidth,
+                          NSEvent.pressedMouseButtons == 0 else {
+                        session.endSkim()
+                        return
+                    }
+                    session.skim(to: axis.frame(point.x - labelWidth))
+                }
+                .focusable()
+                .focusEffectDisabled()
+                .focused($timelineFocused)
+                .simultaneousGesture(TapGesture().onEnded { timelineFocused = true })
+                .onKeyPress(characters: CharacterSet(charactersIn: "sS")) { press in
+                    guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+                    skimming.toggle()
+                    return .handled
+                }
                 .overlay(alignment: .topLeading) {
+                    BlenderSkimIndicator(session: session, axis: axis)
+                        .offset(x: labelWidth)
+                        .allowsHitTesting(false)
                     Rectangle().fill(.red)
                         .frame(width: 1.5)
                         .overlay(alignment: .top) {
@@ -93,6 +116,13 @@ struct BlenderEditorTimeline: View {
             }
         }
         .disabled(session.isSaving)
+        .onChange(of: skimming) { _, enabled in
+            if !enabled { session.endSkim() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            session.endSkim()
+        }
+        .onDisappear { session.endSkim() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("blender.timeline")
         .sheet(isPresented: $addingObject) { BlenderObjectSheet(session: session) }
@@ -142,6 +172,15 @@ struct BlenderEditorTimeline: View {
             }
             .accessibilityIdentifier("blender.add-object")
             Divider().padding(.vertical, 5)
+            Button("Skim", systemImage: "cursorarrow.motionlines") {
+                skimming.toggle()
+                timelineFocused = true
+            }
+            .labelStyle(.iconOnly)
+            .tint(skimming ? .accentColor : .secondary)
+            .help("Skim (S) previews the frame under the pointer")
+            .accessibilityIdentifier("timeline.skim")
+            .accessibilityValue(skimming ? "On" : "Off")
             let keys = session.selected?.keyframes.map(\.frame) ?? []
             let previous = keys.filter { $0 < session.frame }.max()
             let next = keys.filter { $0 > session.frame }.min()
@@ -174,6 +213,19 @@ struct BlenderEditorTimeline: View {
         .monospacedDigit().font(.callout)
         .frame(height: 30)
         .padding(.horizontal, 12)
+    }
+}
+
+private struct BlenderSkimIndicator: View {
+    let session: BlenderEditorSession
+    let axis: BlenderFrameAxis
+
+    var body: some View {
+        if let frame = session.skimFrame, frame != session.frame {
+            Rectangle().fill(.gray.opacity(0.8))
+                .frame(width: 1)
+                .offset(x: axis.x(frame))
+        }
     }
 }
 

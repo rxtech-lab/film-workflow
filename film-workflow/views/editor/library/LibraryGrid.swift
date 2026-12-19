@@ -113,13 +113,14 @@ struct LibraryGrid: View {
     }
 
     private func rowView(_ row: LibraryRow) -> some View {
-        LibraryItemCard(row: row, footage: footage(row.id), payload: dragPayload(row), isSelected: selection == row.id,
+        let cell = footage(row.id)
+        return LibraryItemCard(row: row, footage: cell, payload: dragPayload(row), isSelected: selection == row.id,
                         player: player,
                         onSkim: { fraction in
-                            if let cell = footage(row.id) { onSkim(row.id, cell, fraction) }
+                            if let cell { onSkim(row.id, cell, fraction) }
                         },
                         onSeek: { fraction in
-                            if let cell = footage(row.id) { onSeek(row.id, cell, fraction) }
+                            if let cell { onSeek(row.id, cell, fraction) }
                         },
                         onSelectLanguage: { code in onSelectLanguage(row, code) },
                         onAddLanguage: { onAddLanguage(row) })
@@ -150,7 +151,7 @@ struct LibraryGrid: View {
             versionsMenu(row)
             MusicLyricsContextMenu(sourceID: row.id.kind == .caption
                                    ? DocumentMediaResolver.sourceID(.caption, row.id.id)
-                                   : footage(row.id)?.drag.source.id) { player?.pause(); lyricsRequest = $0 }
+                                   : cell?.drag.source.id) { player?.pause(); lyricsRequest = $0 }
             if row.id.kind == .narration {
                 Button { onCreateCaptions(row) } label: {
                     Label("Create Captions", systemImage: "captions.bubble")
@@ -181,7 +182,7 @@ struct LibraryGrid: View {
             // shows. A composition publishes its project rather than that
             // version's file, so it asks for the project instead. An item that
             // came from the marketplace is never offered back to it.
-            if authoring.canAuthor, !row.isFromMarketplace, row.id.kind != .sequence, let cell = footage(row.id), MarketplaceKind.canBeFootage(cell.kind) {
+            if authoring.canAuthor, !row.isFromMarketplace, row.id.kind != .sequence, let cell, MarketplaceKind.canBeFootage(cell.kind) {
                 Divider()
                 Button {
                     seedRequest = row.id.kind == .remotion

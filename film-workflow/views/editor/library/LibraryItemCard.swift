@@ -50,7 +50,7 @@ struct LibraryItemCard: View {
             }
             .overlay(alignment: .topLeading) {
                 if row.isBlender {
-                    BlenderBadge().padding(4)
+                    BlenderBadge().padding(4).allowsHitTesting(false)
                 } else if row.versions.count > 1 {
                     Label("\(row.versions.count)", systemImage: "square.stack")
                         .font(.system(size: 9, weight: .semibold))
@@ -101,7 +101,8 @@ struct LibraryItemCard: View {
             }
         }
         .frame(minWidth: 0,
-               idealWidth: ceil(FilmstripLayout.preferredWidth(duration: duration, isTemporal: footage?.previewSource?.isTemporal == true)),
+               idealWidth: ceil(FilmstripLayout.preferredWidth(duration: duration,
+                   isTemporal: footage?.previewSource?.isTemporal == true, isBlender: footage?.isBlender == true)),
                maxWidth: .infinity, alignment: .leading)
         .padding(5)
         .contentShape(Rectangle())

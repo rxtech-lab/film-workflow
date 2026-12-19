@@ -45,7 +45,7 @@ enum BlenderMCPHandlers {
         return [
             MCPToolDescriptor(
                 name: "blender_create_scene",
-                description: "Create an editable 3D film in the project as a .blend file. Defaults to a cube with camera and light, 1920×1080, 150 frames at 30 fps. Supply nodes for custom objects. A camera or light is added if omitted. Frames start at 1. \(coordinates) Call blender_render before placing a clip.",
+                description: "Create an editable 3D film directly in Film Studio. Use this tool for new scenes. Do not launch external Blender or write .blend files yourself. Defaults to a cube with camera and light, 1920×1080, 150 frames at 30 fps. Supply nodes for custom objects. A camera or light is added if omitted. Frames start at 1. \(coordinates) Call blender_render before placing a clip.",
                 inputSchema: object([
                     "name": ["type": "string"], "folder_id": ["type": "string"],
                     "width": ["type": "integer", "minimum": 4, "maximum": 16384],

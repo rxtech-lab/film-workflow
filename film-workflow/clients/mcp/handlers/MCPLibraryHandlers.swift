@@ -98,7 +98,7 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_import",
-            description: "Import video, audio, an image or a Blender project from disk. A .blend file appears as a 3D film and stays linked at its original location. Use blender_get_scene to inspect it and blender_render before sequence_add_clip. The sourceId is null until footage is available.",
+            description: "Import video, audio, an image or an existing Blender project from disk. Import a .blend file only at the user's request. Use blender_create_scene for new scenes. An imported .blend appears as a 3D film and stays linked at its original location. Use blender_get_scene to inspect it and blender_render before sequence_add_clip. The sourceId is null until footage is available.",
             inputSchema: [
                 "type": "object",
                 "properties": [

@@ -12,6 +12,9 @@ extension ImportedAsset: LibPreviewableProtocol {
     /// A 3D film previews its active language's render, like a translated Remotion clip.
     func makeLibPreviewSource() -> LibPreviewSource {
         let url = isBlender ? blenderPreviewURL : mediaURL
+        if isBlender, url == nil, let draft = blenderDraftPreviewSource() {
+            return draft
+        }
         return .file(id: clipSource.id, kind: timelineKind, mediaURL: url,
                      thumbnailURL: thumbnailURL, duration: knownDuration)
     }
@@ -165,7 +168,7 @@ enum SequenceLibraryPreview {
             revision: revision,
             duration: duration,
             isTemporal: true,
-            canScrub: false
+            canScrub: true
         ) { time, size in
             await renderFrame(
                 at: time,

@@ -107,6 +107,16 @@ enum AgentPrompts {
                 """
             }
 
+            """
+            Use only Film Studio's built-in 3D film tools to create, edit and \
+            render 3D scenes, including 3D presets. Film Studio manages the renderer. \
+            Never use external Blender through its GUI, command line, \
+            Python (bpy), scripts or another MCP server. Never write .blend \
+            files yourself or import an outside render as a workaround. If a \
+            required tool is unavailable or an operation is unsupported, explain \
+            the limitation.
+            """
+
             if let modelContext {
                 AgentTargetResolver.promptBlock(for: target, context: modelContext, toolNamePrefix: toolNamePrefix)
                 if let doc = ProjectDocumentController.shared.document(forContainer: modelContext.container) {

@@ -826,6 +826,9 @@
         }
       }
     },
+    "%lld queued" : {
+
+    },
     "%lld Remotion clip%@ will be rendered first: %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -937,6 +940,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 个字词"
+          }
+        }
+      }
+    },
+    "%lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
           }
         }
       }
@@ -1058,6 +1071,27 @@
       "shouldTranslate" : false
     },
     "⌘⇧Esc to stop" : {
+
+    },
+    "3D" : {
+
+    },
+    "3D · %lld%%" : {
+
+    },
+    "3D film" : {
+
+    },
+    "3D Film" : {
+
+    },
+    "3D Film Details" : {
+
+    },
+    "3D film source missing" : {
+
+    },
+    "3D Render Settings" : {
 
     },
     "4K (3840 × 2160)" : {
@@ -1502,6 +1536,9 @@
       }
     },
     "Add effects and transitions" : {
+
+    },
+    "Add files or folders" : {
 
     },
     "Add Game audio separately to include sound from an application." : {
@@ -2434,6 +2471,9 @@
         }
       }
     },
+    "Ask the agent…  @ presets  / commands" : {
+
+    },
     "Aspect Ratio" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2453,6 +2493,12 @@
           }
         }
       }
+    },
+    "Attachment Error" : {
+
+    },
+    "Attachments (%lld)" : {
+
     },
     "Attribution" : {
       "extractionState" : "stale",
@@ -2761,31 +2807,19 @@
     "Blender" : {
 
     },
-    "3D · %lld%%" : {
-
-    },
     "Blender %@" : {
 
     },
     "Blender %@ is ready" : {
 
     },
-    "3D Film Details" : {
-
-    },
     "Blender did not complete the background test. Check macOS launch approval and retry." : {
-
-    },
-    "3D Render Settings" : {
-
-    },
-    "Blender Required" : {
 
     },
     "Blender files (.blend) become 3D films and stay linked at their original location. Rendered movies are stored inside the film." : {
 
     },
-    "3D film source missing" : {
+    "Blender Required" : {
 
     },
     "Blues" : {
@@ -3634,10 +3668,10 @@
         }
       }
     },
-    "Checking the app signature, version and background rendering…" : {
+    "Checking the 3D film render…" : {
 
     },
-    "Checking the 3D film render…" : {
+    "Checking the app signature, version and background rendering…" : {
 
     },
     "Chinese" : {
@@ -3812,6 +3846,9 @@
 
     },
     "Choose a unique name up to 63 bytes." : {
+
+    },
+    "Choose an agent that supports attachments or remove the attachments." : {
 
     },
     "Choose an app" : {
@@ -4404,6 +4441,9 @@
         }
       }
     },
+    "Commands" : {
+
+    },
     "Compiling natively" : {
 
     },
@@ -4686,6 +4726,9 @@
         }
       }
     },
+    "Couldn’t create 3D film" : {
+
+    },
     "Couldn’t Create a Marketplace Item" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4695,9 +4738,6 @@
           }
         }
       }
-    },
-    "Couldn’t create 3D film" : {
-
     },
     "Couldn’t create captions" : {
       "localizations" : {
@@ -5011,10 +5051,10 @@
     "Create Timing…" : {
 
     },
-    "Creating a 3D film…" : {
+    "Creating 3D film…" : {
 
     },
-    "Creating 3D film…" : {
+    "Creating a 3D film…" : {
 
     },
     "Creating the sequence…" : {
@@ -9075,6 +9115,9 @@
     "Language (Translating…)" : {
 
     },
+    "Language actions" : {
+
+    },
     "Language code" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9853,6 +9896,9 @@
         }
       }
     },
+    "Message the agent" : {
+
+    },
     "Metal" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10344,6 +10390,9 @@
         }
       }
     },
+    "New 3D Film" : {
+
+    },
     "New Blank Film…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10353,9 +10402,6 @@
           }
         }
       }
-    },
-    "New 3D Film" : {
-
     },
     "New Broadcast" : {
       "localizations" : {
@@ -10742,6 +10788,9 @@
           }
         }
       }
+    },
+    "No matches" : {
+
     },
     "No matching items" : {
       "extractionState" : "stale",
@@ -13288,6 +13337,9 @@
         }
       }
     },
+    "Remove attachment" : {
+
+    },
     "Remove Audio" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13339,6 +13391,9 @@
         }
       }
     },
+    "Remove queued message" : {
+
+    },
     "Remove Recording Take" : {
 
     },
@@ -13359,6 +13414,9 @@
 
     },
     "Remove this item from the show?" : {
+
+    },
+    "Remove this language and its render?" : {
 
     },
     "Remove this language from the sequence?" : {
@@ -14479,10 +14537,10 @@
     "Saving 3D edits creates a copy in this film and keeps the original file unchanged." : {
 
     },
-    "Saving a 3D film…" : {
+    "Saving 3D scene…" : {
 
     },
-    "Saving 3D scene…" : {
+    "Saving a 3D film…" : {
 
     },
     "Saving caption translations…" : {
@@ -14951,6 +15009,9 @@
         }
       }
     },
+    "Send now" : {
+
+    },
     "Send text" : {
 
     },
@@ -15294,6 +15355,9 @@
         }
       }
     },
+    "Show in Library" : {
+
+    },
     "Show in Marketplace…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15360,6 +15424,9 @@
       }
     },
     "Showing a marketplace item…" : {
+
+    },
+    "Shown in the library" : {
 
     },
     "sighs" : {
@@ -17263,6 +17330,12 @@
         }
       }
     },
+    "This image could not be opened. Choose another image." : {
+
+    },
+    "This image is too large. Choose an image smaller than 20 MB." : {
+
+    },
     "This item is no longer in the catalog." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17759,6 +17832,9 @@
         }
       }
     },
+    "Translate 3D Film" : {
+
+    },
     "Translate Captions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17789,6 +17865,9 @@
 
     },
     "Translate Sequence" : {
+
+    },
+    "Translate the text objects in this film. Each language renders its own movie, and sequences in that language use it." : {
 
     },
     "Translate to %@" : {
@@ -17875,6 +17954,9 @@
         }
       }
     },
+    "Translating a 3D film…" : {
+
+    },
     "Translating captions…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17936,6 +18018,9 @@
           }
         }
       }
+    },
+    "Translations of this film replace this text in each language’s render." : {
+
     },
     "Translations requested by an outside agent over MCP always use the AI backend — Apple's engine only runs inside the app." : {
       "localizations" : {
@@ -18069,10 +18154,14 @@
         }
       }
     },
-    "Type @ to mention footage from your film. Type / for commands such as /new, /compact or /stop. Use the target menu above to choose what this conversation works on." : {
+    "Type @ to choose a creative preset or mention footage from your film. Type / for commands such as /new, /compact or /stop." : {
+
+    },
+    "Type @ to pick a preset or footage, / for commands." : {
 
     },
     "Type @ to pick footage, / for commands." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

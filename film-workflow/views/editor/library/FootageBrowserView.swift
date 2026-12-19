@@ -255,7 +255,8 @@ struct FootageCellView: View {
             Text(cell.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(minWidth: 0,
-               idealWidth: ceil(FilmstripLayout.preferredWidth(duration: duration, isTemporal: cell.previewSource?.isTemporal == true)),
+               idealWidth: ceil(FilmstripLayout.preferredWidth(duration: duration,
+                   isTemporal: cell.previewSource?.isTemporal == true, isBlender: cell.isBlender)),
                maxWidth: .infinity, alignment: .leading)
         .help(cell.isTimelineDraggable
               ? "Click to preview, drag onto the timeline or into a library group"

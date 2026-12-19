@@ -14,15 +14,18 @@ struct FilmstripLayout {
     let length: CGFloat
     var rowCount: Int { max(1, Int(ceil(length / width))) }
 
-    init(duration: TimeInterval?, availableWidth: CGFloat, isTemporal: Bool) {
+    init(duration: TimeInterval?, availableWidth: CGFloat, isTemporal: Bool, isBlender: Bool = false) {
         width = max(1, availableWidth)
-        let preferred = Self.preferredWidth(duration: duration, isTemporal: isTemporal)
+        let preferred = Self.preferredWidth(duration: duration, isTemporal: isTemporal, isBlender: isBlender)
         length = isTemporal ? preferred : min(width, preferred)
     }
 
-    static func preferredWidth(duration: TimeInterval?, isTemporal: Bool) -> CGFloat {
+    static func preferredWidth(duration: TimeInterval?, isTemporal: Bool, isBlender: Bool = false) -> CGFloat {
         let seconds = duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 0
-        return isTemporal ? max(posterWidth, seconds * pointsPerSecond) : posterWidth
+        // Sample short 3D shots every four seconds so their motion is visible
+        // even when the default library scale would show just one poster.
+        let scale = isBlender ? posterWidth / 4 : pointsPerSecond
+        return isTemporal ? max(posterWidth, seconds * scale) : posterWidth
     }
 
     func rowWidth(_ row: Int) -> CGFloat { min(width, max(0, length - CGFloat(row) * width)) }
@@ -54,7 +57,8 @@ struct FootageFilmstrip: View {
     private var skimmable: Bool { cell.previewSource?.canScrub == true }
 
     var body: some View {
-        let layout = FilmstripLayout(duration: duration, availableWidth: availableWidth, isTemporal: temporal)
+        let layout = FilmstripLayout(duration: duration, availableWidth: availableWidth,
+                                     isTemporal: temporal, isBlender: cell.isBlender)
         LazyVStack(alignment: .leading, spacing: 8) {
             ForEach(0..<layout.rowCount, id: \.self) { row in
                 strip(row: row, layout: layout)
@@ -116,13 +120,12 @@ struct FootageFilmstrip: View {
                 case .ended: endSkim()
                 }
             }
-            // Only footage with frames to land on takes the click. A still has
-            // nothing to seek to, and a gesture here would swallow the tap that
-            // selects its card without putting anything in the viewer.
+            // Drafts have preview frames but no movie to seek. Leave clicks to
+            // the card so selection and double-click editing still work.
             .gesture(SpatialTapGesture().onEnded { tap in
                 skimFraction = nil
                 onSeek(layout.fraction(row: row, x: tap.location.x))
-            }, isEnabled: skimmable)
+            }, isEnabled: skimmable && !cell.isBlenderDraft)
             .background {
                 if skimmable {
                     FilmstripSwipeSurface { delta in

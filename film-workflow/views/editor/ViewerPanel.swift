@@ -12,6 +12,11 @@ struct ViewerPanel: View {
     let sequence: SequenceProject?
 
     var body: some View {
+        activeViewer.overlay { LibrarySkimView(state: state) }
+    }
+
+    @ViewBuilder
+    private var activeViewer: some View {
         if let session = state.blenderEditing.session {
             BlenderEditorViewer(session: session).id(session.asset.id)
         } else if let composition = state.composition {

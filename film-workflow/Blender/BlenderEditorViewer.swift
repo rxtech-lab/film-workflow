@@ -2,6 +2,7 @@ import AppKit
 import SceneKit
 import SwiftUI
 import simd
+import VideoEditorCore
 
 struct BlenderEditorViewer: View {
     @Bindable var session: BlenderEditorSession
@@ -56,7 +57,7 @@ struct BlenderEditorViewer: View {
             .keyboardShortcut(.space, modifiers: [])
             .accessibilityIdentifier("blender.play")
             Button("Next Frame", systemImage: "forward.frame.fill") { session.seek(session.frame + 1) }
-            Text("Frame \(session.frame)").font(.callout.monospacedDigit()).lineLimit(1)
+            Text("Frame \(session.previewFrame)").font(.callout.monospacedDigit()).lineLimit(1)
             Spacer(minLength: 0)
             if session.cameraView {
                 Button("Select Camera", systemImage: "video") { session.selection = session.camera?.id }
@@ -88,7 +89,7 @@ struct BlenderEditorViewer: View {
 
 /// Blender's cameras point down local −Z, with +Y up. Restrict the orbit to
 /// zero roll so it can also be applied directly to the Blender camera.
-private struct BlenderOrbit {
+nonisolated private struct BlenderOrbit {
     var yaw = 36.87
     var pitch = 63.435
     var distance = 7.5
@@ -128,11 +129,11 @@ private struct BlenderViewport: NSViewRepresentable {
 }
 
 private extension BlenderVector {
-    var vector: SIMD3<Float> { SIMD3(Float(x), Float(y), Float(z)) }
+    nonisolated var vector: SIMD3<Float> { SIMD3(Float(x), Float(y), Float(z)) }
 }
 
 private extension SCNNode {
-    func apply(_ pose: BlenderPose) {
+    nonisolated func apply(_ pose: BlenderPose) {
         simdPosition = pose.location.vector
         let r = pose.rotation.vector * (.pi / 180)
         simdOrientation = simd_quatf(angle: r.z, axis: [0, 0, 1])
@@ -152,25 +153,17 @@ private final class BlenderStage: SCNView {
     private var orbit = BlenderOrbit()
     private let observer = SCNNode()
     private let grid = SCNNode()
-    private let objects = SCNNode()
-    private var nodes: [UUID: SCNNode] = [:]
+    private let graph = BlenderSceneGraph()
     private var mouseMoved = false
 
     func prepare() {
         antialiasingMode = .multisampling4X
-        let scene = SCNScene()
-        scene.background.contents = NSColor(srgbRed: 0.115, green: 0.13, blue: 0.155, alpha: 1)
+        let scene = graph.scene
         self.scene = scene
         observer.camera = SCNCamera()
         scene.rootNode.addChildNode(observer)
         grid.position.z = -1
         scene.rootNode.addChildNode(grid)
-        scene.rootNode.addChildNode(objects)
-        let ambient = SCNNode()
-        ambient.light = SCNLight()
-        ambient.light?.type = .ambient
-        ambient.light?.intensity = 380
-        scene.rootNode.addChildNode(ambient)
         for index in -12...12 {
             let i = CGFloat(index)
             let x = SCNNode(geometry: SCNBox(width: 24, height: 0.012, length: 0.012, chamferRadius: 0))
@@ -195,7 +188,103 @@ private final class BlenderStage: SCNView {
             ? String(localized: "Drag an object to move it. Use the inspector for exact coordinates.")
             : String(localized: "Click to select. Drag to orbit, Shift-drag to pan, scroll to zoom.")
         observer.apply(orbit.pose)
-        let design = session.design
+        graph.apply(session.design, frame: session.previewFrame, cameraView: session.cameraView,
+                    selection: session.selection, moving: move?.id)
+        grid.isHidden = session.cameraView
+        if session.cameraView, let id = session.camera?.id {
+            pointOfView = graph.nodes[id]
+        } else {
+            pointOfView = observer
+        }
+    }
+
+    private func object(at point: CGPoint) -> UUID? {
+        hitTest(point, options: nil).compactMap { $0.node.name.flatMap(UUID.init) }.first
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        mouseMoved = false
+        move = nil
+        let point = convert(event.locationInWindow, from: nil)
+        guard moveTool, let id = object(at: point), let node = graph.nodes[id] else { return }
+        onBeginMove?()
+        onSelect?(id)
+        move = (id, point, projectPoint(node.worldPosition))
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { move = nil }
+        if !mouseMoved, let id = object(at: convert(event.locationInWindow, from: nil)) {
+            onSelect?(id)
+        } else if let move, let node = graph.nodes[move.id] {
+            let p = node.position
+            onMove?(move.id, BlenderVector(x: p.x, y: p.y, z: p.z))
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        mouseMoved = true
+        guard pointOfView === observer else { return }
+        if let move, let node = graph.nodes[move.id], let parent = node.parent {
+            // Keep the original depth and cursor offset. Preview directly on
+            // the node so the entire drag commits as a single pose edit.
+            let point = convert(event.locationInWindow, from: nil)
+            let world = unprojectPoint(SCNVector3(move.origin.x + point.x - move.start.x,
+                                                 move.origin.y + point.y - move.start.y, move.origin.z))
+            let local = parent.convertPosition(world, from: nil)
+            guard [local.x, local.y, local.z].allSatisfy({ abs($0) <= 1_000_000 }) else { return }
+            node.position = local
+            return
+        } else if event.modifierFlags.contains(.shift) {
+            let motion = SIMD3<Float>(Float(-event.deltaX), Float(event.deltaY), 0) * Float(orbit.distance * 0.002)
+            let delta = observer.simdOrientation.act(motion)
+            orbit.target.x += Double(delta.x)
+            orbit.target.y += Double(delta.y)
+            orbit.target.z += Double(delta.z)
+        } else {
+            orbit.yaw -= event.deltaX * 0.5
+            orbit.pitch = min(179, max(1, orbit.pitch - event.deltaY * 0.5))
+        }
+        onOrbit?(orbit)
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        guard pointOfView === observer else { return }
+        orbit.distance = min(10_000, max(0.1, orbit.distance * exp(-event.scrollingDeltaY * 0.025)))
+        onOrbit?(orbit)
+    }
+}
+
+/// The interactive viewport and the offscreen preview renderer each own a graph.
+/// Keep geometry, lighting, hierarchy and keyframe interpolation identical in both.
+nonisolated final class BlenderSceneGraph {
+    let scene = SCNScene()
+    private let objects = SCNNode()
+    private(set) var nodes: [UUID: SCNNode] = [:]
+
+    init() {
+        scene.background.contents = NSColor(srgbRed: 0.115, green: 0.13, blue: 0.155, alpha: 1)
+        scene.rootNode.addChildNode(objects)
+        let ambient = SCNNode()
+        ambient.light = SCNLight()
+        ambient.light?.type = .ambient
+        ambient.light?.intensity = 380
+        scene.rootNode.addChildNode(ambient)
+    }
+
+    func previewCamera(for design: BlenderDesign) -> SCNNode {
+        if let camera = design.nodes.first(where: { $0.kind == .camera }), let node = nodes[camera.id] {
+            return node
+        }
+        let observer = SCNNode()
+        observer.camera = SCNCamera()
+        observer.apply(BlenderOrbit().pose)
+        scene.rootNode.addChildNode(observer)
+        return observer
+    }
+
+    func apply(_ design: BlenderDesign, frame: Int, cameraView: Bool,
+               selection: UUID? = nil, moving: UUID? = nil) {
         if nodes.keys.count != design.nodes.count || design.nodes.contains(where: { nodes[$0.id] == nil })
             || design.nodes.contains(where: { item in
                 item.kind == .text && (nodes[item.id]?.childNodes.first?.geometry as? SCNText)?.string as? String != item.text
@@ -204,27 +293,21 @@ private final class BlenderStage: SCNView {
         }
         for item in design.nodes {
             guard let node = nodes[item.id], let visual = node.childNodes.first else { continue }
-            let pose = item.pose(at: session.frame)
-            if move?.id != item.id { node.apply(pose) }
-            let color = NSColor(Color(hex: item.color) ?? .white)
+            let pose = item.pose(at: frame)
+            if moving != item.id { node.apply(pose) }
+            let color = NSColor(hex: item.color) ?? .white
             if let camera = node.camera {
                 camera.projectionDirection = design.scene.width >= design.scene.height ? .horizontal : .vertical
                 camera.fieldOfView = 2 * atan(18 / pose.lens) * 180 / .pi
             }
             node.light?.intensity = pose.energy
             node.light?.color = color
-            visual.isHidden = session.cameraView && (node.light != nil || node.camera != nil)
+            visual.isHidden = cameraView && (node.light != nil || node.camera != nil)
             let material = visual.geometry?.firstMaterial
             material?.diffuse.contents = item.kind == .camera ? NSColor.systemBlue : color
-            material?.emission.contents = !session.cameraView && item.id == session.selection
+            material?.emission.contents = !cameraView && item.id == selection
                 ? NSColor(srgbRed: 0.15, green: 0.08, blue: 0, alpha: 1) : NSColor.black
-            visual.childNodes.first?.isHidden = session.cameraView || item.id != session.selection
-        }
-        grid.isHidden = session.cameraView
-        if session.cameraView, let id = session.camera?.id {
-            pointOfView = nodes[id]
-        } else {
-            pointOfView = observer
+            visual.childNodes.first?.isHidden = cameraView || item.id != selection
         }
     }
 
@@ -321,61 +404,5 @@ private final class BlenderStage: SCNView {
         wire.diffuse.contents = NSColor.systemOrange
         outline.materials = [wire]
         return SCNNode(geometry: outline)
-    }
-
-    private func object(at point: CGPoint) -> UUID? {
-        hitTest(point, options: nil).compactMap { $0.node.name.flatMap(UUID.init) }.first
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        mouseMoved = false
-        move = nil
-        let point = convert(event.locationInWindow, from: nil)
-        guard moveTool, let id = object(at: point), let node = nodes[id] else { return }
-        onBeginMove?()
-        onSelect?(id)
-        move = (id, point, projectPoint(node.worldPosition))
-    }
-
-    override func mouseUp(with event: NSEvent) {
-        defer { move = nil }
-        if !mouseMoved, let id = object(at: convert(event.locationInWindow, from: nil)) {
-            onSelect?(id)
-        } else if let move, let node = nodes[move.id] {
-            let p = node.position
-            onMove?(move.id, BlenderVector(x: p.x, y: p.y, z: p.z))
-        }
-    }
-
-    override func mouseDragged(with event: NSEvent) {
-        mouseMoved = true
-        guard pointOfView === observer else { return }
-        if let move, let node = nodes[move.id], let parent = node.parent {
-            // Keep the original depth and cursor offset. Preview directly on
-            // the node so the entire drag commits as a single pose edit.
-            let point = convert(event.locationInWindow, from: nil)
-            let world = unprojectPoint(SCNVector3(move.origin.x + point.x - move.start.x,
-                                                 move.origin.y + point.y - move.start.y, move.origin.z))
-            let local = parent.convertPosition(world, from: nil)
-            guard [local.x, local.y, local.z].allSatisfy({ abs($0) <= 1_000_000 }) else { return }
-            node.position = local
-            return
-        } else if event.modifierFlags.contains(.shift) {
-            let motion = SIMD3<Float>(Float(-event.deltaX), Float(event.deltaY), 0) * Float(orbit.distance * 0.002)
-            let delta = observer.simdOrientation.act(motion)
-            orbit.target.x += Double(delta.x)
-            orbit.target.y += Double(delta.y)
-            orbit.target.z += Double(delta.z)
-        } else {
-            orbit.yaw -= event.deltaX * 0.5
-            orbit.pitch = min(179, max(1, orbit.pitch - event.deltaY * 0.5))
-        }
-        onOrbit?(orbit)
-    }
-
-    override func scrollWheel(with event: NSEvent) {
-        guard pointOfView === observer else { return }
-        orbit.distance = min(10_000, max(0.1, orbit.distance * exp(-event.scrollingDeltaY * 0.025)))
-        onOrbit?(orbit)
     }
 }

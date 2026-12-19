@@ -12,6 +12,9 @@ final class BlenderEditorSession {
     var isSaving = false
     var selection: UUID?
     var frame: Int
+    /// Only the viewport follows the pointer. Edits and undo always use the playhead.
+    private(set) var skimFrame: Int?
+    var previewFrame: Int { skimFrame ?? frame }
     var cameraView = false
 
     private struct Snapshot {
@@ -47,8 +50,22 @@ final class BlenderEditorSession {
         frame = min(range.upperBound, max(range.lowerBound, destination))
     }
 
+    func skim(to destination: Int) {
+        guard !isPlaying, !isSaving else { return }
+        let target = min(range.upperBound, max(range.lowerBound, destination))
+        if skimFrame != target { skimFrame = target }
+    }
+
+    func endSkim() {
+        if skimFrame != nil { skimFrame = nil }
+    }
+
     func togglePlayback() {
         if isPlaying { pause(); return }
+        if let skimFrame {
+            frame = skimFrame
+            endSkim()
+        }
         if frame == range.upperBound { frame = range.lowerBound }
         let start = frame
         let fps = design.scene.fps
@@ -69,6 +86,7 @@ final class BlenderEditorSession {
     }
 
     func pause() {
+        endSkim()
         playback?.cancel()
         playback = nil
     }

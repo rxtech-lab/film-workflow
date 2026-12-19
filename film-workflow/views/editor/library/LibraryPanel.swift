@@ -235,10 +235,10 @@ struct LibraryPanel: View {
             footage: { resolved[$0].map { $0.cell } ?? currentFootage(for: $0) },
             player: state.footagePlayer,
             onSkim: { item, cell, fraction in
-                if let fraction { state.skimFootage(item, cellID: cell.id, fraction: fraction) }
+                if let fraction { state.skimFootage(item, cell: cell, fraction: fraction) }
                 else { state.endFootageSkim() }
             },
-            onSeek: { item, cell, fraction in state.seekFootage(item, cellID: cell.id, fraction: fraction) },
+            onSeek: { item, cell, fraction in state.seekFootage(item, cell: cell, fraction: fraction) },
             onOpen: { row in openComposition(row.id) },
             onSelectLanguage: selectLanguage,
             onAddLanguage: addLanguage
@@ -316,13 +316,13 @@ struct LibraryPanel: View {
         player: state.footagePlayer,
         onSkim: { cell, fraction in
             if let fraction, let item = state.selection {
-                state.skimFootage(item, cellID: cell.id, fraction: fraction)
+                state.skimFootage(item, cell: cell, fraction: fraction)
             } else {
                 state.endFootageSkim()
             }
         },
         onSeek: { cell, fraction in
-            if let item = state.selection { state.seekFootage(item, cellID: cell.id, fraction: fraction) }
+            if let item = state.selection { state.seekFootage(item, cell: cell, fraction: fraction) }
         },
         isExpanded: footageVisible,
         onToggle: toggleFootage,

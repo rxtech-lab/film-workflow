@@ -183,8 +183,8 @@ struct BlenderTranslationTests {
         #expect(translated.frameCount == original.frameCount)
         #expect(try Data(contentsOf: translated.thumbnailURL) != Data(contentsOf: original.thumbnailURL))
         // The source is never modified by a language render.
-        #expect(try BlenderDesignService.read(installation: installation, source: source,
-                                              directory: folder.appending(path: "after"), scene: nil)
-            .nodes.first { $0.kind == .text }?.text == "Hello")
+        let after = try await BlenderDesignService.read(installation: installation, source: source,
+                                                        directory: folder.appending(path: "after"), scene: nil)
+        #expect(after.nodes.first { $0.kind == .text }?.text == "Hello")
     }
 }

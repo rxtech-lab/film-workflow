@@ -328,6 +328,8 @@ struct FootageCell: Identifiable, Hashable {
     /// Sequences preview as filmstrips in the library but are not dropped onto
     /// a timeline as clips; only folder moves apply to them.
     let isTimelineDraggable: Bool
+    private(set) var isBlender = false
+    var isBlenderDraft: Bool { isBlender && mediaURL == nil }
     let previewSource: LibPreviewSource?
     let captionStyle: TextStyle?
     let captionAudioURL: URL?
@@ -406,7 +408,9 @@ struct FootageCell: Identifiable, Hashable {
         self.isTimelineDraggable = footage.canDrag
         self.captionStyle = (footage as? CaptionProject)?.captionStyle
         self.captionAudioURL = (footage as? CaptionProject).flatMap { $0.hasAudio ? $0.audioURL : nil }
-        if let scene = (footage as? ImportedAsset)?.blenderLink?.movie?.scene {
+        let link = (footage as? ImportedAsset)?.blenderLink
+        self.isBlender = link != nil
+        if let scene = self.mediaURL == nil ? link?.scene : link?.movie?.scene {
             // The library stage uses an integer clock. The movie retains its
             // rational timestamps, including when only every nth frame was rendered.
             self.previewFPS = max(1, Int((scene.fps / Double(max(1, scene.step))).rounded()))

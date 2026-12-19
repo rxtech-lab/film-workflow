@@ -23,7 +23,10 @@ struct BlenderMCPTests {
 
     @Test("Both write policies advertise Blender tools, film routing and camera animation")
     func discovery() throws {
-        let names = ["blender_create_scene", "blender_get_scene", "blender_update_scene", "blender_render", "blender_render_status"]
+        let names = [
+            "blender_create_scene", "blender_get_scene", "blender_update_scene",
+            "blender_set_translation", "blender_render", "blender_render_status"
+        ]
         for policy in AgentWritePolicy.allCases {
             let tools = AgentToolPolicy.descriptors(policy: policy)
             for name in names {
@@ -33,12 +36,49 @@ struct BlenderMCPTests {
                 #expect(properties["film"] != nil)
                 #expect(AgentToolPolicy.allows(name, policy: policy))
             }
-            let prompt = AgentPrompts.context(target: .none, toolNames: tools.map(\.name), policy: policy,
-                                              context: nil, toolNamePrefix: "mcp__film_workflow__").renderText()
-            #expect(prompt.contains("3D film"))
-            #expect(prompt.contains("mcp__film_workflow__blender_create_scene"))
-            #expect(prompt.contains("linear pose keyframes"))
+            let remotion = try #require(tools.first { $0.name == "remotion_write_file" })
+            let routing = "Use Film Studio's 3D film tools for new 3D scenes"
+            #expect(remotion.description.contains(routing))
+            for prefix in ["", "mcp__\(AgentMCPBridge.serverKey)__"] {
+                let prompt = AgentPrompts.context(
+                    target: .none, toolNames: tools.map(\.name),
+                    builtInToolNames: prefix.isEmpty ? [] : AgentToolPolicy.builtInTools,
+                    policy: policy, context: nil, toolNamePrefix: prefix
+                ).renderText()
+                #expect(prompt.contains("Never use external Blender"))
+                #expect(prompt.contains(routing))
+                #expect(prompt.contains("Create new scenes with \(prefix)blender_create_scene"))
+                #expect(prompt.contains("only when the user asks to import an existing file"))
+                #expect(prompt.contains("linear pose keyframes"))
+                #expect(prompt.contains("save translated text by node id with \(prefix)blender_set_translation"))
+                #expect(prompt.contains("Start \(prefix)blender_render once"))
+            }
         }
+    }
+
+    @Test("Standalone MCP clients discover scene creation from the library tools")
+    func libraryRouting() throws {
+        let tools = MCPToolRegistry.allDescriptors()
+        let create = try #require(tools.first { $0.name == "blender_create_scene" })
+        #expect(create.description.contains("Do not launch external Blender"))
+        for name in ["footage_create", "footage_import"] {
+            let entry = try #require(tools.first { $0.name == name })
+            #expect(entry.description.contains(create.name))
+        }
+        let importer = try #require(tools.first { $0.name == "footage_import" })
+        #expect(importer.description.contains("only at the user's request"))
+    }
+
+    @Test("Missing app tools do not turn 3D presets into shell tasks")
+    func unavailableTools() {
+        let prompt = AgentPrompts.context(
+            target: .none, toolNames: [], builtInToolNames: AgentToolPolicy.builtInTools,
+            policy: .direct, context: nil, toolNamePrefix: "mcp__\(AgentMCPBridge.serverKey)__"
+        ).renderText()
+        #expect(prompt.contains("including 3D presets"))
+        #expect(prompt.contains("Never use external Blender"))
+        #expect(prompt.contains("explain the limitation"))
+        #expect(!prompt.contains("blender_create_scene"))
     }
 
     private var creation: [String: Any] {

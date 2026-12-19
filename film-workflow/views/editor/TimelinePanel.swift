@@ -72,7 +72,7 @@ struct TimelinePanel: View {
     @ViewBuilder
     private var timelineContent: some View {
         if let session = state.blenderEditing.session {
-            BlenderEditorTimeline(session: session, sequenceName: sequence?.name,
+            BlenderEditorTimeline(session: session, sequenceName: sequence?.name, skimming: $state.skimsTimeline,
                 onBack: { state.blenderEditing.back(to: state) },
                 onSave: { state.blenderEditing.save() },
                 onRender: {
