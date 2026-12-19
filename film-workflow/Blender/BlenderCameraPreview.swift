@@ -46,6 +46,13 @@ final class BlenderCameraPreview {
     @ObservationIgnored private var requested: BlenderCameraFrame?
     @ObservationIgnored private var decoding = false
 
+    /// Hold the last render across skims and seeks, even before the viewer's
+    /// onChange starts decoding. Never cover an edit or a different movie.
+    func image(for frame: BlenderCameraFrame?) -> CGImage? {
+        guard let displayed, displayed.frame.url == frame?.url else { return nil }
+        return displayed.image
+    }
+
     func show(_ frame: BlenderCameraFrame?) {
         if requested?.url != frame?.url {
             generator?.cancelAllCGImageGeneration()
@@ -54,7 +61,7 @@ final class BlenderCameraPreview {
             decoding = false
         }
         requested = frame
-        guard let frame, !decoding else { return }
+        guard let frame, !decoding, displayed?.frame != frame else { return }
         let decoder = generator ?? AVAssetImageGenerator(asset: AVURLAsset(url: frame.url))
         if generator == nil {
             decoder.requestedTimeToleranceBefore = .zero
@@ -68,9 +75,11 @@ final class BlenderCameraPreview {
             while true {
                 let result = try? await decoder.image(at: next.time)
                 guard generator === decoder, let requested else { return }
+                // The pointer may have returned to the frame already on screen.
+                if displayed?.frame == requested { break }
                 if let result, result.actualTime == next.time {
                     displayed = (next, result.image)
-                } else {
+                } else if requested == next {
                     displayed = nil
                 }
                 if requested == next { break }

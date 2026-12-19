@@ -229,6 +229,43 @@ struct BlenderRenderServiceTests {
         #expect(!FileManager.default.fileExists(atPath: job.appendingPathComponent("render.mov").path))
     }
 
+    @Test("Camera skimming holds the rendered image until the next sample arrives")
+    @MainActor
+    func cameraSkimming() async throws {
+        let folder = try directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let encoder = BlenderMovieEncoder(directory: folder, scene: scene, transparent: false)
+        for number in 1...scene.frameCount { try image(at: encoder.frameURL(number), alpha: false) }
+        let movie = try await encoder.encode { _ in }
+        let preview = BlenderCameraPreview()
+        let first = BlenderCameraFrame(url: movie.movieURL, time: encoder.time(0))
+        let middle = BlenderCameraFrame(url: movie.movieURL, time: encoder.time(1))
+        let last = BlenderCameraFrame(url: movie.movieURL, time: encoder.time(2))
+
+        func waitForFrame(_ target: BlenderCameraFrame) async throws {
+            let deadline = ContinuousClock.now + .seconds(5)
+            while preview.displayed?.frame != target && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            try #require(preview.displayed?.frame == target)
+        }
+
+        preview.show(first)
+        try await waitForFrame(first)
+        let original = try #require(preview.image(for: first))
+        #expect(preview.image(for: middle) === original)
+        preview.show(middle)
+        preview.show(last)
+        #expect(preview.image(for: last) === original)
+        try await waitForFrame(last)
+        #expect(preview.image(for: last) != nil)
+        #expect(preview.image(for: nil) == nil)
+        #expect(preview.image(for: .init(url: folder.appendingPathComponent("other.mov"), time: .zero)) == nil)
+        preview.show(first)
+        preview.show(nil)
+        #expect(preview.image(for: first) == nil)
+    }
+
     @Test("ProRes round trip preserves fractional timing, color and alpha", arguments: [false, true])
     func movie(transparent: Bool) async throws {
         let folder = try directory()

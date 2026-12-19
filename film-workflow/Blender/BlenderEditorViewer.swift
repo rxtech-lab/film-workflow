@@ -13,11 +13,7 @@ struct BlenderEditorViewer: View {
     var body: some View {
         let scene = session.cameraScene
         let frame = session.cameraFrame
-        let rendered = frame.flatMap { request in
-            preview.displayed.flatMap { shown in
-                shown.frame == request || (session.isPlaying && shown.frame.url == request.url) ? shown.image : nil
-            }
-        }
+        let rendered = preview.image(for: frame)
         VStack(spacing: 0) {
             HStack {
                 Label(session.asset.name, systemImage: "cube").lineLimit(1)
