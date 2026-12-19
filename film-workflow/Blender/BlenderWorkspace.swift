@@ -203,7 +203,7 @@ final class BlenderWorkspace {
         guard asset.modelContext != nil, !asset.isDeleted else { return }
         let request = Request(asset: asset, action: action)
         if action == .render, job?.asset.id == asset.id { progressVisible = true; return }
-        guard let url = asset.blenderSourceURL(), let fingerprint = BlenderFingerprint(url) else {
+        guard asset.blenderSourceURL() != nil else {
             missing = request
             return
         }
@@ -220,22 +220,33 @@ final class BlenderWorkspace {
                 catch { self.error = error.localizedDescription }
             }
         case .render:
-            guard let link = asset.blenderLink else { error = "The Blender link is unreadable."; return }
-            guard Self.activeRender == nil else {
-                error = "Another Blender render is running. Wait for it to finish or cancel it first."
-                return
-            }
-            let id = UUID()
-            Self.activeRender = id
-            job = Job(id: id, asset: asset)
-            progressVisible = true
-            // A library action can arrive partway through automatic inspection.
-            // Only the render may apply metadata once the job owns this asset.
-            inspectionTask?.cancel()
-            renderTask = Task { [inspectionTask] in
-                await inspectionTask?.value
-                await render(asset, id: id, installation: installation, url: url, fingerprint: fingerprint, settings: link)
-            }
+            do { try startRender(asset, installation: installation) }
+            catch { self.error = error.localizedDescription }
+        }
+    }
+
+    /// Reserve the same job for the UI and agent before returning to either caller.
+    func startRender(_ asset: ImportedAsset, installation: BlenderInstallation) throws {
+        guard asset.modelContext != nil, !asset.isDeleted, let link = asset.blenderLink else {
+            throw BlenderFailure("The Blender link is unreadable.")
+        }
+        guard let url = asset.blenderSourceURL(), let fingerprint = BlenderFingerprint(url) else {
+            throw BlenderFailure("Relink the missing Blender source before rendering.")
+        }
+        if job?.asset.id == asset.id { return }
+        guard Self.activeRender == nil else {
+            throw BlenderFailure("Another Blender render is running. Wait for it to finish or cancel it first.")
+        }
+        let id = UUID()
+        Self.activeRender = id
+        job = Job(id: id, asset: asset)
+        progressVisible = true
+        // A library action can arrive partway through automatic inspection.
+        // Only the render may apply metadata once the job owns this asset.
+        inspectionTask?.cancel()
+        renderTask = Task { [inspectionTask] in
+            await inspectionTask?.value
+            await render(asset, id: id, installation: installation, url: url, fingerprint: fingerprint, settings: link)
         }
     }
 

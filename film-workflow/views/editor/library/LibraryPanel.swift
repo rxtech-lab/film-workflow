@@ -277,8 +277,12 @@ struct LibraryPanel: View {
         state.openTranslationSheet(for: target)
     }
 
-    /// Double-clicking a Remotion item replaces the timeline with its composition's elements.
+    /// Drill into the editable source from the library, even before the first render.
     private func openComposition(_ item: LibraryItemID) {
+        if item.kind == .imported, let asset = index.imported(item.id), asset.isBlender {
+            state.blenderEditing.open(asset, in: state)
+            return
+        }
         guard item.kind == .remotion else { return }
         let id = item.id
         guard let project = try? libraryContext.fetch(FetchDescriptor<RemotionProject>(predicate: #Predicate { $0.id == id })).first else { return }

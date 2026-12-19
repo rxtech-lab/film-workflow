@@ -61,7 +61,7 @@ enum AgentPrompts {
             - A film is one document, and everything below lives inside it. \
             There is no separate notion of a project: the film is the project.
             - The library holds footage items — music, narration, captions, \
-            images, video, Remotion compositions and imported files — optionally \
+            images, video, Blender scenes, Remotion compositions and imported files — optionally \
             filed in folders. Each item carries the parameters the inspector \
             shows.
             - Generating an item never overwrites it. Every run is kept as a new \
@@ -76,9 +76,8 @@ enum AgentPrompts {
             if builtInToolNames.isEmpty {
                 """
                 You are not editing a code repository. Do not read, write or \
-                search files on disk and do not run shell commands — the only \
-                exception is the Remotion tools, which edit one composition's \
-                source through the app. Everything you need is in the tools.
+                search files on disk and do not run shell commands. Use the app's \
+                tools to edit Remotion compositions and Blender scenes.
                 """
             } else {
                 """
@@ -172,6 +171,9 @@ enum AgentPrompts {
                 Skill.footageGeneration(tool: tool, offered: offered)
             }
             #if os(macOS)
+                if has("blender_create_scene") {
+                    Skill.blenderAuthoring(tool: tool)
+                }
                 if has("remotion_write_file") {
                     Skill.remotionAuthoring(tool: tool)
                 }

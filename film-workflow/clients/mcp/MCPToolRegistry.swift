@@ -8,7 +8,7 @@ import SwiftData
 /// The surface mirrors the editor: `film_*` for open documents, `footage_*` and
 /// `folder_*` for the library, `sequence_*` for timelines, and one family per
 /// generator (`music_*`, `narration_*`, `image_*`, `video_*`, `caption_*`,
-/// `remotion_*`, `podcast_*`).
+/// `remotion_*`, `blender_*`, `podcast_*`).
 @MainActor
 enum MCPToolRegistry {
     /// All tools, in the order surfaced to clients.
@@ -25,6 +25,7 @@ enum MCPToolRegistry {
         tools.append(contentsOf: MCPCaptionHandlers.descriptors)
         #if os(macOS)
         tools.append(contentsOf: RemotionMCPHandlers.descriptors)
+        tools.append(contentsOf: BlenderMCPHandlers.descriptors)
         #endif
         tools.append(contentsOf: MCPPodcastHandlers.descriptors)
         tools.append(contentsOf: MCPWebHandlers.descriptors)
@@ -183,11 +184,16 @@ enum MCPToolRegistry {
             return try await MCPPodcastHandlers.handle(name: name, arguments: arguments, context: context)
         }
         #if os(macOS)
+        if BlenderMCPHandlers.canHandle(name) {
+            // The film's render coordinator retains an asset across requests.
+            // Share its context with the inspector, watcher, and timeline.
+            return try await BlenderMCPHandlers.handle(name: name, arguments: arguments, context: container.mainContext)
+        }
         if RemotionMCPHandlers.canHandle(name) {
             return try await RemotionMCPHandlers.handle(name: name, arguments: arguments, context: context)
         }
         #else
-        if name.hasPrefix("remotion_") {
+        if name.hasPrefix("remotion_") || name.hasPrefix("blender_") {
             // Should never get here — descriptors aren't surfaced — but be defensive.
             throw MCPToolError.macOSOnly
         }

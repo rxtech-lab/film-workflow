@@ -83,7 +83,7 @@ struct BlenderScenePreview: View {
                 ContentUnavailableView {
                     Label(status, systemImage: "cube")
                 } description: {
-                    Text("Use the File inspector to render this scene before editing it on the timeline.")
+                    Text("Double-click the footage to edit the scene. Render it to add it to a sequence.")
                 }.colorScheme(.dark)
             }
         }
@@ -93,11 +93,14 @@ struct BlenderScenePreview: View {
 struct BlenderClipActions: View {
     let asset: ImportedAsset
     let workspace: BlenderWorkspace
+    let edit: () -> Void
     var body: some View {
         HStack {
             BlenderBadge()
             Spacer()
-            Button("Open in Editor", systemImage: "arrow.up.forward.app") { workspace.perform(.open, on: asset) }
+            Button("Edit 3D Scene", systemImage: "cube", action: edit)
+            Button("Open in Blender", systemImage: "arrow.up.forward.app") { workspace.perform(.open, on: asset) }
+                .labelStyle(.iconOnly).help("Open in Blender")
                 .accessibilityIdentifier("blender.clip.open")
         }.padding(12)
         Divider()
@@ -131,13 +134,19 @@ struct BlenderInspector: View {
                                 .accessibilityIdentifier("blender.status")
                         }
                         let path = asset.blenderSourceURL()?.path ?? asset.originalPath
-                        Text((path as NSString).lastPathComponent).font(.headline)
+                        Text(link.managedSource == nil ? (path as NSString).lastPathComponent : asset.name + ".blend").font(.headline)
                             .lineLimit(1).truncationMode(.middle).help(path)
                         HStack {
-                            Button("Open in Editor", systemImage: "arrow.up.forward.app") { workspace.perform(.open, on: asset) }
+                            Button("Edit 3D Scene", systemImage: "cube") {
+                                context.state.blenderEditing.open(asset, in: context.state)
+                            }
+                            .accessibilityIdentifier("blender.file.edit")
+                            Button("Open in Blender", systemImage: "arrow.up.forward.app") { workspace.perform(.open, on: asset) }
+                                .labelStyle(.iconOnly).help("Open in Blender")
                                 .accessibilityIdentifier("blender.file.open")
                             Spacer()
                             Menu {
+                                Button("Open in Blender", systemImage: "arrow.up.forward.app") { workspace.perform(.open, on: asset) }
                                 Button("Reveal in Finder") {
                                     if let url = asset.blenderSourceURL() {
                                         NSWorkspace.shared.activateFileViewerSelecting([url])
@@ -148,6 +157,10 @@ struct BlenderInspector: View {
                                     .disabled(workspace.inspecting != nil || workspace.job != nil)
                             } label: { Image(systemName: "ellipsis.circle") }
                                 .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Scene actions")
+                        }
+                        if link.managedSource == nil {
+                            Text("Saving 3D edits creates a copy in this film and keeps the original file unchanged.")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                         if workspace.sourceStates[asset.id] == .missing {
                             Button("Relink…") { workspace.relink(asset) }

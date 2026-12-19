@@ -12,7 +12,9 @@ struct ViewerPanel: View {
     let sequence: SequenceProject?
 
     var body: some View {
-        if let composition = state.composition {
+        if let session = state.blenderEditing.session {
+            BlenderEditorViewer(session: session).id(session.asset.id)
+        } else if let composition = state.composition {
             RemotionCompositionViewer(session: composition)
                 .background(Color(nsColor: .underPageBackgroundColor))
         } else {

@@ -1,0 +1,171 @@
+import Foundation
+
+/// Blender coordinates are Z-up. Euler angles are in degrees, lens in mm, point-light energy in watts.
+nonisolated struct BlenderVector: Codable, Equatable, Sendable {
+    var x: Double = 0
+    var y: Double = 0
+    var z: Double = 0
+
+    fileprivate func interpolated(to other: Self, fraction t: Double) -> Self {
+        .init(x: x + (other.x - x) * t, y: y + (other.y - y) * t, z: z + (other.z - z) * t)
+    }
+
+    fileprivate var isValid: Bool {
+        [x, y, z].allSatisfy { $0.isFinite && abs($0) <= 1_000_000 }
+    }
+}
+
+nonisolated struct BlenderPose: Codable, Equatable, Sendable {
+    var location: BlenderVector = .init()
+    var rotation: BlenderVector = .init()
+    var scale: BlenderVector = .init(x: 1, y: 1, z: 1)
+    var lens: Double = 50
+    var energy: Double = 1000
+
+    fileprivate func interpolated(to other: Self, fraction t: Double) -> Self {
+        .init(location: location.interpolated(to: other.location, fraction: t),
+              rotation: rotation.interpolated(to: other.rotation, fraction: t),
+              scale: scale.interpolated(to: other.scale, fraction: t),
+              lens: lens + (other.lens - lens) * t, energy: energy + (other.energy - energy) * t)
+    }
+
+    fileprivate var isValid: Bool {
+        location.isValid && rotation.isValid && scale.isValid
+            && (1...100_000).contains(lens) && (0...1_000_000_000).contains(energy)
+    }
+}
+
+nonisolated struct BlenderKeyframe: Codable, Equatable, Sendable {
+    var frame: Int
+    var pose: BlenderPose
+}
+
+nonisolated struct BlenderNode: Codable, Equatable, Identifiable, Sendable {
+    enum Kind: String, Codable, CaseIterable, Sendable {
+        case cube, sphere, cylinder, cone, plane, camera, light, mesh
+    }
+
+    var id: UUID = UUID()
+    var name: String
+    var kind: Kind
+    var pose: BlenderPose = .init()
+    /// sRGB #RRGGBB
+    var color: String = "#86A9F9"
+    var keyframes: [BlenderKeyframe] = []
+    /// Read-only layout hints for the editor's imported mesh proxies. Matrices are column-major.
+    var dimensions: BlenderVector?
+    var center: BlenderVector?
+    var parentID: UUID?
+    var parentInverse: [Double]?
+    /// Unindexed triangles. Each vertex is a position relative to center and a normal (six Float32s).
+    var preview: Data?
+
+    /// Match Blender's linear channels, including constant extrapolation before and after the keys.
+    func pose(at frame: Int) -> BlenderPose {
+        var before: BlenderKeyframe?
+        var after: BlenderKeyframe?
+        for key in keyframes {
+            if key.frame == frame { return key.pose }
+            if key.frame < frame && key.frame > (before?.frame ?? Int.min) { before = key }
+            if key.frame > frame && key.frame < (after?.frame ?? Int.max) { after = key }
+        }
+        guard let before, let after else { return before?.pose ?? after?.pose ?? pose }
+        let t = (Double(frame) - Double(before.frame)) / (Double(after.frame) - Double(before.frame))
+        return before.pose.interpolated(to: after.pose, fraction: t)
+    }
+}
+
+nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
+    var scene: BlenderScene
+    var nodes: [BlenderNode]
+
+    static let previewTriangles = 12_000
+    static let previewTrianglesPerMesh = 6_000
+
+    /// The mesh is already in the .blend. Keep the preview in the local draft only.
+    var nodesWithoutPreviews: [BlenderNode] {
+        var result = nodes
+        for index in result.indices { result[index].preview = nil }
+        return result
+    }
+
+    static func starter(scene: BlenderScene) -> Self {
+        let camera = BlenderPose(location: .init(x: 6, y: -8, z: 5), rotation: .init(x: 63.435, z: 36.87))
+        let light = BlenderPose(location: .init(x: 3, y: -4, z: 5), energy: 1800)
+        return Self(scene: scene, nodes: [
+            .init(name: "Cube", kind: .cube),
+            .init(name: "Camera", kind: .camera, pose: camera),
+            .init(name: "Light", kind: .light, pose: light, color: "#FFFFFF"),
+        ])
+    }
+
+    func validate() throws {
+        try scene.validate()
+        guard scene.name.isBlenderName else { throw BlenderFailure("Choose a valid Blender scene name (1–63 UTF-8 bytes).") }
+        guard Set(nodes.map(\.id)).count == nodes.count,
+              Set(nodes.map(\.name)).count == nodes.count else {
+            throw BlenderFailure("Each Blender object needs a unique ID and name.")
+        }
+        let byID = Dictionary(uniqueKeysWithValues: nodes.map { ($0.id, $0) })
+        var verified = Set<UUID>()
+        var remaining = Self.previewTriangles
+        for node in nodes {
+            guard node.name.isBlenderName else { throw BlenderFailure("Choose a Blender object name (1–63 UTF-8 bytes).") }
+            guard node.color.count == 7, node.color.first == "#",
+                  node.color.dropFirst().allSatisfy({ $0.isASCII && $0.isHexDigit }) else {
+                throw BlenderFailure("Use a #RRGGBB color for \(node.name).")
+            }
+            guard node.pose.isValid, node.keyframes.allSatisfy({ $0.pose.isValid }) else {
+                throw BlenderFailure("Check the transforms, focal length, and light power for \(node.name).")
+            }
+            guard Set(node.keyframes.map(\.frame)).count == node.keyframes.count,
+                  node.keyframes.allSatisfy({ (scene.first...scene.last).contains($0.frame) }) else {
+                throw BlenderFailure("Use one pose per frame within the scene range for \(node.name).")
+            }
+            // A cached draft is user-provided data. Never hand a cycle or a malformed buffer to SceneKit.
+            var lineage = Set<UUID>()
+            var next: UUID? = node.id
+            while let id = next, !verified.contains(id) {
+                guard let item = byID[id], lineage.insert(id).inserted else {
+                    throw BlenderFailure("Check the parent hierarchy of \(node.name).")
+                }
+                next = item.parentID
+            }
+            verified.formUnion(lineage)
+            if let matrix = node.parentInverse {
+                guard node.parentID != nil, matrix.count == 16,
+                      matrix.allSatisfy({ $0.isFinite && abs($0) <= 1_000_000 }),
+                      abs(matrix[3]) < 1e-5, abs(matrix[7]) < 1e-5, abs(matrix[11]) < 1e-5,
+                      abs(matrix[15] - 1) < 1e-5 else {
+                    throw BlenderFailure("Invalid parent transform for \(node.name).")
+                }
+            }
+            if let bounds = node.dimensions {
+                guard bounds.isValid, bounds.x >= 0, bounds.y >= 0, bounds.z >= 0 else {
+                    throw BlenderFailure("Invalid bounds for \(node.name).")
+                }
+            }
+            guard node.center?.isValid != false else { throw BlenderFailure("Invalid center for \(node.name).") }
+            if let preview = node.preview {
+                let bytesPerTriangle = 3 * 6 * MemoryLayout<Float>.size
+                let count = preview.count / bytesPerTriangle
+                guard node.kind == .mesh, count > 0, count <= min(Self.previewTrianglesPerMesh, remaining),
+                      preview.count.isMultiple(of: bytesPerTriangle), preview.withUnsafeBytes({ bytes in
+                          stride(from: 0, to: bytes.count, by: MemoryLayout<Float>.size).allSatisfy {
+                              abs(bytes.loadUnaligned(fromByteOffset: $0, as: Float.self)) <= 1_000_000
+                          }
+                      }) else {
+                    throw BlenderFailure("Invalid mesh preview for \(node.name).")
+                }
+                remaining -= count
+            }
+        }
+    }
+}
+
+private extension String {
+    nonisolated var isBlenderName: Bool {
+        !trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && utf8.count <= 63
+            && rangeOfCharacter(from: .controlCharacters) == nil
+    }
+}

@@ -99,6 +99,36 @@ that `sequence_add_clip` places on a track.
 `remotion_add_image`, `remotion_remove_image`, `remotion_add_audio`, `remotion_remove_audio`,
 `remotion_generate_image`, `remotion_take_screenshot`, `remotion_take_screenshots`
 
+**Blender**
+
+`blender_create_scene` creates editable 3D footage. For example, this 2-second shot spins a cube around its Z axis.
+
+```json
+{
+  "name": "Turntable",
+  "frames": 60,
+  "fps": 30,
+  "nodes": [{
+    "name": "Cube",
+    "kind": "cube",
+    "keyframes": [
+      {"frame": 1, "pose": {}},
+      {"frame": 60, "pose": {"rotation": {"x": 0, "y": 0, "z": 360}}}
+    ]
+  }]
+}
+```
+
+The app adds a camera and light if omitted. Use `footage_import` for an existing `.blend`.
+Both appear in `footage_list` as `imported` with `externalEditor` set to `blender`.
+Pass the item's `id` as `footage_id` to `blender_get_scene`. Send the returned `revision`
+and changed nodes to `blender_update_scene`, preserving each node's `id`. Omit the node
+ID to add a new object. Edits save a copy in the film and leave the original file in place.
+
+Start `blender_render` and check `blender_render_status` until it reports `ready`.
+Pass its `sourceId` as `source_id` to `sequence_add_clip`. Existing clips follow a successful
+replacement render automatically.
+
 **Sequences**
 
 `sequence_create`, `sequence_list`, `sequence_get`, `sequence_set_timeline`, `sequence_add_clip`,

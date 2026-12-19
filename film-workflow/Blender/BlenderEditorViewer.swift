@@ -1,0 +1,365 @@
+import AppKit
+import SceneKit
+import SwiftUI
+import simd
+
+struct BlenderEditorViewer: View {
+    @Bindable var session: BlenderEditorSession
+    @State private var orbit = BlenderOrbit()
+    @State private var moveTool = false
+
+    var body: some View {
+        let scene = session.design.scene
+        VStack(spacing: 0) {
+            HStack {
+                Label(session.asset.name, systemImage: "cube").lineLimit(1)
+                Spacer(minLength: 6)
+                Picker("View", selection: $session.cameraView) {
+                    Text("Orbit").tag(false)
+                    Text("Camera").tag(true)
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                .disabled(session.camera == nil)
+                .accessibilityIdentifier("blender.camera-view")
+            }
+            .font(.callout)
+            .padding(.horizontal, 12).frame(height: 34).background(.bar)
+            GeometryReader { proxy in
+                let aspect = CGFloat(scene.width) / CGFloat(scene.height)
+                let size = proxy.size
+                BlenderViewport(session: session, orbit: $orbit, moveTool: moveTool && !session.cameraView)
+                    .frame(width: session.cameraView ? min(size.width, size.height * aspect) : size.width,
+                           height: session.cameraView ? min(size.height, size.width / aspect) : size.height)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black)
+                    .overlay(alignment: .topLeading) {
+                        Text(session.design.nodes.contains { $0.kind == .mesh && $0.preview == nil } ? "Proxy Preview" : "Draft Preview")
+                            .font(.caption.weight(.medium)).foregroundStyle(.white)
+                            .padding(.horizontal, 8).padding(.vertical, 4)
+                            .background(.black.opacity(0.5), in: Capsule())
+                            .padding(10).allowsHitTesting(false)
+                    }
+                    .accessibilityIdentifier("blender.viewport")
+            }
+            transport
+        }
+        .disabled(session.isSaving)
+        .onDisappear { session.pause() }
+    }
+
+    private var transport: some View {
+        HStack(spacing: 12) {
+            Button("Previous Frame", systemImage: "backward.frame.fill") { session.seek(session.frame - 1) }
+            Button(session.isPlaying ? "Pause" : "Play", systemImage: session.isPlaying ? "pause.fill" : "play.fill") {
+                session.togglePlayback()
+            }
+            .keyboardShortcut(.space, modifiers: [])
+            .accessibilityIdentifier("blender.play")
+            Button("Next Frame", systemImage: "forward.frame.fill") { session.seek(session.frame + 1) }
+            Text("Frame \(session.frame)").font(.callout.monospacedDigit()).lineLimit(1)
+            Spacer(minLength: 0)
+            if session.cameraView {
+                Button("Select Camera", systemImage: "video") { session.selection = session.camera?.id }
+                    .help("Select the active camera in the inspector")
+            } else {
+                Toggle("Move Object", systemImage: "arrow.up.and.down.and.arrow.left.and.right", isOn: $moveTool)
+                    .toggleStyle(.button)
+                    .help("Drag an object in the plane of the screen")
+                    .accessibilityIdentifier("blender.move")
+                Button("Align Camera to View", systemImage: "camera.viewfinder") {
+                    guard let camera = session.camera else { return }
+                    session.updatePose(camera.id) {
+                        $0.location = orbit.pose.location
+                        $0.rotation = orbit.pose.rotation
+                    }
+                    session.selection = camera.id
+                    session.cameraView = true
+                }
+                .disabled(session.camera == nil || session.camera?.parentID != nil)
+                .help("Set the active camera’s position and rotation from this view")
+                Button("Reset View", systemImage: "arrow.counterclockwise") { orbit = BlenderOrbit() }
+                    .help("Reset orbit and zoom")
+            }
+        }
+        .labelStyle(.iconOnly).buttonStyle(.borderless)
+        .padding(.horizontal, 12).frame(height: 38).background(.bar)
+    }
+}
+
+/// Blender's cameras point down local −Z, with +Y up. Restrict the orbit to
+/// zero roll so it can also be applied directly to the Blender camera.
+private struct BlenderOrbit {
+    var yaw = 36.87
+    var pitch = 63.435
+    var distance = 7.5
+    var target = BlenderVector()
+
+    var pose: BlenderPose {
+        let a = yaw * .pi / 180
+        let b = pitch * .pi / 180
+        let location = BlenderVector(x: target.x + distance * sin(a) * sin(b),
+                                     y: target.y - distance * cos(a) * sin(b),
+                                     z: target.z + distance * cos(b))
+        return BlenderPose(location: location, rotation: .init(x: pitch, z: yaw))
+    }
+}
+
+private struct BlenderViewport: NSViewRepresentable {
+    let session: BlenderEditorSession
+    @Binding var orbit: BlenderOrbit
+    let moveTool: Bool
+
+    func makeNSView(context: Context) -> BlenderStage {
+        let stage = BlenderStage()
+        stage.prepare()
+        return stage
+    }
+
+    func updateNSView(_ stage: BlenderStage, context: Context) {
+        stage.onSelect = { session.selection = $0 }
+        stage.onOrbit = { orbit = $0 }
+        stage.moveTool = moveTool
+        stage.onMove = { id, position in
+            session.updatePose(id) { $0.location = position }
+        }
+        stage.onBeginMove = { session.pause() }
+        stage.apply(session, orbit: orbit)
+    }
+}
+
+private extension BlenderVector {
+    var vector: SIMD3<Float> { SIMD3(Float(x), Float(y), Float(z)) }
+}
+
+private extension SCNNode {
+    func apply(_ pose: BlenderPose) {
+        simdPosition = pose.location.vector
+        let r = pose.rotation.vector * (.pi / 180)
+        simdOrientation = simd_quatf(angle: r.z, axis: [0, 0, 1])
+            * simd_quatf(angle: r.y, axis: [0, 1, 0])
+            * simd_quatf(angle: r.x, axis: [1, 0, 0])
+        simdScale = pose.scale.vector
+    }
+}
+
+private final class BlenderStage: SCNView {
+    var onSelect: ((UUID) -> Void)?
+    var onOrbit: ((BlenderOrbit) -> Void)?
+    var onMove: ((UUID, BlenderVector) -> Void)?
+    var onBeginMove: (() -> Void)?
+    var moveTool = false
+    private var move: (id: UUID, start: CGPoint, origin: SCNVector3)?
+    private var orbit = BlenderOrbit()
+    private let observer = SCNNode()
+    private let grid = SCNNode()
+    private let objects = SCNNode()
+    private var nodes: [UUID: SCNNode] = [:]
+    private var mouseMoved = false
+
+    func prepare() {
+        antialiasingMode = .multisampling4X
+        let scene = SCNScene()
+        scene.background.contents = NSColor(srgbRed: 0.115, green: 0.13, blue: 0.155, alpha: 1)
+        self.scene = scene
+        observer.camera = SCNCamera()
+        scene.rootNode.addChildNode(observer)
+        grid.position.z = -1
+        scene.rootNode.addChildNode(grid)
+        scene.rootNode.addChildNode(objects)
+        let ambient = SCNNode()
+        ambient.light = SCNLight()
+        ambient.light?.type = .ambient
+        ambient.light?.intensity = 380
+        scene.rootNode.addChildNode(ambient)
+        for index in -12...12 {
+            let i = CGFloat(index)
+            let x = SCNNode(geometry: SCNBox(width: 24, height: 0.012, length: 0.012, chamferRadius: 0))
+            x.position = SCNVector3(0, i, 0)
+            let y = SCNNode(geometry: SCNBox(width: 0.012, height: 24, length: 0.012, chamferRadius: 0))
+            y.position = SCNVector3(i, 0, 0)
+            for line in [x, y] {
+                line.geometry?.firstMaterial?.lightingModel = .constant
+                line.geometry?.firstMaterial?.diffuse.contents = index == 0
+                    ? (line === x ? NSColor.systemRed : .systemGreen) : NSColor(white: 0.28, alpha: 1)
+                grid.addChildNode(line)
+            }
+        }
+    }
+
+    func apply(_ session: BlenderEditorSession, orbit: BlenderOrbit) {
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        defer { SCNTransaction.commit() }
+        self.orbit = orbit
+        toolTip = session.cameraView ? nil : moveTool
+            ? String(localized: "Drag an object to move it. Use the inspector for exact coordinates.")
+            : String(localized: "Click to select. Drag to orbit, Shift-drag to pan, scroll to zoom.")
+        observer.apply(orbit.pose)
+        let design = session.design
+        if nodes.keys.count != design.nodes.count || design.nodes.contains(where: { nodes[$0.id] == nil }) {
+            rebuild(design.nodes)
+        }
+        for item in design.nodes {
+            guard let node = nodes[item.id], let visual = node.childNodes.first else { continue }
+            let pose = item.pose(at: session.frame)
+            if move?.id != item.id { node.apply(pose) }
+            let color = NSColor(Color(hex: item.color) ?? .white)
+            if let camera = node.camera {
+                camera.projectionDirection = design.scene.width >= design.scene.height ? .horizontal : .vertical
+                camera.fieldOfView = 2 * atan(18 / pose.lens) * 180 / .pi
+            }
+            node.light?.intensity = pose.energy
+            node.light?.color = color
+            visual.isHidden = session.cameraView && (node.light != nil || node.camera != nil)
+            let material = visual.geometry?.firstMaterial
+            material?.diffuse.contents = item.kind == .camera ? NSColor.systemBlue : color
+            material?.emission.contents = !session.cameraView && item.id == session.selection
+                ? NSColor(srgbRed: 0.15, green: 0.08, blue: 0, alpha: 1) : NSColor.black
+            visual.childNodes.first?.isHidden = session.cameraView || item.id != session.selection
+        }
+        grid.isHidden = session.cameraView
+        if session.cameraView, let id = session.camera?.id {
+            pointOfView = nodes[id]
+        } else {
+            pointOfView = observer
+        }
+    }
+
+    private func rebuild(_ items: [BlenderNode]) {
+        objects.childNodes.forEach { $0.removeFromParentNode() }
+        nodes = Dictionary(uniqueKeysWithValues: items.map { ($0.id, makeNode($0)) })
+        for item in items {
+            guard let node = nodes[item.id] else { continue }
+            if let parentID = item.parentID, let parent = nodes[parentID] {
+                let offset = SCNNode()
+                if let a = item.parentInverse, a.count == 16 {
+                    func column(_ i: Int) -> SIMD4<Float> { SIMD4(a[i..<i + 4].map(Float.init)) }
+                    offset.simdTransform = simd_float4x4(column(0), column(4), column(8), column(12))
+                }
+                parent.addChildNode(offset)
+                offset.addChildNode(node)
+            } else {
+                objects.addChildNode(node)
+            }
+        }
+    }
+
+    private func makeNode(_ item: BlenderNode) -> SCNNode {
+        let node = SCNNode()
+        let geometry: SCNGeometry
+        switch item.kind {
+        case .cube: geometry = SCNBox(width: 2, height: 2, length: 2, chamferRadius: 0)
+        case .sphere: geometry = SCNSphere(radius: 1)
+        case .cylinder: geometry = SCNCylinder(radius: 1, height: 2)
+        case .cone: geometry = SCNCone(topRadius: 0, bottomRadius: 1, height: 2)
+        case .plane: geometry = SCNPlane(width: 2, height: 2)
+        case .camera:
+            node.camera = SCNCamera()
+            geometry = SCNBox(width: 0.55, height: 0.36, length: 0.3, chamferRadius: 0.04)
+        case .light:
+            node.light = SCNLight()
+            node.light?.type = .omni
+            geometry = SCNSphere(radius: 0.14)
+        case .mesh:
+            let d = item.dimensions ?? .init(x: 1, y: 1, z: 1)
+            geometry = mesh(item.preview) ?? SCNBox(width: max(d.x, 0.01), height: max(d.y, 0.01),
+                                                    length: max(d.z, 0.01), chamferRadius: 0)
+        }
+        let visual = SCNNode(geometry: geometry)
+        visual.name = item.id.uuidString
+        visual.simdPosition = item.center?.vector ?? .zero
+        if item.kind == .cylinder || item.kind == .cone { visual.eulerAngles.x = .pi / 2 }
+        let material = SCNMaterial()
+        material.lightingModel = [.light, .camera].contains(item.kind) ? .constant : .blinn
+        material.isDoubleSided = true
+        geometry.materials = [material]
+        visual.addChildNode(outline(for: geometry))
+        node.addChildNode(visual)
+        return node
+    }
+
+    /// Blender exports bounded, interleaved float32 position + normal triples.
+    private func mesh(_ data: Data?) -> SCNGeometry? {
+        guard let data, !data.isEmpty, data.count.isMultiple(of: 72) else { return nil }
+        func source(_ semantic: SCNGeometrySource.Semantic, offset: Int) -> SCNGeometrySource {
+            SCNGeometrySource(data: data, semantic: semantic, vectorCount: data.count / 24, usesFloatComponents: true,
+                              componentsPerVector: 3, bytesPerComponent: 4, dataOffset: offset, dataStride: 24)
+        }
+        let triangles = SCNGeometryElement(data: nil, primitiveType: .triangles,
+                                           primitiveCount: data.count / 72, bytesPerIndex: 4)
+        return SCNGeometry(sources: [source(.vertex, offset: 0), source(.normal, offset: 12)], elements: [triangles])
+    }
+
+    private func outline(for geometry: SCNGeometry) -> SCNNode {
+        let box = geometry.boundingBox
+        let corners = (0..<8).map { index in
+            SCNVector3(index & 1 == 0 ? box.min.x - 0.01 : box.max.x + 0.01,
+                       index & 2 == 0 ? box.min.y - 0.01 : box.max.y + 0.01,
+                       index & 4 == 0 ? box.min.z - 0.01 : box.max.z + 0.01)
+        }
+        let edges: [Int32] = [0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7]
+        let outline = SCNGeometry(sources: [SCNGeometrySource(vertices: corners)],
+                                  elements: [SCNGeometryElement(indices: edges, primitiveType: .line)])
+        let wire = SCNMaterial()
+        wire.lightingModel = .constant
+        wire.diffuse.contents = NSColor.systemOrange
+        outline.materials = [wire]
+        return SCNNode(geometry: outline)
+    }
+
+    private func object(at point: CGPoint) -> UUID? {
+        hitTest(point, options: nil).compactMap { $0.node.name.flatMap(UUID.init) }.first
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        mouseMoved = false
+        move = nil
+        let point = convert(event.locationInWindow, from: nil)
+        guard moveTool, let id = object(at: point), let node = nodes[id] else { return }
+        onBeginMove?()
+        onSelect?(id)
+        move = (id, point, projectPoint(node.worldPosition))
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        defer { move = nil }
+        if !mouseMoved, let id = object(at: convert(event.locationInWindow, from: nil)) {
+            onSelect?(id)
+        } else if let move, let node = nodes[move.id] {
+            let p = node.position
+            onMove?(move.id, BlenderVector(x: p.x, y: p.y, z: p.z))
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        mouseMoved = true
+        guard pointOfView === observer else { return }
+        if let move, let node = nodes[move.id], let parent = node.parent {
+            // Keep the original depth and cursor offset. Preview directly on
+            // the node so the entire drag commits as a single pose edit.
+            let point = convert(event.locationInWindow, from: nil)
+            let world = unprojectPoint(SCNVector3(move.origin.x + point.x - move.start.x,
+                                                 move.origin.y + point.y - move.start.y, move.origin.z))
+            let local = parent.convertPosition(world, from: nil)
+            guard [local.x, local.y, local.z].allSatisfy({ abs($0) <= 1_000_000 }) else { return }
+            node.position = local
+            return
+        } else if event.modifierFlags.contains(.shift) {
+            let motion = SIMD3<Float>(Float(-event.deltaX), Float(event.deltaY), 0) * Float(orbit.distance * 0.002)
+            let delta = observer.simdOrientation.act(motion)
+            orbit.target.x += Double(delta.x)
+            orbit.target.y += Double(delta.y)
+            orbit.target.z += Double(delta.z)
+        } else {
+            orbit.yaw -= event.deltaX * 0.5
+            orbit.pitch = min(179, max(1, orbit.pitch - event.deltaY * 0.5))
+        }
+        onOrbit?(orbit)
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        guard pointOfView === observer else { return }
+        orbit.distance = min(10_000, max(0.1, orbit.distance * exp(-event.scrollingDeltaY * 0.025)))
+        onOrbit?(orbit)
+    }
+}

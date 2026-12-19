@@ -174,10 +174,15 @@ struct EditorWindowView: View {
             }
     }
 
-    var body: some View {
+    private var editorWithBlender: some View {
         observedEditorContent
+            .modifier(BlenderEditingHost(state: state, editing: state.blenderEditing, sequence: currentSequence, assets: imported))
             .modifier(BlenderHost(workspace: document.blender, assets: imported.filter(\.isBlender)))
             .onChange(of: document.blender.revision) { reloadPlayer() }
+    }
+
+    private var editorWithMediaSheets: some View {
+        editorWithBlender
             .modifier(EditorTranslationHost(state: state, document: document))
             .sheet(isPresented: $state.showImportSheet) {
                 MediaImportSheet(urls: state.pendingImportURLs, groupID: nil, onLinked: { state.select($0.libraryItemID) }) {
@@ -208,6 +213,10 @@ struct EditorWindowView: View {
             } message: {
                 Text(state.renderError ?? "An unknown error occurred.")
             }
+    }
+
+    var body: some View {
+        editorWithMediaSheets
             .sheet(item: $versionsTarget) { target in
                 LibraryVersionsSheet(index: index, target: target) { versionsTarget = nil }
             }
@@ -254,6 +263,11 @@ struct EditorWindowView: View {
                 ForEach(FootageKind.creatable.filter { $0 != .screenRecording }) { kind in
                     Button { FilmFeatureTip.newFootage.didPerform(); create(kind, nil) } label: { Label(kind.displayName, systemImage: kind.systemImage) }
                 }
+                Button("Blender", systemImage: "cube") {
+                    FilmFeatureTip.newFootage.didPerform()
+                    state.blenderEditing.newScene(groupID: nil)
+                }
+                .accessibilityIdentifier("blender.new")
                 Divider()
                 Button {
                     FilmFeatureTip.newFootage.didPerform()
@@ -324,6 +338,12 @@ struct EditorWindowView: View {
     }
 
     private var agentTarget: AgentTarget {
+        if let session = state.blenderEditing.session {
+            return AgentTarget(kind: .blender, projectUUID: session.asset.id)
+        }
+        if let selection = state.selection, selection.kind == .imported, index.imported(selection.id)?.isBlender == true {
+            return AgentTarget(kind: .blender, projectUUID: selection.id)
+        }
         guard let selection = state.selection, let kind = selection.kind.agentKind else { return .none }
         return AgentTarget(kind: kind, projectUUID: selection.id)
     }

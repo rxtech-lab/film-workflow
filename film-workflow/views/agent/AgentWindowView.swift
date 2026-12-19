@@ -305,6 +305,11 @@ struct AgentWindowView: View {
         options += remotionProjects.map {
             AgentTargetOption(kind: .remotion, projectUUID: $0.id, name: $0.name)
         }
+        if let workspace = documentController.activeFilm?.blender {
+            options += workspace.assets.values.filter { !$0.isDeleted }.map {
+                AgentTargetOption(kind: .blender, projectUUID: $0.id, name: $0.name)
+            }
+        }
         options += sequences.map {
             AgentTargetOption(kind: .sequence, projectUUID: $0.id, name: $0.name)
         }

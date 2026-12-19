@@ -137,9 +137,14 @@ final class EditorWindowState {
     /// The Remotion clip drilled into, if any: while set, the timeline panel shows its
     /// composition's elements, the viewer its canvas and the inspector the selected element.
     private(set) var composition: RemotionCompositionSession?
+    let blenderEditing = BlenderEditing()
 
     /// Opens `project`'s composition in place of the sequence timeline.
     func openComposition(_ project: RemotionProject, clipID: UUID? = nil) {
+        if blenderEditing.session != nil {
+            blenderEditing.leave { [weak self] in self?.openComposition(project, clipID: clipID) }
+            return
+        }
         guard composition?.projectID != project.id else { return }
         player.pause()
         footagePlayer.pause()
@@ -310,6 +315,11 @@ final class EditorWindowState {
 
     /// Changes the selection without touching the inspector tab.
     func select(_ item: LibraryItemID?, updateViewer: Bool = true) {
+        if let item, let session = blenderEditing.session {
+            guard item != session.asset.libraryItemID else { return }
+            blenderEditing.leave { [weak self] in self?.select(item, updateViewer: updateViewer) }
+            return
+        }
         // A click is a decision, so it outranks whatever the pointer is
         // skimming. A skim that never reported its end — the pointer left with
         // the app, or while the window was not key — would otherwise keep that

@@ -53,9 +53,21 @@ nonisolated struct BlenderMovie: Codable, Equatable, Sendable {
     let byteCount: Int64
 }
 
+/// A film-owned source follows the package when copied or renamed. Multiple
+/// timings may share one generation until one of them is edited.
+nonisolated struct BlenderSource: Codable, Equatable, Sendable {
+    let owner: UUID
+    let revision: UUID
+
+    var relativePath: String {
+        "Media/Blender/\(owner.uuidString)/Sources/\(revision.uuidString).blend"
+    }
+}
+
 /// Nil overrides follow new saved scene defaults on the next render.
 nonisolated struct BlenderLink: Codable, Equatable, Sendable {
     private(set) var editor = "blender"
+    var managedSource: BlenderSource?
     var scenes: [BlenderScene] = []
     var inspected: BlenderFingerprint?
     var selected: String?
@@ -106,6 +118,7 @@ extension ImportedAsset {
         }
         let bookmark = try url.bookmarkData()
         var link = blenderLink ?? BlenderLink()
+        link.managedSource = nil
         link.inspected = nil
         link.failure = nil
         link.incompatible = false
@@ -119,7 +132,13 @@ extension ImportedAsset {
     /// Prefer the saved path after Blender rotates the old file to .blend1.
     /// Fall back to the bookmark if the original itself has moved.
     func blenderSourceURL() -> URL? {
-        guard isBlender else { return nil }
+        guard let link = blenderLink else { return nil }
+        if let managed = link.managedSource {
+            let storage = ProjectStorage.for(model: self)
+            let file = storage.absoluteURL(for: managed.relativePath)
+            guard storage.containsBlenderFile(file), BlenderFingerprint(file) != nil else { return nil }
+            return file
+        }
         let source = URL(fileURLWithPath: originalPath)
         if source.isBlenderProject, BlenderFingerprint(source) != nil { return source }
         var stale = false

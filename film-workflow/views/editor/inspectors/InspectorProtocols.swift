@@ -202,7 +202,9 @@ struct ClipInspectorTab: View {
             }
             VStack(spacing: 0) {
                 if state.selectedClipIDs.count == 1, let asset = context.footage as? ImportedAsset, asset.isBlender {
-                    BlenderClipActions(asset: asset, workspace: context.document.blender)
+                    BlenderClipActions(asset: asset, workspace: context.document.blender) {
+                        state.blenderEditing.open(asset, in: state, clip: sequence.timeline.clip(id: clipID))
+                    }
                 }
                 ClipInspectorView(timeline: timeline, clipID: clipID, renderStatus: status,
                                   captionLanguages: captionLanguages(for: clipID),

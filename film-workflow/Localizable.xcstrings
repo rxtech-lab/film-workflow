@@ -144,6 +144,9 @@
     "(Translating…)" : {
 
     },
+    "/ %lld" : {
+
+    },
     "#%lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -466,6 +469,9 @@
           }
         }
       }
+    },
+    "%@ fps" : {
+
     },
     "%@ installed." : {
       "localizations" : {
@@ -1336,6 +1342,9 @@
         }
       }
     },
+    "Add a key to start animating, then move to another frame and edit the pose." : {
+
+    },
     "Add a language to translate video, narrative, or caption clips in this sequence." : {
 
     },
@@ -1508,6 +1517,12 @@
         }
       }
     },
+    "Add Key" : {
+
+    },
+    "Add Keyframe" : {
+
+    },
     "Add Language…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1553,6 +1568,9 @@
           }
         }
       }
+    },
+    "Add Object" : {
+
     },
     "Add Reference Images" : {
       "localizations" : {
@@ -1881,6 +1899,9 @@
         }
       }
     },
+    "Align Camera to View" : {
+
+    },
     "Align with Original Audio" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2087,6 +2108,9 @@
           }
         }
       }
+    },
+    "Animation · %lld keys" : {
+
     },
     "API key" : {
       "localizations" : {
@@ -3154,7 +3178,13 @@
     "Camera access is required for Webcam recording." : {
 
     },
+    "Camera and Light" : {
+
+    },
     "Camera controls" : {
+
+    },
+    "Camera View" : {
 
     },
     "Can't Open the Composition" : {
@@ -3607,6 +3637,9 @@
     "Checking the app signature, version and background rendering…" : {
 
     },
+    "Checking the Blender render…" : {
+
+    },
     "Chinese" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3776,6 +3809,9 @@
 
     },
     "Choose a unique name so the director can identify this scene." : {
+
+    },
+    "Choose a unique name up to 63 bytes." : {
 
     },
     "Choose an app" : {
@@ -4193,7 +4229,13 @@
         }
       }
     },
+    "Click to scrub or drag a diamond to move a keyframe" : {
+
+    },
     "Click to select, drag into a library group" : {
+
+    },
+    "Click to select. Drag to orbit, Shift-drag to pan, scroll to zoom." : {
 
     },
     "Clip" : {
@@ -4328,6 +4370,9 @@
           }
         }
       }
+    },
+    "Color" : {
+
     },
     "Combining the chunks into one file…" : {
       "localizations" : {
@@ -4651,6 +4696,9 @@
         }
       }
     },
+    "Couldn’t create Blender footage" : {
+
+    },
     "Couldn’t create captions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4670,6 +4718,9 @@
           }
         }
       }
+    },
+    "Couldn’t edit Blender scene" : {
+
     },
     "Couldn’t finish that" : {
       "localizations" : {
@@ -4960,6 +5011,12 @@
     "Create Timing…" : {
 
     },
+    "Creating a Blender scene…" : {
+
+    },
+    "Creating Blender scene…" : {
+
+    },
     "Creating the sequence…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5097,6 +5154,9 @@
         }
       }
     },
+    "Default Cube" : {
+
+    },
     "Default engine" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5180,6 +5240,9 @@
           }
         }
       }
+    },
+    "Delete “%@”" : {
+
     },
     "Delete “%@”?" : {
       "localizations" : {
@@ -5513,6 +5576,9 @@
         }
       }
     },
+    "Delete this object and its keyframes?" : {
+
+    },
     "Delete this paragraph?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5837,6 +5903,9 @@
         }
       }
     },
+    "Double-click the footage to edit the scene. Render it to add it to a sequence." : {
+
+    },
     "Download" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5987,6 +6056,12 @@
         }
       }
     },
+    "Drag an object in the plane of the screen" : {
+
+    },
+    "Drag an object to move it. Use the inspector for exact coordinates." : {
+
+    },
     "Drag onto a clip’s start, end, or a shared boundary to apply this transition." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6086,6 +6161,9 @@
     "Duration / timeout" : {
 
     },
+    "Duration in frames" : {
+
+    },
     "E Major" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6166,6 +6244,9 @@
           }
         }
       }
+    },
+    "Edit 3D Scene" : {
+
     },
     "Edit a film on the timeline." : {
       "localizations" : {
@@ -7358,6 +7439,12 @@
         }
       }
     },
+    "Frame" : {
+
+    },
+    "Frame %lld" : {
+
+    },
     "Frame %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -7420,6 +7507,9 @@
           }
         }
       }
+    },
+    "Frames per second" : {
+
     },
     "Free" : {
       "localizations" : {
@@ -9195,6 +9285,9 @@
         }
       }
     },
+    "Light" : {
+
+    },
     "Limits" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9399,6 +9492,9 @@
     "Locate the original scene for “%@”. Existing footage will stay available." : {
 
     },
+    "Location" : {
+
+    },
     "Looking at your footage…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9466,6 +9562,9 @@
           }
         }
       }
+    },
+    "Make Active Camera" : {
+
     },
     "Make it yours with the agent" : {
       "localizations" : {
@@ -9620,6 +9719,9 @@
           }
         }
       }
+    },
+    "Material" : {
+
     },
     "Mature" : {
       "localizations" : {
@@ -9919,6 +10021,9 @@
           }
         }
       }
+    },
+    "Move Object" : {
+
     },
     "Move over %.1f s" : {
 
@@ -10249,6 +10354,9 @@
         }
       }
     },
+    "New Blender Footage" : {
+
+    },
     "New Broadcast" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10420,6 +10528,12 @@
           }
         }
       }
+    },
+    "Next Frame" : {
+
+    },
+    "Next Keyframe" : {
+
     },
     "Next translation task" : {
 
@@ -10697,6 +10811,9 @@
           }
         }
       }
+    },
+    "No Object Selected" : {
+
     },
     "No OpenAI-compatible endpoint configured yet." : {
       "extractionState" : "stale",
@@ -11095,6 +11212,12 @@
         }
       }
     },
+    "Object" : {
+
+    },
+    "Object actions" : {
+
+    },
     "Off" : {
 
     },
@@ -11304,9 +11427,6 @@
       }
     },
     "Open in Blender" : {
-
-    },
-    "Open in Editor" : {
 
     },
     "Open in Player" : {
@@ -11519,6 +11639,9 @@
         }
       }
     },
+    "Opening Blender scene…" : {
+
+    },
     "Opening composition…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11585,6 +11708,9 @@
           }
         }
       }
+    },
+    "Orbit" : {
+
     },
     "Organ" : {
       "localizations" : {
@@ -12135,6 +12261,9 @@
         }
       }
     },
+    "Pose changes add a key at the current frame. Drag diamonds in the timeline to adjust timing." : {
+
+    },
     "Prepare changed compositions" : {
 
     },
@@ -12288,6 +12417,12 @@
           }
         }
       }
+    },
+    "Previous Frame" : {
+
+    },
+    "Previous Keyframe" : {
+
     },
     "Previous translation task" : {
 
@@ -12451,6 +12586,9 @@
         }
       }
     },
+    "Proxy Preview" : {
+
+    },
     "Publish" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12608,6 +12746,9 @@
       }
     },
     "Read Scene Again" : {
+
+    },
+    "Reading a Blender scene…" : {
 
     },
     "Reading a file…" : {
@@ -13170,6 +13311,12 @@
         }
       }
     },
+    "Remove Key" : {
+
+    },
+    "Remove Keyframe" : {
+
+    },
     "Remove Lyrics" : {
 
     },
@@ -13299,6 +13446,9 @@
           }
         }
       }
+    },
+    "Rename Object" : {
+
     },
     "Rename Project" : {
       "extractionState" : "stale",
@@ -13509,6 +13659,9 @@
     "Rendering %lld item(s) in the background" : {
 
     },
+    "Rendering Blender footage…" : {
+
+    },
     "Rendering composition…" : {
 
     },
@@ -13651,6 +13804,9 @@
     "Reset Framing" : {
 
     },
+    "Reset orbit and zoom" : {
+
+    },
     "Reset parameters" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13670,6 +13826,9 @@
           }
         }
       }
+    },
+    "Reset View" : {
+
     },
     "Reset zoom, pan and rotation" : {
 
@@ -14010,6 +14169,9 @@
         }
       }
     },
+    "Rotation (°)" : {
+
+    },
     "RTMP sends the stream key and show without encryption." : {
 
     },
@@ -14240,6 +14402,12 @@
         }
       }
     },
+    "Save changes and render the scene as footage" : {
+
+    },
+    "Save changes to the Blender scene?" : {
+
+    },
     "Save Draft" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14308,6 +14476,15 @@
         }
       }
     },
+    "Saving 3D edits creates a copy in this film and keeps the original file unchanged." : {
+
+    },
+    "Saving a Blender scene…" : {
+
+    },
+    "Saving Blender scene…" : {
+
+    },
     "Saving caption translations…" : {
 
     },
@@ -14349,6 +14526,9 @@
           }
         }
       }
+    },
+    "Scale" : {
+
     },
     "Scene" : {
       "localizations" : {
@@ -14670,10 +14850,16 @@
         }
       }
     },
+    "Select an object or add one in the timeline." : {
+
+    },
     "Select any element on the canvas, timeline, or from this list to inspect and edit its text, props, and style." : {
 
     },
     "Select Area…" : {
+
+    },
+    "Select Camera" : {
 
     },
     "Select footage to adjust its settings." : {
@@ -14705,6 +14891,9 @@
           }
         }
       }
+    },
+    "Select the active camera in the inspector" : {
+
     },
     "Select…" : {
 
@@ -14895,6 +15084,9 @@
           }
         }
       }
+    },
+    "Set the active camera’s position and rotation from this view" : {
+
     },
     "Set the highlighted time" : {
       "localizations" : {
@@ -16317,6 +16509,9 @@
         }
       }
     },
+    "Template" : {
+
+    },
     "Term" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16389,6 +16584,9 @@
           }
         }
       }
+    },
+    "The .blend file is saved inside this film. Edit objects and keyframes on the timeline, then render to use the footage in a sequence." : {
+
     },
     "The %@ script and its generated audio takes will be deleted. The original narration stays untouched." : {
 
@@ -16741,6 +16939,9 @@
           }
         }
       }
+    },
+    "The preview uses a static mesh. Render to see modifiers, deformation and materials." : {
+
     },
     "The project these changes apply to is no longer available." : {
       "localizations" : {
@@ -17103,6 +17304,9 @@
       }
     },
     "This music already has lyrics. Edit them in the caption view." : {
+
+    },
+    "This object uses a box preview. Render to see the original geometry and materials." : {
 
     },
     "This project already has a generation running." : {
@@ -17486,6 +17690,9 @@
         }
       }
     },
+    "Transform" : {
+
+    },
     "Transition" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17838,6 +18045,9 @@
         }
       }
     },
+    "Turntable" : {
+
+    },
     "Type" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17997,6 +18207,12 @@
 
     },
     "Unreadable Blender Link" : {
+
+    },
+    "Unsaved changes" : {
+
+    },
+    "Untitled 3D Scene" : {
 
     },
     "Untitled Broadcast" : {
@@ -18252,6 +18468,9 @@
         }
       }
     },
+    "Use 4–16,384 px, 1–240 fps and 1–1,048,574 frames." : {
+
+    },
     "Use a fixed seed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18415,9 +18634,6 @@
           }
         }
       }
-    },
-    "Use the File inspector to render this scene before editing it on the timeline." : {
-
     },
     "Use the preview to inspect this item. Installing adds it to your library; Add to Film brings supported items into your open film." : {
 
@@ -18713,6 +18929,9 @@
           }
         }
       }
+    },
+    "View" : {
+
     },
     "View full history in browser" : {
       "extractionState" : "stale",

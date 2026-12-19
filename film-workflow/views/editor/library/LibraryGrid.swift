@@ -13,6 +13,7 @@ struct LibraryGrid: View {
     let onCreate: (FootageKind, UUID?) -> Void
     let onImport: () -> Void
     @Environment(BlenderWorkspace.self) private var blender: BlenderWorkspace?
+    @Environment(BlenderEditing.self) private var blenderEditing: BlenderEditing?
     @Environment(\.openWindow) private var openWindow
     let onCreateGroup: () -> Void
     let onRenameGroup: (ProjectGroup) -> Void
@@ -132,6 +133,7 @@ struct LibraryGrid: View {
         .accessibilityAction { selection = row.id }
         .contextMenu {
             if row.isBlender, let blender, let asset = blender.assets[row.id.id] {
+                Button("Edit 3D Scene", systemImage: "cube") { onOpen(row) }
                 Button("Open in Blender", systemImage: "arrow.up.forward.app") { blender.perform(.open, on: asset) }
                 Button(asset.relativePath == nil ? "Render" : "Render Again", systemImage: "film") {
                     blender.perform(.render, on: asset)
@@ -339,6 +341,9 @@ struct LibraryGrid: View {
         Menu("New") {
             ForEach(FootageKind.creatable) { kind in
                 Button { onCreate(kind, groupID) } label: { Label(kind.displayName, systemImage: kind.systemImage) }
+            }
+            if let blenderEditing {
+                Button("Blender", systemImage: "cube") { blenderEditing.newScene(groupID: groupID) }
             }
         }
         Button { onCreateGroup() } label: { Label("New Folder…", systemImage: "folder.badge.plus") }

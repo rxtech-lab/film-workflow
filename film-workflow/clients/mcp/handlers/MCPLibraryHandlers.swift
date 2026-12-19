@@ -14,7 +14,7 @@ enum MCPLibraryHandlers {
     static let descriptors: [MCPToolDescriptor] = [
         MCPToolDescriptor(
             name: "footage_list",
-            description: "The film's library: every footage item — music, narration, captions, images, video, Remotion compositions, imported files — and its sequences. Each row carries `id` (the footage_id other tools take), `kind`, `name`, `folderId`, `versionCount` and `sourceId`: the newest take, ready for sequence_add_clip (null until something has been generated). Pass `include_versions` to get every take with its own `sourceId`. Filter with `kind`, and with `folder_id` (null for items in no folder).",
+            description: "The film's library: every footage item — music, narration, captions, images, video, Remotion compositions, imported files — and its sequences. Each row carries `id` (the footage_id other tools take), `kind`, `name`, `folderId`, `versionCount` and `sourceId`: the newest take, ready for sequence_add_clip (null until something has been generated). Blender scenes appear with kind imported and externalEditor blender. Check blender_render_status for changes since the last render. Pass `include_versions` to get every take with its own `sourceId`. Filter with `kind`, and with `folder_id` (null for items in no folder).",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -37,7 +37,7 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_create",
-            description: "Add a new item to the library. Returns it, with its id. Imported files come in through footage_import instead. A new Remotion composition is seeded with a default source and starts its live preview.",
+            description: "Add a new item to the library. Returns it, with its id. Use blender_create_scene for editable Blender footage and footage_import for files on disk. A new Remotion composition is seeded with a default source and starts its live preview.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -98,7 +98,7 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_import",
-            description: "Import video, audio, an image or a Blender project from disk. Blender scenes stay linked in place. Render them in Film Studio before using sequence_add_clip. The sourceId is null until footage is available.",
+            description: "Import video, audio, an image or a Blender project from disk. Blender scenes stay linked in place. Use blender_get_scene to inspect one and blender_render before sequence_add_clip. The sourceId is null until footage is available.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -781,7 +781,7 @@ enum MCPLibraryHandlers {
         return try ProjectGroupService.fetch(id: id, context: context)
     }
 
-    private static func optionalFolderID(_ raw: Any?, context: ModelContext) throws -> UUID? {
+    static func optionalFolderID(_ raw: Any?, context: ModelContext) throws -> UUID? {
         guard let raw, !(raw is NSNull) else { return nil }
         guard let value = raw as? String, let id = UUID(uuidString: value) else {
             throw MCPToolError.invalidArguments("folder_id must be a folder id or null")

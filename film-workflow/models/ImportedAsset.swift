@@ -33,8 +33,8 @@ final class ImportedAsset: GroupableProject {
     var bookmarkData: Data?
     var bookmarkIsSecurityScoped: Bool = false
     var captureMetadata: Data?
-    /// Optional for lightweight migration of existing film stores. The original
-    /// bookmark always points to the scene. Only the movie is package-relative.
+    /// Optional for lightweight migration. External scenes use bookmarks,
+    /// authored scenes and published movies use package-relative references.
     var externalSourceData: Data?
     var originalPath: String = ""
 

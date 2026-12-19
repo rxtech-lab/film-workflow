@@ -95,10 +95,19 @@ nonisolated enum BlenderRenderService {
         executable: URL, source: URL, directory: URL, scene: BlenderScene?, transparent: Bool,
         completed: (Int) -> Void
     ) async throws {
+        let request = Request(source: source.path, scene: scene, transparent: transparent)
+        try await launch(executable: executable, directory: directory, python: python,
+                         request: request, scene: scene, completed: completed)
+    }
+
+    /// Shared, isolated runner for the built-in render and scene authoring scripts.
+    static func launch(
+        executable: URL, directory: URL, python: String, request: some Encodable,
+        scene: BlenderScene? = nil, completed: (Int) -> Void = { _ in }
+    ) async throws {
         try Task.checkCancellation()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let script = directory.appendingPathComponent("render.py")
-        let request = Request(source: source.path, scene: scene, transparent: transparent)
         try JSONEncoder().encode(request).write(to: directory.appendingPathComponent("request.json"), options: .withoutOverwriting)
         try Data(python.utf8).write(to: script, options: .withoutOverwriting)
         let log = directory.appendingPathComponent("blender.log")

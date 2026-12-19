@@ -121,6 +121,26 @@ extension Skill {
     }
 
     #if os(macOS)
+    static func blenderAuthoring(tool: (String) -> String) -> Skill {
+        Skill(
+            name: "Blender footage",
+            description: "Use for editable 3D scenes, Blender footage, camera moves and keyframed animation.",
+            instructions: """
+                - Use \(tool("blender_create_scene")) for a new scene or \(tool("footage_import")) \
+                for an existing .blend. Both appear as imported footage with externalEditor blender.
+                - Read saved objects with \(tool("blender_get_scene")). Pass the revision and \
+                only changed nodes to \(tool("blender_update_scene")). Keep existing node IDs. \
+                If the revision changed, read again and preserve the user's edits.
+                - Blender uses Z up, XYZ rotations in degrees, and linear pose keyframes. \
+                Include the starting and ending pose. The first camera frames the shot.
+                - Start \(tool("blender_render")) once. While rendering, poll \(tool("blender_render_status")) \
+                with wait_seconds. Resolve any failure before using the result. A successful \
+                render updates every clip that uses this item. \
+                Pass its sourceId to \(tool("sequence_add_clip")) only for a new clip.
+                """
+        )
+    }
+
     /// Writing and checking a Remotion composition.
     static func remotionAuthoring(tool: (String) -> String) -> Skill {
         Skill(

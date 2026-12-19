@@ -59,7 +59,9 @@ extension ProjectStorage {
         let folders = contents(blenderRoot)
         guard !folders.isEmpty, let assets = try? context.fetch(FetchDescriptor<ImportedAsset>()),
               !assets.contains(where: { $0.isBlender && $0.blenderLink == nil }) else { return }
-        var referenced = Set(assets.flatMap { [$0.relativePath, $0.thumbnailFilePath, $0.blenderLink?.movie?.relativePath] }.compactMap { $0 })
+        var referenced = Set(assets.flatMap {
+            [$0.relativePath, $0.thumbnailFilePath, $0.blenderLink?.movie?.relativePath, $0.blenderLink?.managedSource?.relativePath]
+        }.compactMap { $0 })
         // An older version may have been imported separately as referenced
         // footage. Its bookmark can follow a renamed or moved film package.
         func retainReference(_ url: URL) {
@@ -89,6 +91,17 @@ extension ProjectStorage {
                 if sub.lastPathComponent == "Thumbnail.jpg", !sub.hasDirectoryPath,
                    let path = relativePath(for: sub), !referenced.contains(path) {
                     try? fm.removeItem(at: sub)
+                }
+                if sub.lastPathComponent == "Sources", sub.hasDirectoryPath {
+                    for file in contents(sub) where !file.hasDirectoryPath && file.isBlenderProject {
+                        guard UUID(uuidString: file.deletingPathExtension().lastPathComponent) != nil,
+                              let path = relativePath(for: file), !referenced.contains(path) else { continue }
+                        try? fm.removeItem(at: file)
+                        let cache = file.deletingPathExtension().appendingPathExtension("json")
+                        if containsBlenderFile(cache), BlenderFingerprint(cache) != nil {
+                            try? fm.removeItem(at: cache)
+                        }
+                    }
                 }
                 guard sub.lastPathComponent == "Renders", sub.hasDirectoryPath else { continue }
                 for file in contents(sub) where !file.hasDirectoryPath && ["mov", "jpg"].contains(file.pathExtension) {
