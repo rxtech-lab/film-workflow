@@ -22,6 +22,8 @@ final class GeneratedNarrative {
     var captionProjectID: UUID?
     /// Why captions were degraded or skipped. Empty when all went well.
     var captionWarning: String = ""
+    /// BCP-47 language code of this generated audio take; empty means the original script.
+    var languageCode: String = ""
     var project: NarrativeProject?
 
     init(
@@ -29,13 +31,15 @@ final class GeneratedNarrative {
         transcriptText: String,
         project: NarrativeProject,
         providerName: String = "",
-        speakerSummary: String = ""
+        speakerSummary: String = "",
+        languageCode: String = ""
     ) {
         self.audioFilePath = audioFilePath
         self.transcriptText = transcriptText
         self.createdAt = Date()
         self.providerName = providerName
         self.speakerSummary = speakerSummary
+        self.languageCode = languageCode
         self.project = project
     }
 

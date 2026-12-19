@@ -20,6 +20,13 @@ final class SequenceProject: GroupableProject {
     var timelineData: Data = Data()
     var timelinePixelsPerSecond: Double = 40
 
+    /// BCP-47 code of the sequence's original language, if tagged. Empty when unspecified.
+    var sourceLanguage: String = ""
+    /// Active language for live preview, audio playback, and export. Empty means original.
+    var activeLanguage: String = ""
+    /// Languages explicitly added to or translated for this sequence.
+    var languages: [String] = []
+
     @Transient private var cachedTimeline: Timeline?
     @Transient private var cachedTimelineData: Data?
 
@@ -86,5 +93,97 @@ final class SequenceProject: GroupableProject {
         }
         undoManager?.setActionName(actionName)
         timeline = newValue
+    }
+
+    // MARK: - Multi-language support
+
+    /// Unique Remotion projects referenced by clips on this sequence.
+    @MainActor
+    func referencedRemotionProjects(in context: ModelContext) -> [RemotionProject] {
+        var ids: [UUID] = []
+        for clip in timeline.allClips where clip.source.kind == .remotion {
+            if let (prefix, uuid) = DocumentMediaResolver.parse(clip.source.id),
+               prefix == .remotion, !ids.contains(uuid) {
+                ids.append(uuid)
+            }
+        }
+        return ids.compactMap { id in
+            try? context.fetch(FetchDescriptor<RemotionProject>(predicate: #Predicate { $0.id == id })).first
+        }
+    }
+
+    /// Unique Narrative projects referenced by narration clips on this sequence.
+    @MainActor
+    func referencedNarrativeProjects(in context: ModelContext) -> [NarrativeProject] {
+        var projectIDs: [UUID] = []
+        var result: [NarrativeProject] = []
+        for clip in timeline.allClips {
+            guard let (prefix, uuid) = DocumentMediaResolver.parse(clip.source.id),
+                  prefix == .narration else { continue }
+            guard let take = try? context.fetch(FetchDescriptor<GeneratedNarrative>(predicate: #Predicate { $0.id == uuid })).first,
+                  let project = take.project, !projectIDs.contains(project.id) else { continue }
+            projectIDs.append(project.id)
+            result.append(project)
+        }
+        return result
+    }
+
+    /// Unique Caption projects referenced by caption clips on this sequence.
+    @MainActor
+    func referencedCaptionProjects(in context: ModelContext) -> [CaptionProject] {
+        var ids: [UUID] = []
+        for clip in timeline.allClips where clip.source.kind == .captions {
+            if let (prefix, uuid) = DocumentMediaResolver.parse(clip.source.id),
+               prefix == .caption, !ids.contains(uuid) {
+                ids.append(uuid)
+            }
+        }
+        return ids.compactMap { id in
+            try? context.fetch(FetchDescriptor<CaptionProject>(predicate: #Predicate { $0.projectUUID == id })).first
+        }
+    }
+
+    /// Every non-empty translated language available on this sequence: explicitly registered
+    /// sequence languages plus languages already translated on its Remotion, Narrative, or Caption clips.
+    @MainActor
+    func availableLanguages(in context: ModelContext) -> [String] {
+        var codes = Set(languages.filter { !$0.isEmpty })
+        for project in referencedRemotionProjects(in: context) {
+            codes.formUnion(project.supportedLanguages)
+        }
+        for project in referencedNarrativeProjects(in: context) {
+            codes.formUnion(project.supportedLanguages)
+        }
+        for project in referencedCaptionProjects(in: context) {
+            codes.formUnion(project.translatedLanguages)
+        }
+        if !activeLanguage.isEmpty { codes.insert(activeLanguage) }
+        return codes.sorted()
+    }
+
+    func addLanguage(_ code: String) {
+        guard !code.isEmpty else { return }
+        if !languages.contains(code) {
+            languages.append(code)
+            languages.sort()
+            updatedAt = Date()
+        }
+    }
+
+    func removeLanguage(_ code: String) {
+        guard !code.isEmpty else { return }
+        languages.removeAll { $0 == code }
+        if activeLanguage == code { activeLanguage = "" }
+        updatedAt = Date()
+    }
+
+    func setActiveLanguage(_ code: String) {
+        if !code.isEmpty, !languages.contains(code) {
+            languages.append(code)
+            languages.sort()
+        }
+        guard activeLanguage != code else { return }
+        activeLanguage = code
+        updatedAt = Date()
     }
 }

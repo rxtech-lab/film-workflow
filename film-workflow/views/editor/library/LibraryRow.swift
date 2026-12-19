@@ -17,6 +17,13 @@ struct LibraryRow: Identifiable, Hashable {
     /// Added to this film from the marketplace, and so never offered back to
     /// it: republishing someone else's item is not a thing to invite.
     var isFromMarketplace = false
+    /// Multi-language translation metadata for Remotion, Narrative, Caption, and Sequence rows.
+    var supportsTranslation = false
+    var sourceLanguage: String = ""
+    var activeLanguage: String = ""
+    var supportedLanguages: [String] = []
+    /// Languages currently translating in the background for this item.
+    var pendingLanguages: [String] = []
 }
 
 /// One version of a library item as the library shows it: a label and a line
@@ -44,9 +51,13 @@ struct LibraryIndex {
 
     func rows() -> [LibraryRow] {
         var rows: [LibraryRow] = []
-        rows += sequences.map {
-            LibraryRow(id: LibraryItemID(kind: .sequence, id: $0.id), name: $0.name, subtitle: "\($0.width)×\($0.height) · \($0.fps) fps", updatedAt: $0.updatedAt, groupID: $0.groupID,
-                       dragItem: nil, versions: sequenceVersions($0))
+        rows += sequences.map { seq in
+            let langs = sequenceSupportedLanguages(seq)
+            let dur = durationLabel(seq.timeline.duration)
+            let sub = [dur, "\(seq.width)×\(seq.height)", "\(seq.fps) fps"].compactMap { $0 }.joined(separator: " · ")
+            return LibraryRow(id: LibraryItemID(kind: .sequence, id: seq.id), name: seq.name, subtitle: sub, updatedAt: seq.updatedAt, groupID: seq.groupID,
+                              dragItem: nil, versions: sequenceVersions(seq),
+                              supportsTranslation: true, sourceLanguage: seq.sourceLanguage, activeLanguage: seq.activeLanguage, supportedLanguages: langs)
         }
         rows += music.map { p in
             let newest = p.generatedFiles.max { $0.createdAt < $1.createdAt }
@@ -54,14 +65,20 @@ struct LibraryIndex {
                               dragItem: newest?.dragItem, versions: generatedVersions(p.generatedFiles, id: \.id, createdAt: \.createdAt, detail: { durationLabel($0.durationSeconds) }))
         }
         rows += narrations.map { p in
-            let newest = p.generatedFiles.max { $0.createdAt < $1.createdAt }
+            let activeFiles = p.generatedFiles(for: p.activeLanguage)
+            let newest = (activeFiles.isEmpty ? p.generatedFiles : activeFiles).max { $0.createdAt < $1.createdAt }
             return LibraryRow(id: LibraryItemID(kind: .narration, id: p.id), name: p.name, subtitle: outputSubtitle(newest: newest?.createdAt, duration: newest?.durationSeconds), updatedAt: p.updatedAt, groupID: p.groupID,
-                              dragItem: newest?.dragItem, versions: generatedVersions(p.generatedFiles, id: \.id, createdAt: \.createdAt, detail: { durationLabel($0.durationSeconds) }))
+                              dragItem: newest?.dragItem, versions: generatedVersions(p.generatedFiles, id: \.id, createdAt: \.createdAt, detail: { file in
+                                  let parts = [file.languageCode.isEmpty ? nil : ProjectLanguageBadge.shortCode(file.languageCode), durationLabel(file.durationSeconds)].compactMap { $0 }
+                                  return parts.isEmpty ? nil : parts.joined(separator: " · ")
+                              }),
+                              supportsTranslation: true, sourceLanguage: p.sourceLanguage, activeLanguage: p.activeLanguage, supportedLanguages: p.supportedLanguages)
         }
         rows += captions.map { p in
             let count = p.activeSegmentCount
             return LibraryRow(id: LibraryItemID(kind: .caption, id: p.projectUUID), name: p.name, subtitle: count == 0 ? "No captions" : "\(count) captions", updatedAt: p.updatedAt, groupID: p.groupID,
-                       dragItem: count > 0 ? p.dragItem : nil, versions: captionVersions(p))
+                              dragItem: count > 0 ? p.dragItem : nil, versions: captionVersions(p),
+                              supportsTranslation: true, sourceLanguage: p.sourceLanguageCode, activeLanguage: p.displayedTranslationLanguage, supportedLanguages: p.translatedLanguages)
         }
         rows += images.map { p in
             let newest = p.generatedFiles.max { $0.createdAt < $1.createdAt }
@@ -75,7 +92,8 @@ struct LibraryIndex {
         }
         rows += remotions.map { p in
             LibraryRow(id: LibraryItemID(kind: .remotion, id: p.id), name: p.name, subtitle: "\(Int(p.durationSeconds))s · \(p.compositionWidth)×\(p.compositionHeight)", updatedAt: p.updatedAt, groupID: p.groupID,
-                       dragItem: p.dragItem, versions: remotionVersions(p), isFromMarketplace: p.marketplaceItemId != nil)
+                       dragItem: p.dragItem, versions: remotionVersions(p), isFromMarketplace: p.marketplaceItemId != nil,
+                       supportsTranslation: true, sourceLanguage: p.sourceLanguage, activeLanguage: p.activeLanguage, supportedLanguages: p.supportedLanguages)
         }
         rows += imported.map { a in
             LibraryRow(id: LibraryItemID(kind: .imported, id: a.id), name: a.name, subtitle: a.dimensionsLabel, updatedAt: a.updatedAt, groupID: a.groupID,
@@ -203,6 +221,27 @@ struct LibraryIndex {
         return "\(Int(seconds.rounded()))s"
     }
 
+    func sequenceSupportedLanguages(_ sequence: SequenceProject) -> [String] {
+        var codes = Set(sequence.languages.filter { !$0.isEmpty })
+        if !sequence.activeLanguage.isEmpty { codes.insert(sequence.activeLanguage) }
+        for clip in sequence.timeline.allClips {
+            guard let (prefix, uuid) = DocumentMediaResolver.parse(clip.source.id) else { continue }
+            switch prefix {
+            case .remotion:
+                if let p = remotion(uuid) { codes.formUnion(p.supportedLanguages) }
+            case .narration:
+                if let p = narrations.first(where: { $0.generatedFiles.contains { $0.id == uuid } }) {
+                    codes.formUnion(p.supportedLanguages)
+                }
+            case .caption:
+                if let p = caption(uuid) { codes.formUnion(p.translatedLanguages) }
+            default:
+                break
+            }
+        }
+        return codes.sorted()
+    }
+
     /// The outputs of one project as draggable footage, newest first.
     func footage(for item: LibraryItemID) -> [FootageCell] {
         let date: (Date) -> String = { $0.formatted(date: .abbreviated, time: .shortened) }
@@ -220,8 +259,13 @@ struct LibraryIndex {
             }
         case .narration:
             guard let p = narration(item.id) else { return [] }
-            return p.generatedFiles.sorted { $0.createdAt > $1.createdAt }.enumerated().map { i, f in
-                FootageCell(id: f.id, title: "v\(p.generatedFiles.count - i)", subtitle: durationLabel(f.durationSeconds) ?? date(f.createdAt), footage: f)
+            let activeTakes = p.generatedFiles(for: p.activeLanguage)
+            let files = activeTakes.isEmpty ? p.generatedFiles.sorted { $0.createdAt > $1.createdAt } : activeTakes
+            return files.enumerated().map { i, f in
+                let langPrefix = f.languageCode.isEmpty ? nil : ProjectLanguageBadge.shortCode(f.languageCode)
+                let dur = durationLabel(f.durationSeconds) ?? date(f.createdAt)
+                let sub = [langPrefix, dur].compactMap { $0 }.joined(separator: " · ")
+                return FootageCell(id: f.id, title: "v\(files.count - i)", subtitle: sub, footage: f)
             }
         case .caption:
             guard let p = caption(item.id) else { return [] }
@@ -240,11 +284,12 @@ struct LibraryIndex {
             }
         case .remotion:
             guard let p = remotion(item.id) else { return [] }
-            // One cell per render, newest first, so the strip lists the same
-            // versions the card's badge counts. Before the first render there
-            // is nothing on disk, so the project itself stands in and previews
-            // live off its source.
-            let renders = remotionRenders.filter { $0.projectID == p.id }.sorted { $0.versionNumber > $1.versionNumber }
+            // One cell per render for the active language, newest first. When the active
+            // language has no render on disk yet, preview live off its source.
+            let activeLang = p.effectiveLanguage(p.activeLanguage)
+            let renders = remotionRenders
+                .filter { $0.projectID == p.id && $0.languageCode == activeLang }
+                .sorted { $0.versionNumber > $1.versionNumber }
             guard !renders.isEmpty else {
                 return [FootageCell(id: p.id, title: p.name, subtitle: "\(Int(p.durationSeconds))s · renders on demand", footage: p)]
             }
@@ -253,7 +298,9 @@ struct LibraryIndex {
             guard let a = imported(item.id) else { return [] }
             return [FootageCell(id: a.id, title: a.name, subtitle: a.dimensionsLabel, footage: a, thumbnailURL: a.dragThumbnailURL)]
         case .sequence:
-            return []
+            guard let seq = sequence(item.id),
+                  let preview = SequenceLibraryPreview.build(for: seq, index: self) else { return [] }
+            return [FootageCell(sequence: seq, preview: preview)]
         }
     }
 }
@@ -271,11 +318,17 @@ struct FootageCell: Identifiable, Hashable {
     /// Known length; nil when only the file knows (generated audio).
     let duration: TimeInterval?
     let drag: FootageDragItem
+    /// Sequences preview as filmstrips in the library but are not dropped onto
+    /// a timeline as clips; only folder moves apply to them.
+    let isTimelineDraggable: Bool
     let previewSource: LibPreviewSource?
     let captionStyle: TextStyle?
     let captionAudioURL: URL?
     let previewFPS: Int
     let previewDirectory: URL?
+    /// Additional Remotion project directories referenced by this preview
+    /// (for sequences containing Remotion clips).
+    let previewDirectories: Set<URL>
 
     /// One rendered take of a Remotion project.
     ///
@@ -294,6 +347,7 @@ struct FootageCell: Identifiable, Hashable {
         self.mediaURL = render.videoURL
         self.duration = render.durationSeconds > 0 ? render.durationSeconds : nil
         self.drag = project.dragItem
+        self.isTimelineDraggable = true
         self.previewSource = .file(id: "remotion-render:\(render.id.uuidString)", kind: .video,
                                    mediaURL: render.videoURL, thumbnailURL: render.thumbnailURL,
                                    duration: render.durationSeconds > 0 ? render.durationSeconds : nil)
@@ -301,6 +355,33 @@ struct FootageCell: Identifiable, Hashable {
         self.captionAudioURL = nil
         self.previewFPS = render.fps
         self.previewDirectory = nil
+        self.previewDirectories = []
+    }
+
+    /// A live sequence preview sized to the length of the clips on its timeline.
+    @MainActor
+    init(sequence: SequenceProject, preview: SequenceLibraryPreview.Built) {
+        let dur = preview.duration
+        self.id = sequence.id
+        self.title = sequence.name
+        self.subtitle = "\(Int(dur.rounded()))s · \(sequence.width)×\(sequence.height) · \(sequence.fps) fps"
+        self.kind = .video
+        self.thumbnailURL = nil
+        self.mediaURL = nil
+        self.duration = dur
+        self.drag = FootageDragItem(
+            source: ClipSource(id: "sequence:\(sequence.id.uuidString)", kind: .video, displayName: sequence.name),
+            duration: dur,
+            naturalWidth: sequence.width,
+            naturalHeight: sequence.height
+        )
+        self.isTimelineDraggable = false
+        self.previewSource = preview.source
+        self.captionStyle = nil
+        self.captionAudioURL = nil
+        self.previewFPS = sequence.fps
+        self.previewDirectory = nil
+        self.previewDirectories = preview.remotionDirectories
     }
 
     @MainActor
@@ -314,10 +395,12 @@ struct FootageCell: Identifiable, Hashable {
         self.previewSource = (footage as? any LibPreviewableProtocol)?.makeLibPreviewSource()
         self.duration = previewSource?.duration ?? footage.knownDuration
         self.drag = footage.dragItem
+        self.isTimelineDraggable = true
         self.captionStyle = (footage as? CaptionProject)?.captionStyle
         self.captionAudioURL = (footage as? CaptionProject).flatMap { $0.hasAudio ? $0.audioURL : nil }
         self.previewFPS = (footage as? RemotionProject)?.compositionFps ?? 30
-        self.previewDirectory = (footage as? RemotionProject)?.projectDir.standardizedFileURL
+        self.previewDirectory = (footage as? RemotionProject)?.activeProjectDir.standardizedFileURL
+        self.previewDirectories = []
     }
 
     /// Content installed from the marketplace, which no film owns and no model
@@ -335,11 +418,13 @@ struct FootageCell: Identifiable, Hashable {
         self.mediaURL = mediaURL
         self.duration = duration
         self.drag = FootageDragItem(source: source, duration: duration, naturalWidth: width, naturalHeight: height)
+        self.isTimelineDraggable = true
         self.previewSource = .file(id: source.id, kind: kind, mediaURL: mediaURL, thumbnailURL: thumbnailURL, duration: duration)
         self.captionStyle = nil
         self.captionAudioURL = nil
         self.previewFPS = 30
         self.previewDirectory = nil
+        self.previewDirectories = []
     }
 
     /// A marketplace item is named by a server-issued string, and a cell by a

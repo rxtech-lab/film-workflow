@@ -296,6 +296,18 @@ final class EditorWindowState {
     var renderError: String?
     var showRenderError = false
 
+    struct TranslationSheetRequest: Identifiable, Hashable {
+        let id = UUID()
+        let target: ProjectTranslationTarget
+        let initialLanguage: String?
+    }
+
+    var translationSheet: TranslationSheetRequest?
+
+    func openTranslationSheet(for target: ProjectTranslationTarget, language: String? = nil) {
+        translationSheet = TranslationSheetRequest(target: target, initialLanguage: language)
+    }
+
     /// Changes the selection without touching the inspector tab.
     func select(_ item: LibraryItemID?, updateViewer: Bool = true) {
         // A click is a decision, so it outranks whatever the pointer is

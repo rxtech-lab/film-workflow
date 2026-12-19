@@ -48,7 +48,7 @@ struct RemotionInspectorFooter: View {
         }
         .padding(10)
         .sheet(isPresented: $showSourceSheet) {
-            RemotionSourceSheetView(projectDir: project.projectDir, refreshToken: refreshToken,
+            RemotionSourceSheetView(projectDir: project.activeProjectDir, refreshToken: refreshToken,
                                     onSaved: { _ in project.syncCompositionSourceFromDisk(context: modelContext) }) { showSourceSheet = false }
         }
         .sheet(isPresented: $showExportSheet) {

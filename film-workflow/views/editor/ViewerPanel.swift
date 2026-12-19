@@ -29,6 +29,13 @@ struct ViewerPanel: View {
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 8)
                         Label(sequence.name, systemImage: "film").lineLimit(1)
+                        if !sequence.activeLanguage.isEmpty {
+                            Label(ProjectLanguageBadge.displayName(sequence.activeLanguage), systemImage: "globe")
+                                .font(.caption2.weight(.medium))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(.quaternary, in: Capsule())
+                        }
                     } else {
                         Label("Viewer", systemImage: "play.rectangle")
                     }
@@ -103,7 +110,7 @@ struct ViewerPanel: View {
             case .sequence:
                 if let sequence {
                     SequenceViewerView(controller: state.player, fps: sequence.fps, stage: MotionSequenceEngine.previews(sequence.timeline) ? AnyView(
-                        MotionSequenceStage(timeline: sequence.timeline, document: document, controller: state.player)
+                        MotionSequenceStage(timeline: sequence.timeline, document: document, controller: state.player, language: sequence.activeLanguage)
                             .id(sequence.id)
                     ) : nil)
                 } else {

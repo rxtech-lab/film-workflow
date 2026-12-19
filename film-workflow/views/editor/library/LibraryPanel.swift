@@ -42,13 +42,21 @@ struct LibraryPanel: View {
     /// and the footage browser's. The editor window never opens the
     /// marketplace on its own, so without this they stay hidden from authors.
     @State private var authoring = MarketplaceAuthoringService.shared
+    @State private var translationCoordinator = TranslationCoordinator.shared
 
     private var footageVisible: Bool { footageToggled ?? document.panelLayout.footageBrowserVisible ?? true }
 
     private var rows: [LibraryRow] {
-        index.rows().filter { row in
-            (filter == nil || row.id.kind == filter) &&
-            (searchText.isEmpty || row.name.localizedCaseInsensitiveContains(searchText))
+        index.rows().compactMap { row in
+            guard (filter == nil || row.id.kind == filter),
+                  (searchText.isEmpty || row.name.localizedCaseInsensitiveContains(searchText)) else {
+                return nil
+            }
+            var row = row
+            if row.supportsTranslation {
+                row.pendingLanguages = translationCoordinator.pendingLanguages(for: row.id, in: document.id)
+            }
+            return row
         }
     }
 
@@ -231,8 +239,42 @@ struct LibraryPanel: View {
                 else { state.endFootageSkim() }
             },
             onSeek: { item, cell, fraction in state.seekFootage(item, cellID: cell.id, fraction: fraction) },
-            onOpen: { row in openComposition(row.id) }
+            onOpen: { row in openComposition(row.id) },
+            onSelectLanguage: selectLanguage,
+            onAddLanguage: addLanguage
         )
+    }
+
+    private func selectLanguage(_ row: LibraryRow, _ language: String) {
+        switch row.id.kind {
+        case .remotion:
+            guard let project = index.remotion(row.id.id) else { return }
+            project.activeLanguage = language
+            project.updatedAt = Date()
+            try? libraryContext.save()
+            NotificationCenter.default.post(name: .remotionPreviewChanged, object: nil,
+                                            userInfo: ["directory": project.projectDir.standardizedFileURL])
+        case .narration:
+            guard let project = index.narration(row.id.id) else { return }
+            project.activeLanguage = language
+            project.updatedAt = Date()
+            try? libraryContext.save()
+        case .caption:
+            guard let project = index.caption(row.id.id) else { return }
+            project.activeLanguage = language
+            try? libraryContext.save()
+        case .sequence:
+            guard let sequence = index.sequence(row.id.id) else { return }
+            sequence.setActiveLanguage(language)
+            try? libraryContext.save()
+        default:
+            break
+        }
+    }
+
+    private func addLanguage(_ row: LibraryRow) {
+        guard let target = ProjectTranslationTarget(libraryItem: row.id) else { return }
+        state.openTranslationSheet(for: target)
     }
 
     /// Double-clicking a Remotion item replaces the timeline with its composition's elements.
@@ -246,6 +288,12 @@ struct LibraryPanel: View {
     @ViewBuilder
     private var footageBrowser: some View {
     let cells = state.selection.map { index.footage(for: $0) } ?? []
+    let selectedRow = state.selection.flatMap { id in index.rows().first { $0.id == id } }
+    let langInfo: (source: String, active: String, supported: [String], pending: [String])? = selectedRow.flatMap { row in
+        guard row.supportsTranslation else { return nil }
+        let pending = translationCoordinator.pendingLanguages(for: row.id, in: document.id)
+        return (row.sourceLanguage, row.activeLanguage, row.supportedLanguages, pending)
+    }
     FootageBrowserView(
         libraryItem: state.selection,
         title: state.selection.flatMap { index.name(of: $0) } ?? "Footage",
@@ -271,7 +319,10 @@ struct LibraryPanel: View {
         isFromMarketplace: state.selection.map(index.isFromMarketplace) ?? false,
         onGenerateCaptions: onGenerateCaptions,
         hasCaptions: hasCaptions,
-        onRemoveTake: recordingTakeRemovalAction
+        onRemoveTake: recordingTakeRemovalAction,
+        languageInfo: langInfo,
+        onSelectLanguage: selectedRow.map { row in { code in selectLanguage(row, code) } },
+        onAddLanguage: selectedRow.map { row in { addLanguage(row) } }
     )
     }
 
@@ -354,7 +405,9 @@ struct LibraryPanel: View {
     }
 
     private func dragPayload(for row: LibraryRow, cell: FootageCell?) -> FootageDragPayload? {
+        guard row.id.kind != .sequence else { return nil }
         guard let cell else { return row.dragItem.map { FootageDragPayload(item: $0, thumbnailURL: nil) } }
+        guard cell.isTimelineDraggable else { return nil }
         var item = cell.drag
         if item.duration == nil, let url = cell.mediaURL, let cached = MediaDurationCache.cached(url) {
             item.duration = cached

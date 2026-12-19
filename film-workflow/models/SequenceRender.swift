@@ -20,8 +20,10 @@ final class SequenceRender {
     /// `Renders/Sequences/<sequenceID>/v003.en.srt`. Empty unless the render
     /// delivered captions as separate files.
     var captionFilePaths: [String] = []
+    /// BCP-47 language code this render was exported in; empty means the original sequence language.
+    var languageCode: String = ""
 
-    init(sequenceID: UUID, versionNumber: Int, filePath: String, thumbnailFilePath: String? = nil, width: Int, height: Int, fps: Int, durationSeconds: Double, preset: String, captionFilePaths: [String] = []) {
+    init(sequenceID: UUID, versionNumber: Int, filePath: String, thumbnailFilePath: String? = nil, width: Int, height: Int, fps: Int, durationSeconds: Double, preset: String, captionFilePaths: [String] = [], languageCode: String = "") {
         self.sequenceID = sequenceID
         self.versionNumber = versionNumber
         self.filePath = filePath
@@ -33,6 +35,7 @@ final class SequenceRender {
         self.preset = preset
         self.createdAt = Date()
         self.captionFilePaths = captionFilePaths
+        self.languageCode = languageCode
     }
 
     var videoURL: URL { ProjectStorage.for(model: self).absoluteURL(for: filePath) }
@@ -41,6 +44,7 @@ final class SequenceRender {
     var versionLabel: String { "v\(versionNumber)" }
     var dimensionsLabel: String {
         var parts: [String] = []
+        if !languageCode.isEmpty { parts.append(ProjectLanguageBadge.shortCode(languageCode)) }
         if durationSeconds > 0 { parts.append("\(Int(durationSeconds.rounded()))s") }
         if width > 0, height > 0 { parts.append("\(width)×\(height)") }
         if fps > 0 { parts.append("\(fps) fps") }

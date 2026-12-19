@@ -65,8 +65,11 @@ struct FootageFilmstrip: View {
         .onChange(of: cell.id) { _, _ in endSkim() }
         .onDisappear { if skimFraction != nil { endSkim() } }
         .onReceive(NotificationCenter.default.publisher(for: .remotionPreviewChanged)) { note in
-            if let directory = note.userInfo?["directory"] as? URL, directory.standardizedFileURL == cell.previewDirectory {
-                previewRevision += 1
+            if let directory = note.userInfo?["directory"] as? URL {
+                let standardized = directory.standardizedFileURL
+                if standardized == cell.previewDirectory || cell.previewDirectories.contains(standardized) {
+                    previewRevision += 1
+                }
             }
         }
     }

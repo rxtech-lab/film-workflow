@@ -33,6 +33,10 @@ struct FootageBrowserView: View {
     /// offers to make them or to open the ones that exist.
     var hasCaptions: (String) -> Bool = { _ in false }
     var onRemoveTake: ((FootageCell) -> Void)?
+    /// Optional language info & callbacks when the selected library item supports translation.
+    var languageInfo: (source: String, active: String, supported: [String], pending: [String])? = nil
+    var onSelectLanguage: ((String) -> Void)? = nil
+    var onAddLanguage: (() -> Void)? = nil
 
     /// Authoring is admin-only. `LibraryPanel` refreshes the flag; observing
     /// it here rebuilds the menus once it lands.
@@ -64,7 +68,10 @@ struct FootageBrowserView: View {
                                                 onLyricsRequest: { player?.pause(); lyricsRequest = $0 },
                                                 onGenerateCaptions: onGenerateCaptions,
                                                 hasCaptions: hasCaptions,
-                                                onRemoveTake: onRemoveTake.map { remove in { remove(cell) } })
+                                                onRemoveTake: onRemoveTake.map { remove in { remove(cell) } },
+                                                languageInfo: languageInfo,
+                                                onSelectLanguage: onSelectLanguage,
+                                                onAddLanguage: onAddLanguage)
                             }
                         }
                         .padding(4)
@@ -86,7 +93,7 @@ struct FootageBrowserView: View {
     /// A Remotion take publishes the composition behind it, with this render as
     /// the listing's preview, rather than the rendered file as the content.
     private func request(for cell: FootageCell) -> MarketplaceSeedRequest? {
-        guard authoring.canAuthor, !isFromMarketplace, MarketplaceKind.canBeFootage(cell.kind), cell.mediaURL != nil else { return nil }
+        guard authoring.canAuthor, !isFromMarketplace, libraryItem?.kind != .sequence, MarketplaceKind.canBeFootage(cell.kind), cell.mediaURL != nil else { return nil }
         if cell.kind == .remotion, let libraryItem, libraryItem.kind == .remotion {
             return .remotion(title: title, projectID: libraryItem.id, renderID: cell.id)
         }
@@ -134,6 +141,9 @@ struct FootageCellView: View {
     var onGenerateCaptions: (String) -> Void = { _ in }
     var hasCaptions: (String) -> Bool = { _ in false }
     var onRemoveTake: (() -> Void)?
+    var languageInfo: (source: String, active: String, supported: [String], pending: [String])? = nil
+    var onSelectLanguage: ((String) -> Void)? = nil
+    var onAddLanguage: (() -> Void)? = nil
 
     @State private var loadedDuration: TimeInterval?
     private var duration: TimeInterval? { cell.duration ?? loadedDuration }
@@ -147,20 +157,45 @@ struct FootageCellView: View {
     }
 
     var body: some View {
-        content
-            .padding(4)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onSelect)
-            // Select on press, not on release: a drag source swallows taps
-            // unless the mouse stays perfectly still, and a press is what a
-            // drag begins with anyway.
-            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in onSelect() })
-            .timelineDraggable(dragItem, thumbnailURL: cell.thumbnailURL) { provider in
-                if let libraryItem { provider.register(LibraryDragToken(item: libraryItem)) }
-            }
+        draggableContent
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("footage.cell.\(cell.id.uuidString)")
             .contextMenu {
+                if let info = languageInfo, let onSelectLanguage, let onAddLanguage {
+                    let pendingSet = Set(info.pending)
+                    let ready = info.supported.filter { !pendingSet.contains($0) }
+                    Menu {
+                        Toggle(isOn: Binding(
+                            get: { info.active.isEmpty },
+                            set: { if $0 { onSelectLanguage("") } }
+                        )) {
+                            Text(ProjectLanguageBadge.displayName("", sourceLanguage: info.source))
+                        }
+                        ForEach(ready, id: \.self) { code in
+                            Toggle(isOn: Binding(
+                                get: { info.active == code },
+                                set: { if $0 { onSelectLanguage(code) } }
+                            )) {
+                                Text(CaptionTranslationAvailability.displayName(code))
+                            }
+                        }
+                        ForEach(info.pending, id: \.self) { code in
+                            Button {} label: {
+                                Text("\(CaptionTranslationAvailability.displayName(code)) (Translating…)")
+                            }
+                            .disabled(true)
+                        }
+                        Divider()
+                        Button {
+                            onAddLanguage()
+                        } label: {
+                            Label("Add Language…", systemImage: "plus")
+                        }
+                    } label: {
+                        Label(info.pending.isEmpty ? "Language" : "Language (Translating…)", systemImage: "globe")
+                    }
+                    Divider()
+                }
                 MusicLyricsContextMenu(sourceID: cell.drag.source.id, onRequest: onLyricsRequest)
                 if let audio = captionableAudio {
                     Button { onGenerateCaptions(audio) } label: {
@@ -191,6 +226,27 @@ struct FootageCellView: View {
         return cell.drag.source.id
     }
 
+    @ViewBuilder
+    private var draggableContent: some View {
+        let base = content
+            .padding(4)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onSelect)
+            // Select on press, not on release: a drag source swallows taps
+            // unless the mouse stays perfectly still, and a press is what a
+            // drag begins with anyway.
+            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in onSelect() })
+        if cell.isTimelineDraggable {
+            base.timelineDraggable(dragItem, thumbnailURL: cell.thumbnailURL) { provider in
+                if let libraryItem { provider.register(LibraryDragToken(item: libraryItem)) }
+            }
+        } else if let libraryItem {
+            base.draggable(LibraryDragToken(item: libraryItem))
+        } else {
+            base
+        }
+    }
+
     private var content: some View {
         VStack(alignment: .leading, spacing: 4) {
             FootageFilmstrip(cell: cell, duration: duration, isSelected: isSelected,
@@ -201,7 +257,9 @@ struct FootageCellView: View {
         .frame(minWidth: 0,
                idealWidth: ceil(FilmstripLayout.preferredWidth(duration: duration, isTemporal: cell.previewSource?.isTemporal == true)),
                maxWidth: .infinity, alignment: .leading)
-        .help("Click to preview, drag onto the timeline or into a library group")
+        .help(cell.isTimelineDraggable
+              ? "Click to preview, drag onto the timeline or into a library group"
+              : "Click to select, drag into a library group")
         .task(id: cell) {
             loadedDuration = nil
             guard cell.duration == nil, cell.kind == .audio || cell.kind == .video, let url = cell.mediaURL else { return }

@@ -8,10 +8,12 @@ import VideoEditorCore
 /// (silent) file so the preview builds the way it does for a generated take.
 @MainActor
 enum NarrativeCaptionUITestFixture {
-    /// Ids the test addresses: the narration clip it right-clicks.
+    /// Stable identifiers for the timeline clip, take, and two library cards.
     static let narrationClipID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")!
     private static let narrationID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A2")!
     private static let audioID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A3")!
+    private static let narrativeID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A4")!
+    private static let sequenceID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A5")!
 
     static func openIfRequested() {
         guard ProcessInfo.processInfo.arguments.contains("-uiTesting"),
@@ -25,6 +27,7 @@ enum NarrativeCaptionUITestFixture {
                 let context = document.container.mainContext
 
                 let narrative = NarrativeProject(name: "Story")
+                narrative.id = narrativeID
                 narrative.paragraphs = [
                     NarrativeParagraph(speakerId: narrative.speakers[0].id, emotion: "",
                                        content: "Hello from the narration.")
@@ -43,7 +46,9 @@ enum NarrativeCaptionUITestFixture {
                 context.insert(generated)
 
                 let sequence = SequenceProject(name: "Cut")
+                sequence.id = sequenceID
                 var timeline = Timeline(width: 320, height: 180, fps: 30)
+                timeline.id = sequence.id
                 let audio = timeline.tracks.first { $0.kind == .audio }!
                 var clip = Clip(
                     source: ClipSource(id: DocumentMediaResolver.sourceID(.narration, narrationID),
@@ -56,7 +61,13 @@ enum NarrativeCaptionUITestFixture {
                 context.insert(sequence)
                 try context.save()
 
-                document.setPanelSizes([400, 340], for: .editorRows)
+                if ProcessInfo.processInfo.arguments.contains("-simulateTranslationProgress") {
+                    document.setPanelSizes([560, 180], for: .editorRows)
+                    document.setPanelSizes([394, 160], for: .libraryRows)
+                    simulateTranslation(documentID: document.id)
+                } else {
+                    document.setPanelSizes([400, 340], for: .editorRows)
+                }
                 document.save()
                 document.focusTimeline(sequenceID: sequence.id, time: 0)
             }
@@ -64,6 +75,28 @@ enum NarrativeCaptionUITestFixture {
         } catch {
             try? error.localizedDescription.write(to: root.appendingPathComponent("fixture-error.txt"),
                                                  atomically: true, encoding: .utf8)
+        }
+    }
+
+    /// Drive the normal overlay and both pending-language menus without starting an agent.
+    private static func simulateTranslation(documentID: UUID) {
+        let coordinator = TranslationCoordinator.shared
+        let target = ProjectTranslationTarget.sequence(sequenceID)
+        let job = TranslationCoordinator.ActiveJob(
+            id: UUID(), documentID: documentID, target: target, targetName: "Cut", targetLanguage: "ja",
+            sequenceScope: SequenceTranslationScope(includeVideo: false, includeNarrative: true, includeCaption: false),
+            affectedItemIDs: [target.libraryItemID, ProjectTranslationTarget.narrative(narrativeID).libraryItemID],
+            threadID: UUID(), agentLabel: "UI Test", thinkingLabel: nil, statusText: "Translating line 0",
+            isRunning: true, errorMessage: nil, completedSummary: nil
+        )
+        coordinator.registerJob(job)
+        Task { @MainActor in
+            for line in 1...300 {
+                try await Task.sleep(for: .milliseconds(300))
+                guard var current = coordinator.selectedJob(for: documentID), current.id == job.id else { return }
+                current.statusText = "Translating line \(line)"
+                coordinator.updateJob(current)
+            }
         }
     }
 

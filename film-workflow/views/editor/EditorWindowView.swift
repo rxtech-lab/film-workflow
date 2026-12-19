@@ -77,7 +77,17 @@ struct EditorWindowView: View {
         return sequences.first
     }
 
-    var body: some View {
+    private var remotionWatchKey: [String] {
+        remotions.map {
+            "\($0.id):\($0.durationSeconds):\($0.compositionFps):\($0.compositionWidth):\($0.compositionHeight):\($0.compositionSource.isEmpty):\($0.activeLanguage):\($0.translations.count)"
+        }
+    }
+
+    private var narrationWatchKey: [String] {
+        narrations.map { "\($0.id):\($0.activeLanguage):\($0.generatedFiles.count)" }
+    }
+
+    private var editorContent: some View {
         GeometryReader { geometry in
             VSplitView {
                 HSplitView {
@@ -109,110 +119,122 @@ struct EditorWindowView: View {
         }
         .frame(minWidth: 920, minHeight: 560)
         .background(Color(nsColor: .windowBackgroundColor))
-        .toolbar { toolbar }
-        .focusedSceneValue(\.importMedia, chooseFilesToImport)
-        .publishesAgentTarget(agentTarget)
-        .onChange(of: currentSequence?.id, initial: true) { _, _ in
-            state.currentSequenceID = currentSequence?.id
-            reloadPlayer()
-        }
-        .onChange(of: currentSequence?.timelineData) { _, _ in
-            let stale = state.selectedClipIDs.filter { currentSequence?.timeline.clip(id: $0) == nil }
-            if !stale.isEmpty { state.selectedClipIDs.subtract(stale) }
-            if let id = state.selectedTransitionID, currentSequence?.timeline.transitions.contains(where: { $0.id == id }) != true {
-                state.modifierSelection = nil
+    }
+
+    private var observedEditorContent: some View {
+        editorContent
+            .toolbar { toolbar }
+            .focusedSceneValue(\.importMedia, chooseFilesToImport)
+            .publishesAgentTarget(agentTarget)
+            .onChange(of: currentSequence?.id, initial: true) { _, _ in
+                state.currentSequenceID = currentSequence?.id
+                reloadPlayer()
             }
-            reloadPlayer()
-        }
-        .onChange(of: remotions.map(\.id)) { _, ids in
-            // The opened composition's project was deleted.
-            if let id = state.composition?.projectID, !ids.contains(id) { state.closeComposition() }
-        }
-        .onChange(of: remotions.map { "\($0.id):\($0.durationSeconds):\($0.compositionFps):\($0.compositionWidth):\($0.compositionHeight):\($0.compositionSource.isEmpty)" }) { _, _ in
-            if currentSequence?.timeline.renderedClips.contains(where: { $0.source.kind == .remotion }) == true { reloadPlayer() }
-        }
-        .task(id: document.pendingTimelineFocus) {
-            defer { isFirstFocus = false }
-            await followTimelineFocus()
-        }
-        .onDisappear { state.player.unload() }
-        .task(id: unmeasuredAudioIDs) { await backfillAudioDurations() }
-        // A pointer that leaves with the app never reports the hover ending, so
-        // the skim it started would outlive the visit and pin the viewer to
-        // that take once the user comes back.
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
-            state.endFootageSkim()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .remotionPreviewChanged)) { notification in
-            guard let directory = notification.userInfo?["directory"] as? URL,
-                  directory.path.hasPrefix(document.packageURL.path + "/"),
-                  currentSequence?.timeline.renderedClips.contains(where: { $0.source.kind == .remotion }) == true else { return }
-            reloadPlayer()
-        }
-        .sheet(isPresented: $state.showImportSheet) {
-            MediaImportSheet(urls: state.pendingImportURLs, groupID: nil) {
-                state.showImportSheet = false
-                state.pendingImportURLs = []
+            .onChange(of: currentSequence?.timelineData) { _, _ in
+                let stale = state.selectedClipIDs.filter { currentSequence?.timeline.clip(id: $0) == nil }
+                if !stale.isEmpty { state.selectedClipIDs.subtract(stale) }
+                if let id = state.selectedTransitionID, currentSequence?.timeline.transitions.contains(where: { $0.id == id }) != true {
+                    state.modifierSelection = nil
+                }
+                reloadPlayer()
             }
-        }
-        .sheet(isPresented: $state.showRenderSheet) {
-            if let sequence = currentSequence {
-                SequenceRenderSheet(sequence: sequence) { options, captions, destination in
-                    state.showRenderSheet = false
-                    startRender(sequence: sequence, options: options, captions: captions, destination: destination)
-                } onCancel: {
-                    state.showRenderSheet = false
+            .onChange(of: currentSequence?.activeLanguage) { _, _ in
+                reloadPlayer()
+            }
+            .onChange(of: remotions.map(\.id)) { _, ids in
+                // The opened composition's project was deleted.
+                if let id = state.composition?.projectID, !ids.contains(id) { state.closeComposition() }
+            }
+            .onChange(of: remotionWatchKey) { _, _ in
+                if currentSequence?.timeline.renderedClips.contains(where: { $0.source.kind == .remotion }) == true { reloadPlayer() }
+            }
+            .onChange(of: narrationWatchKey) { _, _ in
+                if currentSequence?.timeline.renderedClips.contains(where: { DocumentMediaResolver.parse($0.source.id)?.0 == .narration }) == true { reloadPlayer() }
+            }
+            .task(id: document.pendingTimelineFocus) {
+                defer { isFirstFocus = false }
+                await followTimelineFocus()
+            }
+            .onDisappear { state.player.unload() }
+            .task(id: unmeasuredAudioIDs) { await backfillAudioDurations() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+                state.endFootageSkim()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .remotionPreviewChanged)) { notification in
+                guard let directory = notification.userInfo?["directory"] as? URL,
+                      directory.path.hasPrefix(document.packageURL.path + "/"),
+                      currentSequence?.timeline.renderedClips.contains(where: { $0.source.kind == .remotion }) == true else { return }
+                reloadPlayer()
+            }
+    }
+
+    var body: some View {
+        observedEditorContent
+            .modifier(EditorTranslationHost(state: state, document: document))
+            .sheet(isPresented: $state.showImportSheet) {
+                MediaImportSheet(urls: state.pendingImportURLs, groupID: nil) {
+                    state.showImportSheet = false
+                    state.pendingImportURLs = []
                 }
             }
-        }
-        .sheet(isPresented: Binding(get: { state.renderProgress != nil }, set: { if !$0 { state.renderProgress = nil } })) {
-            SequenceRenderProgressSheet(
-                sequenceName: currentSequence?.name ?? "",
-                progress: state.renderProgress ?? .finalizing
-            ) {
-                state.renderTask?.cancel()
+            .sheet(isPresented: $state.showRenderSheet) {
+                if let sequence = currentSequence {
+                    SequenceRenderSheet(sequence: sequence) { options, captions, destination in
+                        state.showRenderSheet = false
+                        startRender(sequence: sequence, options: options, captions: captions, destination: destination)
+                    } onCancel: {
+                        state.showRenderSheet = false
+                    }
+                }
             }
-        }
-        .alert("Render failed", isPresented: $state.showRenderError) {
-            Button("OK") {}
-        } message: {
-            Text(state.renderError ?? "An unknown error occurred.")
-        }
-        .sheet(item: $versionsTarget) { target in
-            LibraryVersionsSheet(index: index, target: target) { versionsTarget = nil }
-        }
-        .alert("Couldn’t create captions", isPresented: Binding(get: { captionError != nil }, set: { if !$0 { captionError = nil } })) {
-            Button("OK") { captionError = nil }
-        } message: {
-            Text(captionError ?? "")
-        }
-        .remotionExportToDisk(project: $exportingRemotion)
-        .sheet(item: $renamingRow) { row in
-            RenameSheet(name: $renameText) {
-                rename(row, to: renameText)
-                renamingRow = nil
-            } onCancel: {
-                renamingRow = nil
+            .sheet(isPresented: Binding(get: { state.renderProgress != nil }, set: { if !$0 { state.renderProgress = nil } })) {
+                SequenceRenderProgressSheet(
+                    sequenceName: currentSequence?.name ?? "",
+                    progress: state.renderProgress ?? .finalizing
+                ) {
+                    state.renderTask?.cancel()
+                }
             }
-        }
-        .confirmationDialog(
-            "Delete this item?",
-            isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
-            titleVisibility: .visible,
-            presenting: pendingDeletion
-        ) { row in
-            Button("Delete", role: .destructive) {
-                delete(row)
-                pendingDeletion = nil
+            .alert("Render failed", isPresented: $state.showRenderError) {
+                Button("OK") {}
+            } message: {
+                Text(state.renderError ?? "An unknown error occurred.")
             }
-            Button("Cancel", role: .cancel) { pendingDeletion = nil }
-        } message: { row in
-            Text(ProjectLifecycleService.deletionMessage(for: row.id.kind, name: row.name))
-        }
-        .projectGroupDialogs(editor: $groupEditor, name: $groupName, pendingDeletion: $pendingGroupDeletion, errorMessage: $groupErrorMessage)
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            importDropped(providers)
-        }
+            .sheet(item: $versionsTarget) { target in
+                LibraryVersionsSheet(index: index, target: target) { versionsTarget = nil }
+            }
+            .alert("Couldn’t create captions", isPresented: Binding(get: { captionError != nil }, set: { if !$0 { captionError = nil } })) {
+                Button("OK") { captionError = nil }
+            } message: {
+                Text(captionError ?? "")
+            }
+            .remotionExportToDisk(project: $exportingRemotion)
+            .sheet(item: $renamingRow) { row in
+                RenameSheet(name: $renameText) {
+                    rename(row, to: renameText)
+                    renamingRow = nil
+                } onCancel: {
+                    renamingRow = nil
+                }
+            }
+            .confirmationDialog(
+                "Delete this item?",
+                isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+                titleVisibility: .visible,
+                presenting: pendingDeletion
+            ) { row in
+                Button("Delete", role: .destructive) {
+                    delete(row)
+                    pendingDeletion = nil
+                }
+                Button("Cancel", role: .cancel) { pendingDeletion = nil }
+            } message: { row in
+                Text(ProjectLifecycleService.deletionMessage(for: row.id.kind, name: row.name))
+            }
+            .projectGroupDialogs(editor: $groupEditor, name: $groupName, pendingDeletion: $pendingGroupDeletion, errorMessage: $groupErrorMessage)
+            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                importDropped(providers)
+            }
     }
 
     // MARK: - Toolbar
@@ -535,7 +557,8 @@ struct EditorWindowView: View {
         }
         // MotionSwift draws every picture (MotionSequenceStage); the transport is the clock
         // and plays file audio, which it mixes sample-accurately.
-        let resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps)
+        let resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps,
+                                             language: sequence.activeLanguage)
         state.player.load(sequence.timeline, resolver: resolver, audioOnly: true)
     }
 

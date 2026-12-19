@@ -21,6 +21,8 @@ final class RemotionRender {
     var thumbnailFilePath: String?
     var durationSeconds: Double
     var createdAt: Date
+    /// BCP-47 language code this render came from; empty for the original source.
+    var languageCode: String = ""
 
     init(
         projectID: UUID,
@@ -31,7 +33,8 @@ final class RemotionRender {
         fps: Int,
         filePath: String,
         thumbnailFilePath: String? = nil,
-        durationSeconds: Double = 0
+        durationSeconds: Double = 0,
+        languageCode: String = ""
     ) {
         self.projectID = projectID
         self.versionNumber = versionNumber
@@ -43,6 +46,7 @@ final class RemotionRender {
         self.thumbnailFilePath = thumbnailFilePath
         self.durationSeconds = durationSeconds
         self.createdAt = Date()
+        self.languageCode = languageCode
     }
 
     var videoURL: URL {
@@ -58,6 +62,7 @@ final class RemotionRender {
     /// "8s · 1920×1080 · 30 fps"
     var dimensionsLabel: String {
         var parts: [String] = []
+        if !languageCode.isEmpty { parts.append(ProjectLanguageBadge.shortCode(languageCode)) }
         if durationSeconds > 0 { parts.append("\(Int(durationSeconds.rounded()))s") }
         parts.append("\(width)×\(height)")
         parts.append("\(fps) fps")

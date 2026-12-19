@@ -11,6 +11,7 @@ import SwiftUI
 /// four captions behind.
 struct CaptionTranslationTab: View {
     @Bindable var project: CaptionProject
+    var onAddLanguageWithAgent: (() -> Void)? = nil
     @Environment(\.modelContext) private var modelContext
 
     @State private var settings = CaptionSettings.shared
@@ -72,7 +73,17 @@ struct CaptionTranslationTab: View {
                     languageRow(code)
                 }
             }
-            Button("Translate…") {
+            if let onAddLanguageWithAgent {
+                Button {
+                    FilmFeatureTip.captionTranslate.didPerform()
+                    onAddLanguageWithAgent()
+                } label: {
+                    Label("Add Language…", systemImage: "plus")
+                }
+                .disabled(translator.isRunning)
+                .accessibilityIdentifier("caption.translation.add")
+            }
+            Button("Quick Translate (Apple / Settings)…") {
                 FilmFeatureTip.captionTranslate.didPerform()
                 showTranslateSheet = true
             }

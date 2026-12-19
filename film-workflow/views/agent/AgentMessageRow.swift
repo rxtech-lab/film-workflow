@@ -98,16 +98,20 @@ struct AgentMessageRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 4)
         } else if role == .user {
-            HStack {
-                Spacer(minLength: 40)
-                Text(text)
-                    .font(.body)
-                    .textSelection(.enabled)
-                    .padding()
-                    .background(
-                        RoundedRectangle(cornerRadius: 16)
-                            .fill(Color.accentColor.opacity(0.18))
-                    )
+            if let summary = TranslationRequestSummary.parse(from: text) {
+                TranslationRequestCard(summary: summary)
+            } else {
+                HStack {
+                    Spacer(minLength: 40)
+                    Text(text)
+                        .font(.body)
+                        .textSelection(.enabled)
+                        .padding()
+                        .background(
+                            RoundedRectangle(cornerRadius: 16)
+                                .fill(Color.accentColor.opacity(0.18))
+                        )
+                }
             }
         } else {
             StructuredText(markdown: text)

@@ -9,11 +9,12 @@ enum MCPGenerateHandlers {
     static let descriptors: [MCPToolDescriptor] = [
         MCPToolDescriptor(
             name: "narration_generate",
-            description: "Speak a narration item's paragraphs with its speakers' voices (Gemini or Azure TTS, per the item's provider) and keep the audio and transcript as a new take. Set paragraphs and speakers first with footage_update or the podcast_* tools.",
+            description: "Speak a narration item's paragraphs with its speakers' voices (Gemini or Azure TTS, per the item's provider) and keep the audio and transcript as a new take. Pass `language` (BCP-47, e.g. 'zh-Hans') to synthesize a saved translation saved via podcast_set_translation; omit for the original script.",
             inputSchema: [
                 "type": "object",
                 "properties": [
-                    "footage_id": ["type": "string", "description": "A narration item's id."] as [String: Any]
+                    "footage_id": ["type": "string", "description": "A narration item's id."] as [String: Any],
+                    "language": ["type": "string", "description": "Optional BCP-47 language code to synthesize a translated variant. Omit or empty for the original script."] as [String: Any]
                 ],
                 "required": ["footage_id"]
             ]
@@ -97,13 +98,24 @@ enum MCPGenerateHandlers {
         switch name {
         case "narration_generate":
             let project = try MCPLibraryHandlers.fetchNarration(id: footageID, context: context)
+            let language: String
+            if let rawLang = arguments["language"] as? String, !rawLang.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                do {
+                    language = try CaptionLanguage.normalized(rawLang)
+                } catch {
+                    throw MCPToolError.invalidArguments("invalid language code: \(rawLang)")
+                }
+            } else {
+                language = ""
+            }
             let generated = try await NarrativeGenerationService.generate(
-                project: project, context: context, config: config
+                project: project, language: language, context: context, config: config
             )
             try context.save()
             return MCPToolRegistry.jsonResult([
                 "ok": true,
                 "sourceId": DocumentMediaResolver.sourceID(.narration, generated.id),
+                "language": generated.languageCode,
                 "audioPath": generated.audioFilePath,
                 "transcript": generated.transcriptText,
                 "provider": generated.providerName,

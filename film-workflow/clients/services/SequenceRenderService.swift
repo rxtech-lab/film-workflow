@@ -141,14 +141,21 @@ enum SequenceRenderService {
                 .appendingPathComponent(".\(outputURL.deletingPathExtension().lastPathComponent).video.\(outputURL.pathExtension)")
             : outputURL
 
+        let activeLanguage = sequence.activeLanguage
         let resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps,
-                                             captionText: options.captions == .burnIn ? captions.burnInSelection : .original)
+                                             captionText: options.captions == .burnIn ? captions.burnInSelection : .original,
+                                             language: activeLanguage)
         // Caption clips carry their own languages, which the inspector and the
         // render sheet both edit. A request that names one — an agent render,
         // say — overrides them for this export only.
-        let timeline = options.captions == .burnIn && captions.burnInLanguages != [""]
-            ? SequenceCaptionSources.timeline(sequence.timeline, burningIn: captions.burnInLanguages)
-            : sequence.timeline
+        let timeline: Timeline
+        if options.captions == .burnIn && captions.burnInLanguages != [""] {
+            timeline = SequenceCaptionSources.timeline(sequence.timeline, burningIn: captions.burnInLanguages)
+        } else if options.captions == .burnIn && !activeLanguage.isEmpty {
+            timeline = SequenceCaptionSources.timeline(sequence.timeline, applyingSequenceLanguage: activeLanguage)
+        } else {
+            timeline = sequence.timeline
+        }
         onProgress(.exporting(0))
         var isExporting = true
         defer { isExporting = false }
@@ -164,7 +171,7 @@ enum SequenceRenderService {
                 }
             }
             try await MotionSequenceEngine.export(timeline, document: document, resolver: resolver, to: exportURL,
-                                                  options: options, progress: report)
+                                                  options: options, language: activeLanguage, progress: report)
             isExporting = false
             if options.captions == .embedded {
                 onProgress(.embeddingCaptions)
@@ -204,7 +211,8 @@ enum SequenceRenderService {
             fps: options.isAudioOnly ? 0 : sequence.fps,
             durationSeconds: duration,
             preset: options.video?.rawValue ?? "audio",
-            captionFilePaths: captionPaths
+            captionFilePaths: captionPaths,
+            languageCode: activeLanguage
         )
         context.insert(render)
         sequence.updatedAt = Date()

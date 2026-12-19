@@ -84,6 +84,41 @@ enum MCPPodcastHandlers {
                 ],
                 "required": ["footage_id", "fields"]
             ]
+        ),
+        MCPToolDescriptor(
+            name: "podcast_set_translation",
+            description: "Store or update a translated variant of a narration/podcast script for a BCP-47 language (e.g. 'zh-Hans', 'ja', 'es') without modifying the original script. Pass translated `paragraphs` (matching original speaker ids and preserving any shortcodes like @pause(500ms)) plus optional translated `sceneDescription`, `notes`, `context`, and target-language `speakers` voice overrides. After saving, call `narration_generate` with the same `language` to synthesize audio for that language.",
+            inputSchema: [
+                "type": "object",
+                "properties": [
+                    "footage_id": ["type": "string", "description": "The narration item's id."] as [String: Any],
+                    "language": ["type": "string", "description": "BCP-47 target language code, e.g. 'zh-Hans', 'ja', 'es'."] as [String: Any],
+                    "paragraphs": [
+                        "type": "array",
+                        "description": "Translated paragraphs in order. Each item has `content` and optional `id`, `speakerId`, `emotion`.",
+                        "items": [
+                            "type": "object",
+                            "properties": [
+                                "id": ["type": "string"] as [String: Any],
+                                "speakerId": ["type": "string"] as [String: Any],
+                                "emotion": ["type": "string"] as [String: Any],
+                                "content": ["type": "string"] as [String: Any]
+                            ],
+                            "required": ["content"]
+                        ] as [String: Any]
+                    ] as [String: Any],
+                    "sceneDescription": ["type": "string"] as [String: Any],
+                    "notes": ["type": "string"] as [String: Any],
+                    "context": ["type": "string"] as [String: Any],
+                    "speakers": [
+                        "type": "array",
+                        "description": "Optional speaker voice overrides for this language.",
+                        "items": ["type": "object", "additionalProperties": true] as [String: Any]
+                    ] as [String: Any],
+                    "activate": ["type": "boolean", "description": "Switch the narration's activeLanguage to this language. Defaults to false."] as [String: Any]
+                ],
+                "required": ["footage_id", "language", "paragraphs"]
+            ]
         )
     ]
 
@@ -118,6 +153,9 @@ enum MCPPodcastHandlers {
 
         case "podcast_update_settings":
             return try updateSettings(arguments: arguments, context: context)
+
+        case "podcast_set_translation":
+            return try setTranslation(arguments: arguments, context: context)
 
         default:
             throw MCPToolError.invalidArguments("unrecognized: \(name)")
@@ -276,6 +314,65 @@ enum MCPPodcastHandlers {
         try context.save()
 
         return MCPToolRegistry.jsonResult(MCPLibraryHandlers.narrationFull(p, context: context))
+    }
+
+    private static func setTranslation(arguments: [String: Any], context: ModelContext) throws -> [String: Any] {
+        let p = try podcast(from: arguments, context: context)
+        guard let rawLang = arguments["language"] as? String else {
+            throw MCPToolError.invalidArguments("missing language")
+        }
+        let code: String
+        do {
+            code = try CaptionLanguage.normalized(rawLang)
+        } catch {
+            throw MCPToolError.invalidArguments("invalid language code: \(rawLang)")
+        }
+        guard !code.isEmpty else {
+            throw MCPToolError.invalidArguments("language must be a non-empty BCP-47 code")
+        }
+        guard let rawParagraphs = arguments["paragraphs"] as? [[String: Any]] else {
+            throw MCPToolError.invalidArguments("missing paragraphs array")
+        }
+        let defaultSpeakerId = p.speakers.first?.id ?? UUID()
+        let translatedParagraphs: [NarrativeParagraph] = rawParagraphs.enumerated().map { idx, dict in
+            let original = p.paragraphs.indices.contains(idx) ? p.paragraphs[idx] : nil
+            let id = (dict["id"] as? String).flatMap(UUID.init(uuidString:)) ?? original?.id ?? UUID()
+            let speakerId = (dict["speakerId"] as? String).flatMap(UUID.init(uuidString:)) ?? original?.speakerId ?? defaultSpeakerId
+            let emotion = (dict["emotion"] as? String) ?? original?.emotion ?? ""
+            let content = (dict["content"] as? String) ?? ""
+            return NarrativeParagraph(id: id, speakerId: speakerId, emotion: emotion, content: content)
+        }
+        let existing = p.translation(for: code)
+        let speakers: [NarrativeSpeaker]
+        if let rawSpeakers = arguments["speakers"] as? [[String: Any]] {
+            speakers = rawSpeakers.map(makeSpeaker(from:))
+        } else {
+            speakers = existing?.speakers ?? []
+        }
+        let variant = NarrativeTranslation(
+            id: existing?.id ?? UUID(),
+            languageCode: code,
+            paragraphs: translatedParagraphs,
+            sceneDescription: (arguments["sceneDescription"] as? String) ?? existing?.sceneDescription ?? p.sceneDescription,
+            notes: (arguments["notes"] as? String) ?? existing?.notes ?? p.notes,
+            context: (arguments["context"] as? String) ?? existing?.context ?? p.context,
+            speakers: speakers,
+            updatedAt: Date(),
+            engine: (arguments["engine"] as? String) ?? existing?.engine ?? "",
+            model: (arguments["model"] as? String) ?? existing?.model ?? ""
+        )
+        p.upsertTranslation(variant)
+        if arguments["activate"] as? Bool == true {
+            p.activeLanguage = code
+        }
+        try context.save()
+        return MCPToolRegistry.jsonResult([
+            "ok": true,
+            "footage_id": p.id.uuidString,
+            "language": code,
+            "paragraphCount": translatedParagraphs.count,
+            "supportedLanguages": p.supportedLanguages
+        ] as [String: Any])
     }
 
     // MARK: - Helpers

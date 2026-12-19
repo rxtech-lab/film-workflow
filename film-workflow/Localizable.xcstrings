@@ -38,6 +38,9 @@
     "·" : {
 
     },
+    "· %lld active" : {
+
+    },
     "“%@”" : {
 
     },
@@ -134,6 +137,9 @@
           }
         }
       }
+    },
+    "(Translating…)" : {
+
     },
     "#%lld" : {
       "localizations" : {
@@ -291,6 +297,26 @@
         }
       }
     },
+    "%@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ (%@) · Translated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@) · Translated"
+          }
+        }
+      }
+    },
     "%@ (%lld)" : {
       "localizations" : {
         "en" : {
@@ -302,6 +328,42 @@
       }
     },
     "%@ (Disconnected)" : {
+
+    },
+    "%@ (Translating…)" : {
+
+    },
+    "%@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "%@ → %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@ (%3$@)"
+          }
+        }
+      }
+    },
+    "%@ → %@ Failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ → %2$@ Failed"
+          }
+        }
+      }
+    },
+    "%@ already exists on this item — translating again will update it." : {
 
     },
     "%@ are installed globally and do not need adding to a film." : {
@@ -550,6 +612,16 @@
       },
       "shouldTranslate" : false
     },
+    "%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@"
+          }
+        }
+      }
+    },
     "%lld agents available" : {
       "localizations" : {
         "zh-Hans" : {
@@ -697,6 +769,9 @@
       }
     },
     "%lld out of date" : {
+
+    },
+    "%lld paragraphs" : {
 
     },
     "%lld placeholders aren't glossary terms — they will show as written." : {
@@ -1213,6 +1288,9 @@
         }
       }
     },
+    "Active Language" : {
+
+    },
     "Add" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1222,6 +1300,9 @@
           }
         }
       }
+    },
+    "Add a language to translate video, narrative, or caption clips in this sequence." : {
+
     },
     "Add a paragraph for a speaker to start building your transcript." : {
       "localizations" : {
@@ -1658,6 +1739,9 @@
           }
         }
       }
+    },
+    "Agent & Thinking Level" : {
+
     },
     "Agent Activity" : {
       "localizations" : {
@@ -2357,6 +2441,9 @@
         }
       }
     },
+    "Audio · %llds" : {
+
+    },
     "Audio (optional)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2368,6 +2455,9 @@
       }
     },
     "Audio preview" : {
+
+    },
+    "Audio ready" : {
 
     },
     "Audio source" : {
@@ -2603,6 +2693,9 @@
           }
         }
       }
+    },
+    "BCP-47 code (e.g. zh-Hans, ja, es)" : {
+
     },
     "Bearer token" : {
       "localizations" : {
@@ -3080,6 +3173,9 @@
         }
       }
     },
+    "Cancel this translation" : {
+
+    },
     "Caption" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3160,6 +3256,9 @@
           }
         }
       }
+    },
+    "Caption segments" : {
+
     },
     "Caption Setup" : {
       "localizations" : {
@@ -3728,6 +3827,9 @@
         }
       }
     },
+    "Choose any combination of video, narrative, and captions to translate. Translated narratives automatically synthesize audio for the selected language." : {
+
+    },
     "Choose audio from this film, a file on disk, or a narration you've already generated." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4092,6 +4194,9 @@
           }
         }
       }
+    },
+    "Click to select, drag into a library group" : {
+
     },
     "Clip" : {
       "localizations" : {
@@ -4587,6 +4692,9 @@
           }
         }
       }
+    },
+    "Couldn’t Generate Audio" : {
+
     },
     "Couldn’t load the marketplace" : {
       "localizations" : {
@@ -6449,6 +6557,9 @@
         }
       }
     },
+    "Engine Default" : {
+
+    },
     "English" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6790,6 +6901,9 @@
           }
         }
       }
+    },
+    "Failed" : {
+
     },
     "Family" : {
       "localizations" : {
@@ -7423,6 +7537,9 @@
         }
       }
     },
+    "Generate Audio" : {
+
+    },
     "Generate audio in the Narrative tab first." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7939,6 +8056,9 @@
           }
         }
       }
+    },
+    "Hide instructions" : {
+
     },
     "Hide Lyrics" : {
       "localizations" : {
@@ -8557,6 +8677,9 @@
         }
       }
     },
+    "Item" : {
+
+    },
     "Item unavailable" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8784,6 +8907,12 @@
           }
         }
       }
+    },
+    "Language (%@)" : {
+
+    },
+    "Language (Translating…)" : {
+
     },
     "Language code" : {
       "localizations" : {
@@ -9940,8 +10069,10 @@
     "Narration model" : {
 
     },
+    "Narration script & audio" : {
+
+    },
     "Narrative" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10241,6 +10372,9 @@
         }
       }
     },
+    "Next translation task" : {
+
+    },
     "No %@" : {
 
     },
@@ -10258,6 +10392,9 @@
 
     },
     "No audio preview available" : {
+
+    },
+    "No audio yet" : {
 
     },
     "No cameras detected" : {
@@ -10375,6 +10512,9 @@
 
     },
     "No enabled ACP clients" : {
+
+    },
+    "No enabled ACP clients found. Install or enable one in Settings › Agent." : {
 
     },
     "No File Selected" : {
@@ -10623,6 +10763,9 @@
         }
       }
     },
+    "No translated languages yet." : {
+
+    },
     "No usage meters are configured for this account." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10739,6 +10882,9 @@
           }
         }
       }
+    },
+    "None on timeline" : {
+
     },
     "Nostalgic" : {
       "localizations" : {
@@ -11024,6 +11170,9 @@
         }
       }
     },
+    "Only the original language is available." : {
+
+    },
     "Open %@ Settings" : {
 
     },
@@ -11057,6 +11206,9 @@
         }
       }
     },
+    "Open Agent" : {
+
+    },
     "Open AI Provider settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11066,6 +11218,9 @@
           }
         }
       }
+    },
+    "Open AI Provider Settings" : {
+
     },
     "Open Assistant" : {
       "extractionState" : "stale",
@@ -11384,6 +11539,9 @@
         }
       }
     },
+    "Orig" : {
+
+    },
     "Original" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11393,6 +11551,12 @@
           }
         }
       }
+    },
+    "Original (%@)" : {
+
+    },
+    "Original content is always preserved alongside each translated language." : {
+
     },
     "Original language" : {
 
@@ -12062,6 +12226,9 @@
         }
       }
     },
+    "Previous translation task" : {
+
+    },
     "Progress at a glance" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12272,6 +12439,9 @@
 
     },
     "Quick Recording…" : {
+
+    },
+    "Quick Translate (Apple / Settings)…" : {
 
     },
     "Quick Webcam Recording…" : {
@@ -12658,6 +12828,9 @@
         }
       }
     },
+    "Regenerate Audio" : {
+
+    },
     "Regenerate Captions…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12804,6 +12977,9 @@
           }
         }
       }
+    },
+    "Remotion clip" : {
+
     },
     "Remotion Clips" : {
       "localizations" : {
@@ -12958,6 +13134,9 @@
     "Remove Take…" : {
 
     },
+    "Remove this language from the sequence?" : {
+
+    },
     "Remove this take from the library. Existing timeline clips keep working." : {
 
     },
@@ -12995,6 +13174,9 @@
       }
     },
     "Remove…" : {
+
+    },
+    "Removes %@ from this sequence's language list. Translations kept on individual footage items remain intact." : {
 
     },
     "Removing a clip…" : {
@@ -13779,6 +13961,9 @@
         }
       }
     },
+    "Runs as an agent task so you can monitor progress and inspect tool calls in the Agent window." : {
+
+    },
     "Runs on the RxFilm servers, billed to your credits." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -14007,6 +14192,9 @@
         }
       }
     },
+    "Saving caption translations…" : {
+
+    },
     "Saving client…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14018,6 +14206,9 @@
       }
     },
     "Saving composition" : {
+
+    },
+    "Saving narration translation…" : {
 
     },
     "Saving take…" : {
@@ -14501,6 +14692,9 @@
         }
       }
     },
+    "Sequence Language" : {
+
+    },
     "Sequence ready" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14653,6 +14847,9 @@
         }
       }
     },
+    "Settings (%@)" : {
+
+    },
     "Setup" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -14789,6 +14986,9 @@
           }
         }
       }
+    },
+    "Show instructions" : {
+
     },
     "Show less" : {
       "localizations" : {
@@ -15293,6 +15493,12 @@
         }
       }
     },
+    "Source Language" : {
+
+    },
+    "Source language: %@. Original content is always preserved." : {
+
+    },
     "Space sets" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15595,6 +15801,9 @@
         }
       }
     },
+    "Starting %@ translation…" : {
+
+    },
     "Starting a new generation abandons the running one — the provider may still bill it." : {
       "localizations" : {
         "zh-Hans" : {
@@ -15857,6 +16066,9 @@
         }
       }
     },
+    "Supported Languages" : {
+
+    },
     "Switch between saved threads here. A dotted circle means work is running; a filled circle marks a finished reply you haven't seen." : {
 
     },
@@ -15880,10 +16092,25 @@
         }
       }
     },
+    "Switch to" : {
+
+    },
     "Switch to Marketplace to browse your downloads alongside this film's library. Add an item to the film before editing it." : {
 
     },
     "Switch to Webcam" : {
+
+    },
+    "Switches which language variant previews in the library, opens in the Elements/Source editors, and exports on its own. Sequences choose their own language." : {
+
+    },
+    "Switches which script opens in the Transcript tab and which audio take previews in the library." : {
+
+    },
+    "Switching language dynamically previews and renders matching clip translations." : {
+
+    },
+    "Switching the sequence language dynamically plays matching Remotion, Narrative, and Caption translations while keeping one shared timeline." : {
 
     },
     "Synthesizer" : {
@@ -15917,6 +16144,9 @@
 
     },
     "Target" : {
+
+    },
+    "Target Language" : {
 
     },
     "Target the whole film or a specific library item. Each conversation remembers its own target." : {
@@ -16002,6 +16232,12 @@
           }
         }
       }
+    },
+    "The %@ script and its generated audio takes will be deleted. The original narration stays untouched." : {
+
+    },
+    "The %@ variant and its cached renders will be deleted. The original composition stays untouched." : {
+
     },
     "The agent checks your film's footage, asks for anything missing and creates a new sequence using this template." : {
 
@@ -16525,6 +16761,9 @@
     "These lyric timings are estimated. Use the retimer while listening to the music." : {
 
     },
+    "Thinking Level" : {
+
+    },
     "Thinking…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -16794,6 +17033,9 @@
           }
         }
       }
+    },
+    "This sequence has no Remotion, Narrative, or Caption clips yet. The language will still be registered on the sequence." : {
+
     },
     "This signs out other apps that use this CLI account." : {
       "localizations" : {
@@ -17180,6 +17422,19 @@
         }
       }
     },
+    "Translate / Update…" : {
+
+    },
+    "Translate %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Translate %1$@ → %2$@"
+          }
+        }
+      }
+    },
     "Translate Captions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17203,12 +17458,34 @@
     "Translate Lyrics…" : {
 
     },
+    "Translate Narrative" : {
+
+    },
+    "Translate Remotion Clip" : {
+
+    },
+    "Translate Sequence" : {
+
+    },
+    "Translate to %@" : {
+
+    },
     "Translate…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "翻译…"
+          }
+        }
+      }
+    },
+    "Translated %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Translated %1$@ to %2$@."
           }
         }
       }
@@ -17261,6 +17538,19 @@
         }
       }
     },
+    "Translates the script and automatically generates audio for the new language." : {
+
+    },
+    "Translating %@ → %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Translating %1$@ → %2$@"
+          }
+        }
+      }
+    },
     "Translating captions…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17271,6 +17561,12 @@
         }
       }
     },
+    "Translating to %@…" : {
+
+    },
+    "Translating…" : {
+
+    },
     "Translation" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17280,6 +17576,9 @@
           }
         }
       }
+    },
+    "Translation complete" : {
+
     },
     "Translation failed" : {
       "localizations" : {
@@ -17678,6 +17977,19 @@
         }
       }
     },
+    "Updated %@" : {
+
+    },
+    "Updated with %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Updated with %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Updating footage…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17697,6 +18009,9 @@
           }
         }
       }
+    },
+    "Updating sequence languages…" : {
+
     },
     "Uplifting" : {
       "localizations" : {
@@ -18171,6 +18486,9 @@
         }
       }
     },
+    "Video (Remotion)" : {
+
+    },
     "video generation" : {
 
     },
@@ -18440,6 +18758,9 @@
         }
       }
     },
+    "What to Translate" : {
+
+    },
     "What's New" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18469,6 +18790,9 @@
           }
         }
       }
+    },
+    "When translating a sequence you can choose Video (Remotion), Narrative, Captions, or any combination." : {
+
     },
     "Which translation the caption editor shows beneath each line, and the one the export sheet starts on. Clips on the timeline pick their own language in the Clip tab." : {
 
@@ -18972,22 +19296,22 @@
         }
       }
     },
-    "Your saved images are only used with Lyria 3.5." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已保存的参考图片仅用于 Lyria 3.5。"
-          }
-        }
-      }
-    },
     "Your saved audio is only used with Lyria 4." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已保存的参考音频仅用于 Lyria 4。"
+          }
+        }
+      }
+    },
+    "Your saved images are only used with Lyria 3.5." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的参考图片仅用于 Lyria 3.5。"
           }
         }
       }

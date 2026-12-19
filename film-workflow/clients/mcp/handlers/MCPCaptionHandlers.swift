@@ -70,6 +70,33 @@ enum MCPCaptionHandlers {
             ]
         ),
         MCPToolDescriptor(
+            name: "caption_set_translations",
+            description: "Batch-write translated caption lines for a BCP-47 language directly on the active transcript version. Use this when you have translated the captions yourself so your exact translations are stored without calling a separate translation model. Pass `translations` as an array of `{index, text}` (0-based caption index from caption_list_segments). Preserves glossary `{{Term}}` placeholders when provided.",
+            inputSchema: [
+                "type": "object",
+                "properties": [
+                    "footage_id": ["type": "string", "description": "The captions item's id."] as [String: Any],
+                    "language": ["type": "string", "description": "BCP-47 target language code, e.g. 'zh-Hans', 'ja', 'es'."] as [String: Any],
+                    "translations": [
+                        "type": "array",
+                        "description": "Batch of `{index, text}` pairs for active segments.",
+                        "items": [
+                            "type": "object",
+                            "properties": [
+                                "index": ["type": "integer", "description": "0-based caption index."] as [String: Any],
+                                "text": ["type": "string", "description": "Translated text for that caption."] as [String: Any]
+                            ],
+                            "required": ["index", "text"]
+                        ] as [String: Any]
+                    ] as [String: Any],
+                    "activate": ["type": "boolean", "description": "Switch the caption item's displayedTranslationLanguage to this language. Defaults to false."] as [String: Any],
+                    "engine": ["type": "string", "description": "Optional engine name recorded on the translation metadata."] as [String: Any],
+                    "model": ["type": "string", "description": "Optional model name recorded on the translation metadata."] as [String: Any]
+                ],
+                "required": ["footage_id", "language", "translations"]
+            ]
+        ),
+        MCPToolDescriptor(
             name: "caption_list_segments",
             description: "List a captions item's captions, paginated. Each entry has its index, start/end milliseconds, text, speaker, and word count. Use `offset`/`limit` to page; the response reports `total` and `hasMore`. Pass `include_words: true` to get per-word timings (verbose — prefer paging with a small limit).",
             inputSchema: [
@@ -206,6 +233,8 @@ enum MCPCaptionHandlers {
             return try versions(arguments: arguments, context: context)
         case "caption_translate":
             return try await translate(arguments: arguments, context: context)
+        case "caption_set_translations":
+            return try setTranslations(arguments: arguments, context: context)
         case "caption_list_segments":
             return try listSegments(arguments: arguments, context: context)
         case "caption_update_segment":
@@ -1214,6 +1243,64 @@ enum MCPCaptionHandlers {
         entry["translations"] = rendered
         let raw = segment.translationMap
         if raw != rendered { entry["translationsRaw"] = raw }
+    }
+
+    private static func setTranslations(
+        arguments: [String: Any],
+        context: ModelContext
+    ) throws -> [String: Any] {
+        let project = try captionProject(from: arguments, context: context)
+        guard let rawLang = arguments["language"] as? String else {
+            throw MCPToolError.invalidArguments("missing language")
+        }
+        let code: String
+        do {
+            code = try CaptionLanguage.normalized(rawLang)
+        } catch {
+            throw MCPToolError.invalidArguments("invalid language code: \(rawLang)")
+        }
+        guard !code.isEmpty else {
+            throw MCPToolError.invalidArguments("language must be a non-empty BCP-47 code")
+        }
+        guard let entries = arguments["translations"] as? [[String: Any]] else {
+            throw MCPToolError.invalidArguments("missing translations array")
+        }
+        let segments = project.orderedSegments
+        let engine = (arguments["engine"] as? String) ?? "Agent"
+        let model = (arguments["model"] as? String) ?? ""
+        var written = 0
+        var skipped: [Int] = []
+        for entry in entries {
+            guard let idx = intArg(entry["index"]), segments.indices.contains(idx),
+                  let text = entry["text"] as? String else {
+                if let idx = intArg(entry["index"]) { skipped.append(idx) }
+                continue
+            }
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                segments[idx].removeTranslation(code)
+            } else {
+                segments[idx].setTranslation(trimmed, language: code, engine: engine, model: model, isUserEdited: false)
+                written += 1
+            }
+        }
+        project.recordTranslationRun(language: code, engine: engine, model: model)
+        project.refreshTranslationSummary()
+        if arguments["activate"] as? Bool == true || project.displayedTranslationLanguage.isEmpty {
+            project.displayedTranslationLanguage = code
+        }
+        project.updatedAt = Date()
+        try context.save()
+        let counts = CaptionTranslationService.counts(for: code, in: project)
+        return MCPToolRegistry.jsonResult([
+            "ok": true,
+            "footage_id": project.projectUUID.uuidString,
+            "language": code,
+            "written": written,
+            "skipped": skipped,
+            "translated": counts.translated,
+            "total": counts.total
+        ] as [String: Any])
     }
 
     static func fetchCaption(id: String, context: ModelContext) throws -> CaptionProject {

@@ -10,11 +10,13 @@ struct SequenceInspector: View {
     let sequence: SequenceProject
     let document: ProjectDocument
     let onRender: () -> Void
+    var onAddLanguage: (() -> Void)? = nil
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
 
     var body: some View {
+        let availableLanguages = sequence.availableLanguages(in: modelContext)
         VStack(spacing: 0) {
             Form {
                 SequenceSettingsView(timeline: Binding(get: { sequence.timeline }, set: {
@@ -22,6 +24,37 @@ struct SequenceInspector: View {
                 }))
                 Section("Name") {
                     TextField("Name", text: Binding(get: { sequence.name }, set: { sequence.name = $0; sequence.updatedAt = Date() }))
+                }
+                Section {
+                    Picker("Active Language", selection: Binding(
+                        get: { sequence.activeLanguage },
+                        set: {
+                            sequence.setActiveLanguage($0)
+                            try? modelContext.save()
+                        }
+                    )) {
+                        Text(ProjectLanguageBadge.displayName("", sourceLanguage: sequence.sourceLanguage)).tag("")
+                        ForEach(availableLanguages, id: \.self) { code in
+                            Text(CaptionTranslationAvailability.displayName(code)).tag(code)
+                        }
+                    }
+                    .accessibilityIdentifier("sequence.inspector.activeLanguage")
+                    if let onAddLanguage {
+                        Button {
+                            onAddLanguage()
+                        } label: {
+                            Label("Add Language…", systemImage: "globe")
+                        }
+                        .accessibilityIdentifier("sequence.inspector.addLanguage")
+                    }
+                } header: {
+                    Text("Language")
+                } footer: {
+                    Text(availableLanguages.isEmpty
+                         ? "Add a language to translate video, narrative, or caption clips in this sequence."
+                         : "Switching language dynamically previews and renders matching clip translations.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 Section("Remotion Clips") {
                     let count = SequenceRenderService.remotionProjects(in: sequence, context: modelContext).count

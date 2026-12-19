@@ -166,6 +166,19 @@ enum MCPSequenceHandlers {
                 "required": ["sequence_id"]
             ]
         ),
+        MCPToolDescriptor(
+            name: "sequence_set_language",
+            description: "Register a BCP-47 language on a sequence and optionally make it the sequence's active language for preview and export. Pass empty string \"\" for `language` to switch back to the original language.",
+            inputSchema: [
+                "type": "object",
+                "properties": [
+                    "sequence_id": ["type": "string"] as [String: Any],
+                    "language": ["type": "string", "description": "BCP-47 language code (e.g. 'zh-Hans', 'ja'), or empty string \"\" for original."] as [String: Any],
+                    "activate": ["type": "boolean", "description": "Whether to switch the sequence's activeLanguage to this language. Defaults to true."] as [String: Any]
+                ],
+                "required": ["sequence_id", "language"]
+            ]
+        ),
     ]
 
     private static let toolNames: Set<String> = Set(descriptors.map(\.name))
@@ -186,6 +199,7 @@ enum MCPSequenceHandlers {
         case "sequence_close_gap": return try sequenceCloseGap(arguments, context: context)
         case "sequence_render": return try await sequenceRender(arguments, context: context)
         case "sequence_renders": return try sequenceRenders(arguments, context: context)
+        case "sequence_set_language": return try sequenceSetLanguage(arguments, context: context)
         default: throw MCPToolError.invalidArguments("unknown tool \(name)")
         }
     }
@@ -212,8 +226,38 @@ enum MCPSequenceHandlers {
             "duration": s.timeline.duration,
             "clips": s.timeline.allClips.count,
             "renders": SequenceRenderService.renders(for: s, context: context).count,
+            "sourceLanguage": s.sourceLanguage,
+            "activeLanguage": s.activeLanguage,
+            "languages": s.availableLanguages(in: context),
             "updatedAt": ISO8601DateFormatter().string(from: s.updatedAt),
         ]
+    }
+
+    private static func sequenceSetLanguage(_ arguments: [String: Any], context: ModelContext) throws -> [String: Any] {
+        let sequence = try fetchSequence(arguments, context: context)
+        guard let rawLang = arguments["language"] as? String else {
+            throw MCPToolError.invalidArguments("missing language")
+        }
+        let code: String
+        do {
+            code = try CaptionLanguage.normalized(rawLang)
+        } catch {
+            throw MCPToolError.invalidArguments("invalid language code: \(rawLang)")
+        }
+        let activate = (arguments["activate"] as? Bool) ?? true
+        if !code.isEmpty {
+            sequence.addLanguage(code)
+        }
+        if activate {
+            sequence.setActiveLanguage(code)
+        }
+        try context.save()
+        return MCPToolRegistry.jsonResult([
+            "ok": true,
+            "sequence_id": sequence.id.uuidString,
+            "activeLanguage": sequence.activeLanguage,
+            "languages": sequence.availableLanguages(in: context)
+        ] as [String: Any])
     }
 
     private static func sequenceList(context: ModelContext) throws -> [String: Any] {

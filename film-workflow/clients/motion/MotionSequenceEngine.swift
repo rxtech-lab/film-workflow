@@ -44,7 +44,7 @@ enum MotionSequenceEngine {
 
     /// Resolves every clip the film reads. Remotion clips become nested projects read from
     /// disk; everything else goes through the document resolver.
-    static func sources(for timeline: Timeline, document: ProjectDocument, resolver: any MediaResolver) async -> MotionSequenceSources {
+    static func sources(for timeline: Timeline, document: ProjectDocument, resolver: any MediaResolver, language: String = "") async -> MotionSequenceSources {
         var sources = MotionSequenceSources()
         let context = document.container.mainContext
         var seen = Set<String>()
@@ -52,7 +52,7 @@ enum MotionSequenceEngine {
             if clip.source.kind == .remotion {
                 guard let (prefix, id) = DocumentMediaResolver.parse(clip.source.id), prefix == .remotion,
                       let project = try? context.fetch(FetchDescriptor<RemotionProject>(predicate: #Predicate { $0.id == id })).first,
-                      let nested = try? nestedProject(project) else {
+                      let nested = try? nestedProject(project, language: language) else {
                     sources.failures[clip.source.id] = .missing(clip.source)
                     continue
                 }
@@ -96,8 +96,20 @@ enum MotionSequenceEngine {
         return sources
     }
 
-    /// A Remotion project's `src/` sources, scaffolded if needed.
-    static func nestedProject(_ project: RemotionProject) throws -> MotionNestedProject {
+    /// A Remotion project's `src/` sources for `language` (falling back to original), scaffolded if needed.
+    static func nestedProject(_ project: RemotionProject, language: String = "") throws -> MotionNestedProject {
+        let effective = project.effectiveLanguage(language)
+        if !effective.isEmpty {
+            let langDir = try project.prepareTranslationDirectory(for: effective).standardizedFileURL
+            let source = langDir.appendingPathComponent("src/Composition.tsx")
+            let variantSource = project.compositionSource(for: effective)
+            if !FileManager.default.fileExists(atPath: source.path), !variantSource.isEmpty {
+                try variantSource.write(to: source, atomically: true, encoding: .utf8)
+            }
+            let files = try PortableCompiler.sources(in: langDir).filter { $0.key.hasPrefix("src/") }
+            let publicDir = project.projectDir.standardizedFileURL.appendingPathComponent("public", isDirectory: true)
+            return MotionNestedProject(publicDirectory: publicDir, files: files)
+        }
         let directory = project.projectDir.standardizedFileURL
         try RemotionRuntime.scaffold(at: directory, includeComposition: false)
         let source = directory.appendingPathComponent("src/Composition.tsx")
@@ -139,10 +151,11 @@ enum MotionSequenceEngine {
 
     /// Composes and compiles a film. Compilation runs the portable compiler off the main actor.
     static func compile(_ timeline: Timeline, document: ProjectDocument, resolver: any MediaResolver,
-                        options: MotionSequenceOptions) async throws -> Compiled {
+                        options: MotionSequenceOptions, language: String = "") async throws -> Compiled {
         installProcessor()
-        let sources = await sources(for: timeline, document: document, resolver: resolver)
-        let film = try MotionSequenceComposer.compose(timeline, sources: sources, options: options)
+        let effectiveTimeline = SequenceCaptionSources.timeline(timeline, applyingSequenceLanguage: language)
+        let sources = await sources(for: effectiveTimeline, document: document, resolver: resolver, language: language)
+        let film = try MotionSequenceComposer.compose(effectiveTimeline, sources: sources, options: options)
         return try await compile(film)
     }
 
@@ -166,12 +179,12 @@ enum MotionSequenceEngine {
     /// Writes `timeline` to `url` with MotionSwift. Captions follow `options.captions`;
     /// cancelling the task removes the partial file.
     static func export(_ timeline: Timeline, document: ProjectDocument, resolver: any MediaResolver, to url: URL,
-                       options: TimelineExporter.Options, progress: @escaping @Sendable (Double) -> Void) async throws {
+                       options: TimelineExporter.Options, language: String = "", progress: @escaping @Sendable (Double) -> Void) async throws {
         let options = options.normalized
         guard options.video != nil || options.audio != nil else { throw TimelineExportError.nothingToExport }
         let compiled = try await compile(timeline, document: document, resolver: resolver, options: MotionSequenceOptions(
             includeCaptions: options.burnsInCaptions, audio: options.audio == nil ? .none : .all,
-            allowPlaceholders: false, audioOnly: options.isAudioOnly))
+            allowPlaceholders: false, audioOnly: options.isAudioOnly), language: language)
         let output = options.outputSize(for: timeline.size)
         // Audio-only films still evaluate frames for their voices; draw them tiny.
         let scale = output.map { min(4, max(0.05, $0.width / max(1, timeline.size.width))) } ?? 0.05

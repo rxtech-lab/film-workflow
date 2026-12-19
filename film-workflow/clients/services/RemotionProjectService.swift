@@ -24,6 +24,9 @@ enum RemotionProjectService {
         copy.compositionHeight = source.compositionHeight
         copy.compositionFps = source.compositionFps
         copy.compositionSource = source.compositionSource
+        copy.sourceLanguage = source.sourceLanguage
+        copy.activeLanguage = source.activeLanguage
+        copy.translations = source.translations
 
         copy.imagePaths = source.imagePaths.compactMap(storage.copyStoredFile(atRelative:))
         copy.referenceImagePath = source.referenceImagePath.flatMap(storage.copyStoredFile(atRelative:))

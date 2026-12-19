@@ -165,7 +165,9 @@ enum InspectorTabResolver {
         }
         if sequenceSelected, footage?.footageKind != .sequence, let sequence = context.sequence {
             tabs.append(InspectorTabDescriptor(id: sequenceTabID, title: "Sequence", systemImage: "film.stack", showsFooter: false) {
-                AnyView(SequenceInspector(sequence: sequence, document: context.document, onRender: context.onRender))
+                AnyView(SequenceInspector(sequence: sequence, document: context.document, onRender: context.onRender) {
+                    context.state.openTranslationSheet(for: .sequence(sequence.id))
+                })
             })
         }
         return tabs

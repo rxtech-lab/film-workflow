@@ -17,7 +17,7 @@ extension MusicProject: InspectorProtocol, EditorTabProviding {
     func makeEditorTab(_ context: InspectorContext) -> AnyView { AnyView(MusicProjectEditorView(project: self)) }
 }
 
-extension NarrativeProject: InspectorProtocol, EditorTabProviding {
+extension NarrativeProject: InspectorProtocol, EditorTabProviding, TranslationTabProviding {
     var libraryItemID: LibraryItemID { LibraryItemID(kind: .narration, id: id) }
     var footageName: String { name }
     func makeSettingsTab(_ context: InspectorContext) -> AnyView { AnyView(NarrativeProjectParametersView(project: self)) }
@@ -26,6 +26,9 @@ extension NarrativeProject: InspectorProtocol, EditorTabProviding {
     var editorTabTitle: LocalizedStringKey { "Transcript" }
     var editorTabSystemImage: String { "text.quote" }
     func makeEditorTab(_ context: InspectorContext) -> AnyView { AnyView(TranscriptEditorView(project: self)) }
+    func makeTranslationTab(_ context: InspectorContext) -> AnyView {
+        AnyView(NarrativeTranslationTab(project: self, context: context))
+    }
 }
 
 extension CaptionProject: InspectorProtocol, EditorTabProviding, CaptionStyleProviding, TranslationTabProviding {
@@ -40,7 +43,11 @@ extension CaptionProject: InspectorProtocol, EditorTabProviding, CaptionStylePro
     var editorTabSystemImage: String { "captions.bubble" }
     func makeEditorTab(_ context: InspectorContext) -> AnyView { AnyView(CaptionProjectViewer(project: self).id(projectUUID)) }
     func makeStyleTab(_ context: InspectorContext) -> AnyView { AnyView(CaptionStyleTab(project: self, context: context)) }
-    func makeTranslationTab(_ context: InspectorContext) -> AnyView { AnyView(CaptionTranslationTab(project: self)) }
+    func makeTranslationTab(_ context: InspectorContext) -> AnyView {
+        AnyView(CaptionTranslationTab(project: self) {
+            context.state.openTranslationSheet(for: .caption(self.projectUUID))
+        })
+    }
 }
 
 extension ImageGenProject: InspectorProtocol {
@@ -57,7 +64,7 @@ extension VideoGenProject: InspectorProtocol {
     func makeInspectorFooter(_ context: InspectorContext) -> AnyView? { AnyView(VideoInspectorFooter(project: self)) }
 }
 
-extension RemotionProject: InspectorProtocol, EditorTabProviding {
+extension RemotionProject: InspectorProtocol, EditorTabProviding, TranslationTabProviding {
     var libraryItemID: LibraryItemID { LibraryItemID(kind: .remotion, id: id) }
     var footageName: String { name }
     func makeSettingsTab(_ context: InspectorContext) -> AnyView { AnyView(RemotionSettingsTab(project: self)) }
@@ -70,6 +77,9 @@ extension RemotionProject: InspectorProtocol, EditorTabProviding {
     func makeEditorTab(_ context: InspectorContext) -> AnyView {
         AnyView(RemotionElementsTab(project: self) { context.state.openComposition(self) }.id(id).accessibilityIdentifier("remotion.elements"))
     }
+    func makeTranslationTab(_ context: InspectorContext) -> AnyView {
+        AnyView(RemotionTranslationTab(project: self, context: context))
+    }
 }
 
 extension ImportedAsset: InspectorProtocol {
@@ -80,14 +90,19 @@ extension ImportedAsset: InspectorProtocol {
     func makeSettingsTab(_ context: InspectorContext) -> AnyView { AnyView(ImportedInspector(asset: self)) }
 }
 
-extension SequenceProject: InspectorProtocol {
+extension SequenceProject: InspectorProtocol, TranslationTabProviding {
     var libraryItemID: LibraryItemID { LibraryItemID(kind: .sequence, id: id) }
     var footageName: String { name }
     var settingsTabID: String { InspectorTabResolver.sequenceTabID }
     var settingsTabTitle: LocalizedStringKey { "Sequence" }
     var settingsTabSystemImage: String { "film.stack" }
     func makeSettingsTab(_ context: InspectorContext) -> AnyView {
-        AnyView(SequenceInspector(sequence: self, document: context.document, onRender: context.onRender))
+        AnyView(SequenceInspector(sequence: self, document: context.document, onRender: context.onRender) {
+            context.state.openTranslationSheet(for: .sequence(self.id))
+        })
+    }
+    func makeTranslationTab(_ context: InspectorContext) -> AnyView {
+        AnyView(SequenceTranslationTab(sequence: self, context: context))
     }
 }
 
