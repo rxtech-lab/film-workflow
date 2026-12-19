@@ -53,6 +53,11 @@ struct BlenderDesignTests {
         reject { $0.nodes[0].center = .init(y: .nan) }
         reject { $0.nodes[0].orthoScale = 16 }
         reject { $0.nodes[1].orthoScale = 0 }
+        reject { $0.nodes[1].pose.orthoScale = 12 }
+        reject {
+            $0.nodes[1].orthoScale = 16
+            $0.nodes[1].keyframes = [.init(frame: 1, pose: .init(orthoScale: 0))]
+        }
         reject { $0.nodes[0] = .init(name: "Sign", kind: .text, previewText: "A", text: "A") }
         reject { $0.nodes[0] = .init(name: "Sign", kind: .text, preview: Data(count: 72), text: "A") }
         reject {
@@ -119,6 +124,43 @@ struct BlenderDesignTests {
         #expect(check.nodes.first?.pose(at: 5).lens == 70)
         #expect(check.nodes.first(where: { $0.kind == .sphere }) == edit.nodes.last)
         #expect(try Data(contentsOf: original) == bytes)
+    }
+
+    @Test("Orthographic zoom survives saving mixed camera keys from a Blender file",
+          .enabled(if: FileManager.default.isExecutableFile(atPath: "/Applications/Blender.app/Contents/MacOS/Blender"),
+                   "Requires a local Blender installation"))
+    func orthographicZoom() async throws {
+        let installation = try BlenderProvider.validate(URL(filePath: "/Applications/Blender.app"))
+        let folder = directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try await BlenderRenderService.launch(executable: installation.executableURL, directory: folder, python: #"""
+        import bpy
+        from pathlib import Path
+        camera = bpy.context.scene.camera
+        camera.data.type = "ORTHO"
+        bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+        for frame, scale in [(1, 16), (11, 8)]:
+            camera.data.ortho_scale = scale
+            camera.data.keyframe_insert(data_path="ortho_scale", frame=frame)
+        camera.keyframe_insert(data_path="location", frame=6)
+        bpy.ops.wm.save_as_mainfile(filepath=str(Path(__file__).parent / "Zoom.blend"))
+        """#, request: [String: String]())
+        let file = folder.appendingPathComponent("Zoom.blend")
+        let read = try await BlenderDesignService.read(installation: installation, source: file,
+                                                       directory: folder.appendingPathComponent("read"), scene: nil)
+        let camera = try #require(read.nodes.first)
+        try #require(camera.keyframes.map(\.frame) == [1, 6, 11])
+        #expect(camera.keyframes.compactMap { $0.pose.orthoScale } == [16, 12, 8])
+
+        var edit = read
+        edit.nodes[0].keyframes[2].pose.orthoScale = 4
+        let copy = try await BlenderDesignService.write(edit, replacing: read, installation: installation,
+                                                         source: file, directory: folder.appendingPathComponent("save"))
+        let check = try await BlenderDesignService.read(installation: installation, source: copy,
+                                                        directory: folder.appendingPathComponent("reopen"), scene: nil)
+        let reopened = try #require(check.nodes.first)
+        #expect(reopened.keyframes == edit.nodes[0].keyframes)
+        #expect(reopened.pose(at: 6).orthoScale == 12)
     }
 
     @Test("Imported mesh previews preserve parent transforms and stay out of outgoing payloads",

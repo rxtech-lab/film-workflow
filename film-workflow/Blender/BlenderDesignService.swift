@@ -43,7 +43,9 @@ nonisolated enum BlenderDesignService {
             }
         }
         func payload(_ value: BlenderDesign) -> BlenderDesign {
-            BlenderDesign(scene: value.scene, nodes: value.nodesWithoutPreviews)
+            var result = value
+            result.nodes = value.nodesWithoutPreviews
+            return result
         }
         var request = Request(source: source?.path, scene: previous?.scene.name,
                               design: payload(design), previous: previous.map(payload))

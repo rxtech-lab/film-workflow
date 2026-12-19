@@ -154,6 +154,47 @@ struct BlenderAuthoringTests {
         await doc.close()
     }
 
+    @Test("Version 1 camera drafts recover missing zoom keys once and retain precise authored poses")
+    func legacyCameraZoom() async throws {
+        let root = temporaryRoot
+        defer { try? FileManager.default.removeItem(at: root) }
+        let doc = try ProjectDocument.create(at: root.appending(path: "Zoom.rxfilmstudio"))
+        let asset = ImportedAsset(name: "Zoom", kind: .video, originalPath: "")
+        let output = root.appending(path: "Draft.blend")
+        try Data([1]).write(to: output)
+        let camera = BlenderNode(name: "Camera", kind: .camera, keyframes: [
+            .init(frame: 11, pose: .init(location: .init(x: 1.123456789))),
+            .init(frame: 31, pose: .init(location: .init(x: 3.123456789)))
+        ], orthoScale: 16)
+        let design = BlenderDesign(scene: scene, nodes: [camera])
+        try BlenderAuthoring.publish(output, design: design, to: asset, context: doc.container.mainContext)
+        let source = try #require(asset.blenderSourceURL())
+        let cache = source.deletingPathExtension().appendingPathExtension("json")
+        let legacy = BlenderDraft(design: design, fingerprint: try #require(BlenderFingerprint(source)), previewVersion: 1)
+        try JSONEncoder().encode(legacy).write(to: cache, options: .atomic)
+
+        let fresh = BlenderNode(name: "Camera", kind: .camera, keyframes: [
+            .init(frame: 11, pose: .init(orthoScale: 16)),
+            .init(frame: 21, pose: .init(orthoScale: 8)),
+            .init(frame: 31, pose: .init(orthoScale: 4))
+        ], orthoScale: 16)
+        let upgraded = try await BlenderAuthoring.load(asset) { _, _, _ in
+            BlenderDesign(scene: scene, nodes: [fresh])
+        }
+        let restored = try #require(upgraded.design.nodes.first)
+        #expect(restored.id == camera.id)
+        #expect(restored.keyframes.map(\.frame) == [11, 21, 31])
+        #expect(restored.pose(at: 21).location == camera.pose(at: 21).location)
+        #expect(restored.pose(at: 21).orthoScale == 8)
+        #expect(restored.pose(at: 26).orthoScale == 6)
+        let cached = try await BlenderAuthoring.load(asset) { _, _, _ in
+            Issue.record("Unexpected second camera extraction")
+            return design
+        }
+        #expect(cached.design == upgraded.design)
+        await doc.close()
+    }
+
     private func wait(seconds: Int = 10, until condition: () -> Bool) async throws {
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         while !condition(), ContinuousClock.now < end {

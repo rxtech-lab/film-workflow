@@ -57,6 +57,11 @@ extension BlenderDesignService {
                 yield obj, path, i, prop, axis
         if obj.type == "CAMERA":
             yield obj.data, "lens", -1, "lens", None
+            if obj.data.type == "ORTHO":
+                yield obj.data, "ortho_scale", -1, "orthoScale", None
+            yield obj.data, "dof.use_dof", -1, "usesDepthOfField", None
+            yield obj.data, "dof.aperture_fstop", -1, "aperture", None
+            yield obj.data, "dof.focus_distance", -1, "focusDistance", None
         elif obj.type == "LIGHT":
             yield obj.data, "energy", -1, "energy", None
 
@@ -80,7 +85,7 @@ extension BlenderDesignService {
             action.update({(obj.data, f.data_path, f.array_index): f for f in curves(obj.data)})
         samples, frames = [], set()
         for owner, path, i, prop, axis in channels(obj):
-            value = getattr(owner, path)
+            value = owner.path_resolve(path)
             if prop == "rotation" and obj.rotation_mode != "XYZ":
                 value = obj.matrix_basis.to_euler("XYZ")
             curve = action.get((owner, path, max(0, i)))
@@ -97,6 +102,9 @@ extension BlenderDesignService {
                     result[prop][axis] = math.degrees(value) if prop == "rotation" else value
                 else:
                     result[prop] = value
+            if not result.pop("usesDepthOfField", False):
+                result.pop("aperture", None)
+                result.pop("focusDistance", None)
             return result
 
         node = dict(id=ids[obj], name=obj.name, kind=kind, color=color_hex(color), pose=pose(scene.frame_start),
@@ -179,6 +187,8 @@ extension BlenderDesignService {
             remaining -= preview(obj, node, graph, min(remaining, request["previewTrianglesPerMesh"]))
             nodes.append(node)
         result = dict(scene=options, nodes=nodes)
+        if render.use_motion_blur and render.motion_blur_shutter > 0:
+            result["shutterSpeed"] = render.motion_blur_shutter / float(rate)
         (root / "design.json").write_text(json.dumps(result, allow_nan=False))
 
     def create(kind):
@@ -220,38 +230,60 @@ extension BlenderDesignService {
         obj.data.font = obj.data.font_bold = obj.data.font_italic = obj.data.font_bold_italic = font
 
     def apply_channel(obj, node, old, owner, path, i, prop, axis):
-        def value(pose):
+        # Early drafts can lack the projection hint or have just one span for
+        # the whole camera. Resolve old poses the same way as the viewport.
+        if prop == "orthoScale" and prop not in node:
+            return
+
+        def value(n, pose):
+            if prop == "orthoScale":
+                return pose.get(prop, n["pose"].get(prop, n.get(prop, owner.ortho_scale)))
+            if prop == "usesDepthOfField":
+                return "aperture" in pose or "focusDistance" in pose
+            if prop == "aperture":
+                return pose.get(prop, \#(BlenderPose.defaultAperture))
+            if prop == "focusDistance":
+                return pose.get(prop, \#(BlenderPose.defaultFocusDistance))
             v = pose[prop][axis] if axis else pose[prop]
             return math.radians(v) if prop == "rotation" else v
 
         def keys(n):
-            return {k["frame"]: value(k["pose"]) for k in n["keyframes"]} if n else {}
+            return {k["frame"]: value(n, k["pose"]) for k in n["keyframes"]} if n else {}
 
         before, after = keys(old), keys(node)
-        base = value(node["pose"])
-        if old and before == after and base == value(old["pose"]):
+        base = value(node, node["pose"])
+        same_base = old and base == value(old, old["pose"])
+        if same_base and before == after:
             return
+        # Do not replace a Blender focus target when editing another property.
+        # A manually chosen distance must take precedence over that target.
+        if prop == "focusDistance" and owner.dof.focus_object:
+            if same_base and all(before.get(frame, base) == v for frame, v in after.items()):
+                return
+            owner.dof.focus_object = None
         if prop == "rotation" and obj.rotation_mode != "XYZ":
-            if old and base == value(old["pose"]) and all(v == base for v in after.values()):
+            if same_base and all(v == base for v in after.values()):
                 return
             raise RuntimeError(f"Edit {obj.name}'s non-XYZ rotation in Blender.")
 
         def assign(v):
             if axis:
                 getattr(owner, path)[i] = v
+            elif path.startswith("dof."):
+                setattr(owner.dof, path[4:], v)
             else:
                 setattr(owner, path, v)
 
-        # Only touch curves/keys whose values changed. Keep unrelated properties,
-        # custom interpolation, modifiers, and keys outside the editor's range intact.
+        # Each editor key holds a complete pose. A channel sampled at another
+        # channel's key needs a real key here, or editing an adjacent value
+        # would silently change that sample when the file is reopened.
         curve = next((f for f in curves(owner) if f.data_path == path and f.array_index == max(0, i)), None)
-        if curve:
-            existing = {p.co.x for p in curve.keyframe_points}
-            for frame in (before.keys() - after.keys()) & existing:
-                owner.keyframe_delete(data_path=path, index=i, frame=frame)
+        existing = {p.co.x for p in curve.keyframe_points} if curve else set()
+        for frame in (before.keys() - after.keys()) & existing:
+            owner.keyframe_delete(data_path=path, index=i, frame=frame)
         assign(base)
         for frame, v in sorted(after.items()):
-            if curve and before.get(frame) == v:
+            if frame in existing and before.get(frame) == v:
                 continue
             assign(v)
             if not owner.keyframe_insert(data_path=path, index=i, frame=frame):
@@ -280,6 +312,11 @@ extension BlenderDesignService {
             render.fps_base = render.fps / fps
             if not math.isclose(render.fps / render.fps_base, fps, rel_tol=1e-7):
                 raise RuntimeError("Blender does not support this frame rate.")
+        shutter = design.get("shutterSpeed")
+        if shutter != previous.get("shutterSpeed") or (shutter and fps != old_settings.get("fpsNumerator", 0) / old_settings.get("fpsDenominator", 1)):
+            render.use_motion_blur = shutter is not None
+            if shutter is not None:
+                render.motion_blur_shutter = shutter * fps
 
         originals = {n["id"]: n for n in previous.get("nodes", [])}
         current = {n["id"]: n for n in design["nodes"]}
@@ -308,6 +345,8 @@ extension BlenderDesignService {
             obj["_filmstudio_id"] = uid
             if obj.data and obj.data.users > 1 and node["kind"] != "mesh":
                 obj.data = obj.data.copy()
+            if not old and node["kind"] == "camera" and "orthoScale" in node:
+                obj.data.type = "ORTHO"
             if not old or node["color"] != old["color"]:
                 paint(obj, node)
             if node["kind"] == "text" and (not old or node.get("text") != old.get("text")):

@@ -16,22 +16,47 @@ nonisolated struct BlenderVector: Codable, Equatable, Sendable {
 }
 
 nonisolated struct BlenderPose: Codable, Equatable, Sendable {
+    // The smallest allowed span must survive Blender's Float32 round trip.
+    static let orthoScaleRange = Double(Float(0.000001))...1_000_000.0
+    static let defaultAperture = 2.8
+    static let defaultFocusDistance = 10.0
+
     var location: BlenderVector = .init()
     var rotation: BlenderVector = .init()
     var scale: BlenderVector = .init(x: 1, y: 1, z: 1)
     var lens: Double = 50
     var energy: Double = 1000
+    var orthoScale: Double?
+    /// F-number and distance along the optical axis in scene units.
+    /// Both absent means depth of field is off, including in older drafts.
+    var aperture: Double?
+    var focusDistance: Double?
+    var usesDepthOfField: Bool { aperture != nil || focusDistance != nil }
 
     fileprivate func interpolated(to other: Self, fraction t: Double) -> Self {
-        .init(location: location.interpolated(to: other.location, fraction: t),
-              rotation: rotation.interpolated(to: other.rotation, fraction: t),
-              scale: scale.interpolated(to: other.scale, fraction: t),
-              lens: lens + (other.lens - lens) * t, energy: energy + (other.energy - energy) * t)
+        var result = Self(location: location.interpolated(to: other.location, fraction: t),
+                          rotation: rotation.interpolated(to: other.rotation, fraction: t),
+                          scale: scale.interpolated(to: other.scale, fraction: t),
+                          lens: lens + (other.lens - lens) * t, energy: energy + (other.energy - energy) * t)
+        if let start = orthoScale, let end = other.orthoScale {
+            result.orthoScale = start + (end - start) * t
+        }
+        // Blender holds a Boolean key until the next key while the lens channels vary linearly.
+        if usesDepthOfField {
+            let f = aperture ?? Self.defaultAperture
+            let d = focusDistance ?? Self.defaultFocusDistance
+            result.aperture = f + ((other.aperture ?? Self.defaultAperture) - f) * t
+            result.focusDistance = d + ((other.focusDistance ?? Self.defaultFocusDistance) - d) * t
+        }
+        return result
     }
 
     var isValid: Bool {
         location.isValid && rotation.isValid && scale.isValid
             && (1...100_000).contains(lens) && (0...1_000_000_000).contains(energy)
+            && orthoScale.map(Self.orthoScaleRange.contains) != false
+            && aperture.map { $0.isFinite && $0 > 0 } != false
+            && focusDistance.map { (0...1_000_000).contains($0) } != false
     }
 }
 
@@ -58,7 +83,8 @@ nonisolated struct BlenderNode: Codable, Equatable, Identifiable, Sendable {
     /// Read-only layout hints from the imported scene. Matrices are column-major.
     var dimensions: BlenderVector?
     var center: BlenderVector?
-    /// Full camera span along Blender's fitted axis, absent for perspective cameras.
+    /// Orthographic projection's full span along the fitted axis. Older drafts
+    /// store only this value, with no corresponding channel in their poses.
     var orthoScale: Double?
     var parentID: UUID?
     var parentInverse: [Double]?
@@ -82,22 +108,30 @@ nonisolated struct BlenderNode: Codable, Equatable, Identifiable, Sendable {
 
     /// Match Blender's linear channels, including constant extrapolation before and after the keys.
     func pose(at frame: Int) -> BlenderPose {
+        func resolved(_ sample: BlenderPose) -> BlenderPose {
+            var result = sample
+            result.orthoScale = sample.orthoScale ?? pose.orthoScale ?? orthoScale
+            return result
+        }
+
         var before: BlenderKeyframe?
         var after: BlenderKeyframe?
         for key in keyframes {
-            if key.frame == frame { return key.pose }
+            if key.frame == frame { return resolved(key.pose) }
             if key.frame < frame && key.frame > (before?.frame ?? Int.min) { before = key }
             if key.frame > frame && key.frame < (after?.frame ?? Int.max) { after = key }
         }
-        guard let before, let after else { return before?.pose ?? after?.pose ?? pose }
+        guard let before, let after else { return resolved(before?.pose ?? after?.pose ?? pose) }
         let t = (Double(frame) - Double(before.frame)) / (Double(after.frame) - Double(before.frame))
-        return before.pose.interpolated(to: after.pose, fraction: t)
+        return resolved(before.pose).interpolated(to: resolved(after.pose), fraction: t)
     }
 }
 
 nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
     var scene: BlenderScene
     var nodes: [BlenderNode]
+    /// Blender applies shutter duration to the entire scene. Store seconds, not fractions of a frame.
+    var shutterSpeed: Double?
 
     // 72 bytes per triangle. Bound the whole graph as well as each individual
     // object so a detailed prop cannot exhaust the preview for the rest of a shot.
@@ -126,6 +160,9 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
 
     func validate() throws {
         try scene.validate()
+        if let shutterSpeed, !(shutterSpeed > 0 && Float(shutterSpeed * scene.fps).isFinite) {
+            throw BlenderFailure("Choose a positive shutter speed.")
+        }
         guard scene.name.isBlenderName else { throw BlenderFailure("Choose a valid 3D scene name (1–63 UTF-8 bytes).") }
         guard Set(nodes.map(\.id)).count == nodes.count,
               Set(nodes.map(\.name)).count == nodes.count else {
@@ -141,7 +178,10 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
                 throw BlenderFailure("Use a #RRGGBB color for \(node.name).")
             }
             guard node.pose.isValid, node.keyframes.allSatisfy({ $0.pose.isValid }) else {
-                throw BlenderFailure("Check the transforms, focal length, and light power for \(node.name).")
+                throw BlenderFailure("Check the transforms, camera settings, and light power for \(node.name).")
+            }
+            if node.kind != .camera, node.pose.usesDepthOfField || node.keyframes.contains(where: { $0.pose.usesDepthOfField }) {
+                throw BlenderFailure("Only cameras have aperture and focus settings.")
             }
             guard Set(node.keyframes.map(\.frame)).count == node.keyframes.count,
                   node.keyframes.allSatisfy({ (scene.first...scene.last).contains($0.frame) }) else {
@@ -172,9 +212,11 @@ nonisolated struct BlenderDesign: Codable, Equatable, Sendable {
             }
             guard node.center?.isValid != false else { throw BlenderFailure("Invalid center for \(node.name).") }
             if let scale = node.orthoScale {
-                guard node.kind == .camera, (0.000001...1_000_000).contains(scale) else {
+                guard node.kind == .camera, BlenderPose.orthoScaleRange.contains(scale) else {
                     throw BlenderFailure("Invalid orthographic scale for \(node.name).")
                 }
+            } else if node.pose.orthoScale != nil || node.keyframes.contains(where: { $0.pose.orthoScale != nil }) {
+                throw BlenderFailure("Only orthographic cameras have a scale channel.")
             }
             if let body = node.previewText {
                 guard node.kind == .text, node.preview != nil else {

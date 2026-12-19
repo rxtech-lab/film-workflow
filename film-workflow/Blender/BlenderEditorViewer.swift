@@ -22,6 +22,15 @@ struct BlenderEditorViewer: View {
             HStack {
                 Label(session.asset.name, systemImage: "cube").lineLimit(1)
                 Spacer(minLength: 6)
+                if session.cameraView {
+                    ViewThatFits(in: .horizontal) {
+                        Text("WASD Move · Q/E Turn · ↑/↓ Aperture · K Keyframe")
+                        Text("WASD · Q/E · ↑/↓ · K")
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .layoutPriority(-1)
+                }
                 Picker("View", selection: $session.cameraView) {
                     Text("Orbit").tag(false)
                     Text("Camera").tag(true)
@@ -39,7 +48,7 @@ struct BlenderEditorViewer: View {
                     .frame(width: session.cameraView ? min(size.width, size.height * aspect) : size.width,
                            height: session.cameraView ? min(size.height, size.width / aspect) : size.height)
                     .overlay {
-                        if let rendered {
+                        if let rendered, !session.pickingFocus {
                             Image(decorative: rendered, scale: 1)
                                 .resizable().scaledToFit()
                                 .background(.black)
@@ -50,7 +59,9 @@ struct BlenderEditorViewer: View {
                     .background(.black)
                     .overlay(alignment: .topLeading) {
                         Group {
-                            if rendered != nil {
+                            if session.pickingFocus {
+                                Text("Click a surface to focus")
+                            } else if rendered != nil {
                                 Text("Rendered Preview")
                             } else if session.design.nodes.contains(where: { $0.kind == .mesh && $0.preview == nil }) {
                                 Text("Proxy Preview")
@@ -60,7 +71,7 @@ struct BlenderEditorViewer: View {
                         }
                             .font(.caption.weight(.medium)).foregroundStyle(.white)
                             .padding(.horizontal, 8).padding(.vertical, 4)
-                            .background(.black.opacity(0.5), in: Capsule())
+                            .background(session.pickingFocus ? Color.accentColor : .black.opacity(0.5), in: Capsule())
                             .padding(10).allowsHitTesting(false)
                     }
                     .accessibilityIdentifier("blender.viewport")
@@ -73,7 +84,7 @@ struct BlenderEditorViewer: View {
     }
 
     private var transport: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 9) {
             Button("Previous Frame", systemImage: "backward.frame.fill") { session.seek(session.frame - 1) }
             Button(session.isPlaying ? "Pause" : "Play", systemImage: session.isPlaying ? "pause.fill" : "play.fill") {
                 session.togglePlayback()
@@ -81,15 +92,16 @@ struct BlenderEditorViewer: View {
             .keyboardShortcut(.space, modifiers: [])
             .accessibilityIdentifier("blender.play")
             Button("Next Frame", systemImage: "forward.frame.fill") { session.seek(session.frame + 1) }
-            Text("Frame \(session.previewFrame)").font(.callout.monospacedDigit()).lineLimit(1)
+            ViewThatFits(in: .horizontal) {
+                Text("Frame \(session.previewFrame)")
+                Text(verbatim: String(session.previewFrame))
+            }
+            .font(.callout.monospacedDigit()).lineLimit(1)
             Spacer(minLength: 0)
-            if session.cameraView {
-                ViewThatFits(in: .horizontal) {
-                    Text("WASD Move · Q/E Turn · K Keyframe")
-                    Text("WASD · Q/E · K")
-                    EmptyView()
-                }
-                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            if session.cameraView, let camera = session.camera {
+                BlenderCameraControls(session: session, pose: camera.pose(at: session.previewFrame))
+                    .layoutPriority(-1)
+                Divider().frame(height: 16)
                 Button("Select Camera", systemImage: "video") { session.selection = session.camera?.id }
                     .help("Select the active camera in the inspector")
             } else {
@@ -148,6 +160,8 @@ private struct BlenderViewport: NSViewRepresentable {
 
     func updateNSView(_ stage: BlenderStage, context: Context) {
         stage.onSelect = { session.selection = $0 }
+        stage.pickingFocus = session.pickingFocus
+        stage.onPickFocus = { session.setFocusDistance($0) }
         stage.onOrbit = { orbit = $0 }
         stage.moveTool = moveTool
         stage.onMove = { id, position in
@@ -172,6 +186,10 @@ private extension SCNNode {
 
 private final class BlenderStage: SCNView {
     var onSelect: ((UUID) -> Void)?
+    var pickingFocus = false {
+        didSet { if pickingFocus && !oldValue { window?.makeFirstResponder(self) } }
+    }
+    var onPickFocus: ((Double) -> Void)?
     var onOrbit: ((BlenderOrbit) -> Void)?
     var onMove: ((UUID, BlenderVector) -> Void)?
     var onBeginMove: (() -> Void)?
@@ -183,23 +201,102 @@ private final class BlenderStage: SCNView {
     private let graph = BlenderSceneGraph()
     private var mouseMoved = false
     private weak var cameraSession: BlenderEditorSession?
+    private var heldKeys: [UInt16: BlenderCameraKey] = [:]
+    private var movement: Task<Void, Never>?
+    private var lastDragPoint: CGPoint?
+    private var cameraGesture = UUID()
+    private var lastZoom = -Double.infinity
 
     override var acceptsFirstResponder: Bool { cameraSession != nil }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if acceptsFirstResponder { window?.makeFirstResponder(self) }
+        stopCameraInput()
+        let center = NotificationCenter.default
+        center.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        guard let window else { return }
+        center.addObserver(self, selector: #selector(endWindowCameraInput(_:)),
+                           name: NSWindow.didResignKeyNotification, object: window)
+        if acceptsFirstResponder { window.makeFirstResponder(self) }
+    }
+
+    override func resignFirstResponder() -> Bool {
+        guard super.resignFirstResponder() else { return false }
+        stopCameraInput()
+        return true
+    }
+
+    @objc private func endWindowCameraInput(_ notification: Notification) {
+        stopCameraInput()
+    }
+
+    private func stopCameraInput() {
+        heldKeys.removeAll()
+        movement?.cancel()
+        movement = nil
+        lastDragPoint = nil
+        lastZoom = -.infinity
     }
 
     override func keyDown(with event: NSEvent) {
-        guard let cameraSession, window?.firstResponder === self,
-              event.modifierFlags.isDisjoint(with: [.command, .control, .option]),
-              let text = event.charactersIgnoringModifiers?.lowercased(),
-              let key = BlenderCameraKey(rawValue: text) else {
+        guard let cameraSession, !cameraSession.isSaving, window?.firstResponder === self,
+              event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
             super.keyDown(with: event)
             return
         }
-        cameraSession.handleCameraKey(key, isRepeat: event.isARepeat)
+        if event.specialKey == .upArrow || event.specialKey == .downArrow {
+            cameraSession.adjustAperture(by: event.specialKey == .upArrow ? 1 : -1)
+            return
+        }
+        let text = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        if text == "\u{1B}", cameraSession.pickingFocus {
+            cameraSession.pickingFocus = false
+            return
+        }
+        guard let key = BlenderCameraKey(rawValue: text == "+" ? "=" : text) else {
+            super.keyDown(with: event)
+            return
+        }
+        guard !event.isARepeat else { return }
+        if key == .keyframe {
+            cameraSession.toggleCameraKeyframe()
+            return
+        }
+
+        // Track physical keys for release even if Shift or the keyboard layout changes.
+        heldKeys[event.keyCode] = key
+        guard movement == nil else { return }
+        // A drag or wheel event while flying belongs to the same undo step.
+        if lastDragPoint == nil { cameraGesture = UUID() }
+        lastZoom = -.infinity
+        cameraSession.moveCamera([key], duration: 1.0 / 60, gesture: cameraGesture)
+        movement = Task { [weak self] in
+            var last = ProcessInfo.processInfo.systemUptime
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+                guard !Task.isCancelled else { return }
+                guard let self, let session = self.cameraSession, self.window?.firstResponder === self,
+                      session.cameraView, !session.isSaving else {
+                    self?.stopCameraInput()
+                    return
+                }
+                // Bound the step after a stalled frame so the camera cannot jump.
+                let now = ProcessInfo.processInfo.systemUptime
+                session.moveCamera(Set(self.heldKeys.values), duration: min(now - last, 0.05), gesture: self.cameraGesture)
+                last = now
+            }
+        }
+    }
+
+    override func keyUp(with event: NSEvent) {
+        guard heldKeys.removeValue(forKey: event.keyCode) != nil else {
+            super.keyUp(with: event)
+            return
+        }
+        if heldKeys.isEmpty {
+            movement?.cancel()
+            movement = nil
+        }
     }
 
     func prepare() {
@@ -234,6 +331,7 @@ private final class BlenderStage: SCNView {
         // frame updates while the timeline or an inspector field has focus.
         let active = session.cameraView && session.camera != nil ? session : nil
         if cameraSession !== active {
+            stopCameraInput()
             cameraSession = active
             if active != nil {
                 window?.makeFirstResponder(self)
@@ -242,7 +340,9 @@ private final class BlenderStage: SCNView {
             }
         }
         toolTip = session.cameraView
-            ? String(localized: "Click to focus. Use WASD to move, Q/E to turn, and K to add or remove a camera keyframe.")
+            ? pickingFocus
+                ? String(localized: "Click a surface to focus the camera at that depth.")
+                : String(localized: "Drag to look, Shift-drag to pan, scroll or pinch to zoom. Click to use WASD to move, Q/E to turn, +/− to zoom, ↑/↓ for aperture, and K for a keyframe.")
             : moveTool
             ? String(localized: "Drag an object to move it. Use the inspector for exact coordinates.")
             : String(localized: "Click to select. Drag to orbit, Shift-drag to pan, scroll to zoom.")
@@ -267,6 +367,12 @@ private final class BlenderStage: SCNView {
         if acceptsFirstResponder { window?.makeFirstResponder(self) }
         mouseMoved = false
         move = nil
+        if cameraSession != nil {
+            if movement == nil { cameraGesture = UUID() }
+            lastZoom = -.infinity
+            lastDragPoint = event.locationInWindow
+            return
+        }
         let point = convert(event.locationInWindow, from: nil)
         guard moveTool, let id = object(at: point), let node = graph.nodes[id] else { return }
         onBeginMove?()
@@ -275,8 +381,19 @@ private final class BlenderStage: SCNView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        defer { move = nil }
-        if !mouseMoved, let id = object(at: convert(event.locationInWindow, from: nil)) {
+        defer {
+            move = nil
+            lastDragPoint = nil
+        }
+        let point = convert(event.locationInWindow, from: nil)
+        if !mouseMoved, cameraSession != nil, pickingFocus {
+            guard let camera = pointOfView, let hit = hitTest(point, options: nil).first else { return }
+            // Depth of field uses the distance to the focal plane, even for off-axis hits.
+            let world = hit.worldCoordinates
+            let offset = SIMD3<Float>(Float(world.x), Float(world.y), Float(world.z)) - camera.simdWorldPosition
+            let depth = simd_dot(offset, simd_normalize(camera.simdWorldFront))
+            if depth.isFinite, depth > 0 { onPickFocus?(Double(depth)) }
+        } else if !mouseMoved, let id = object(at: point) {
             onSelect?(id)
         } else if let move, let node = graph.nodes[move.id] {
             let p = node.position
@@ -286,6 +403,26 @@ private final class BlenderStage: SCNView {
 
     override func mouseDragged(with event: NSEvent) {
         mouseMoved = true
+        if let cameraSession, let previous = lastDragPoint {
+            let point = event.locationInWindow
+            lastDragPoint = point
+            let size = max(1, bounds.width, bounds.height)
+            let dx = Double((point.x - previous.x) / size)
+            let dy = Double((point.y - previous.y) / size)
+            cameraSession.editCamera(gesture: cameraGesture) { pose in
+                if event.modifierFlags.contains(.shift) {
+                    // Keep the plane in focus under the pointer at any focal length.
+                    let depth = max(0.01, pose.focusDistance ?? BlenderPose.defaultFocusDistance)
+                    let span = pose.orthoScale ?? (36 * depth / pose.lens)
+                    pose.translateCamera(by: [-dx * span, -dy * span, 0])
+                } else {
+                    let angle = pose.orthoScale == nil ? 2 * atan(18 / pose.lens) * 180 / .pi : 90
+                    pose.rotation.z -= dx * angle
+                    pose.rotation.x += dy * angle
+                }
+            }
+            return
+        }
         guard pointOfView === observer else { return }
         if let move, let node = graph.nodes[move.id], let parent = node.parent {
             // Keep the original depth and cursor offset. Preview directly on
@@ -311,9 +448,30 @@ private final class BlenderStage: SCNView {
     }
 
     override func scrollWheel(with event: NSEvent) {
+        if cameraSession != nil {
+            let rate = event.hasPreciseScrollingDeltas ? 0.005 : 0.08
+            zoomCamera(by: Double(event.scrollingDeltaY) * rate, event: event)
+            return
+        }
         guard pointOfView === observer else { return }
         orbit.distance = min(10_000, max(0.1, orbit.distance * exp(-event.scrollingDeltaY * 0.025)))
         onOrbit?(orbit)
+    }
+
+    override func magnify(with event: NSEvent) {
+        guard cameraSession != nil else { super.magnify(with: event); return }
+        zoomCamera(by: Double(event.magnification), event: event)
+    }
+
+    private func zoomCamera(by amount: Double, event: NSEvent) {
+        let now = ProcessInfo.processInfo.systemUptime
+        // Wheels without gesture phases send a burst of independent scroll events.
+        if movement == nil, lastDragPoint == nil, event.phase == .began || now - lastZoom > 0.3 {
+            cameraGesture = UUID()
+        }
+        lastZoom = now
+        guard amount != 0 else { return }
+        cameraSession?.editCamera(gesture: cameraGesture) { $0.zoomCamera(by: amount) }
     }
 }
 
@@ -359,13 +517,18 @@ nonisolated final class BlenderSceneGraph {
             let color = NSColor(hex: item.color) ?? .white
             if let camera = node.camera {
                 camera.projectionDirection = design.scene.width >= design.scene.height ? .horizontal : .vertical
-                camera.usesOrthographicProjection = item.orthoScale != nil
-                if let span = item.orthoScale {
+                camera.usesOrthographicProjection = pose.orthoScale != nil
+                if let span = pose.orthoScale {
                     // SceneKit measures from the center to the edge. Blender uses the full span.
                     camera.orthographicScale = span / 2
                 } else {
-                    camera.fieldOfView = 2 * atan(18 / pose.lens) * 180 / .pi
+                    camera.sensorHeight = 36
+                    camera.focalLength = pose.lens
                 }
+                camera.wantsDepthOfField = pose.usesDepthOfField
+                camera.fStop = pose.aperture ?? BlenderPose.defaultAperture
+                camera.focusDistance = pose.focusDistance ?? BlenderPose.defaultFocusDistance
+                camera.motionBlurIntensity = min(1, (design.shutterSpeed ?? 0) * design.scene.fps)
             }
             node.light?.intensity = pose.energy
             node.light?.color = color

@@ -2149,6 +2149,12 @@
     "Animation · %lld keys" : {
 
     },
+    "Aperture" : {
+
+    },
+    "Aperture (↑/↓)" : {
+
+    },
     "API key" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4253,10 +4259,20 @@
         }
       }
     },
+    "Click a surface in the camera view to set the focus distance" : {
+
+    },
+    "Click a surface to focus" : {
+
+    },
+    "Click a surface to focus the camera at that depth." : {
+
+    },
     "Click Record below to choose what to capture. Your takes will appear here." : {
 
     },
     "Click to focus. Use WASD to move, Q/E to turn, and K to add or remove a camera keyframe." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5772,6 +5788,9 @@
         }
       }
     },
+    "Depth of Field Off" : {
+
+    },
     "Describe a change — e.g. \"make the title yellow\" or \"slow the fade to 1s\"." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6144,6 +6163,9 @@
           }
         }
       }
+    },
+    "Drag to look, Shift-drag to pan, scroll or pinch to zoom. Click to use WASD to move, Q/E to turn, +/− to zoom, ↑/↓ for aperture, and K for a keyframe." : {
+
     },
     "Drag to select the recording area" : {
 
@@ -7331,6 +7353,9 @@
           }
         }
       }
+    },
+    "Focus" : {
+
     },
     "Folder" : {
 
@@ -10028,6 +10053,9 @@
     "Motion" : {
 
     },
+    "Motion Blur Off" : {
+
+    },
     "move" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11816,6 +11844,9 @@
         }
       }
     },
+    "Orthographic Scale" : {
+
+    },
     "Other Folder…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12084,6 +12115,9 @@
       }
     },
     "Pick an engine and model" : {
+
+    },
+    "Pick Focus Point" : {
 
     },
     "Pick something from the list to preview it." : {
@@ -15450,6 +15484,15 @@
 
     },
     "Shown in the library" : {
+
+    },
+    "Shutter" : {
+
+    },
+    "Shutter Speed" : {
+
+    },
+    "Shutter speed controls motion blur for the whole scene" : {
 
     },
     "sighs" : {
@@ -19168,10 +19211,14 @@
         }
       }
     },
-    "WASD · Q/E · K" : {
-      "shouldTranslate" : false
+    "WASD · Q/E · ↑/↓ · K" : {
+
+    },
+    "WASD Move · Q/E Turn · ↑/↓ Aperture · K Keyframe" : {
+
     },
     "WASD Move · Q/E Turn · K Keyframe" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -19803,6 +19850,18 @@
       }
     },
     "Zoom" : {
+
+    },
+    "Zoom In" : {
+
+    },
+    "Zoom in (+)" : {
+
+    },
+    "Zoom Out" : {
+
+    },
+    "Zoom out (−)" : {
 
     }
   },

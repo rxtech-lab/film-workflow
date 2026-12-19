@@ -113,7 +113,22 @@ struct BlenderEditorInspector: View {
         switch node.kind {
         case .camera:
             Section("Camera") {
-                number("Focal length (mm)", node, \.lens, range: 1...100_000)
+                if let span = node.orthoScale {
+                    TextField("Orthographic Scale", value: Binding(
+                        get: { node.pose(at: session.frame).orthoScale ?? span },
+                        set: { value in
+                            guard value.isFinite, session.selection == node.id else { return }
+                            let range = BlenderPose.orthoScaleRange
+                            session.updatePose(node.id) {
+                                $0.orthoScale = min(range.upperBound, max(range.lowerBound, value))
+                            }
+                        }
+                    ), format: .number.grouping(.never).precision(.fractionLength(0...6)))
+                    .multilineTextAlignment(.trailing)
+                    .monospacedDigit()
+                } else {
+                    number("Focal length (mm)", node, \.lens, range: 1...100_000)
+                }
                 if session.camera?.id == node.id {
                     Toggle("Camera View", isOn: $session.cameraView)
                 } else {

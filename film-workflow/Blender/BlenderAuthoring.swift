@@ -6,8 +6,8 @@ import SwiftData
 nonisolated struct BlenderDraft: Codable, Sendable {
     let design: BlenderDesign
     let fingerprint: BlenderFingerprint
-    // Unversioned sidecars contain only the original, limited mesh proxies.
-    fileprivate static let currentPreviewVersion = 1
+    // Earlier sidecars lack camera optics, shutter and animated orthographic scale.
+    fileprivate static let currentPreviewVersion = 2
     var previewVersion: Int? = Self.currentPreviewVersion
 
     // Decoding and validating large triangle buffers should never block the viewport.
@@ -23,11 +23,25 @@ nonisolated struct BlenderDraft: Codable, Sendable {
         // Match by unique object name and retain the editor's exact authored data.
         let byName = Dictionary(uniqueKeysWithValues: extracted.nodes.map { ($0.name, $0) })
         var updated = design
+        updated.shutterSpeed = extracted.shutterSpeed
         for index in updated.nodes.indices {
             let saved = design.nodes[index]
             guard let fresh = byName[saved.name], saved.kind == fresh.kind else { continue }
             if saved.kind == .camera {
                 updated.nodes[index].orthoScale = fresh.orthoScale
+                updated.nodes[index].pose.aperture = fresh.pose.aperture
+                updated.nodes[index].pose.focusDistance = fresh.pose.focusDistance
+                // Optics-only keys were invisible to older readers. Keep the
+                // authored precision for every other camera channel.
+                let frames = Set(saved.keyframes.map(\.frame)).union(fresh.keyframes.map(\.frame))
+                updated.nodes[index].keyframes = frames.sorted().map { frame in
+                    var pose = saved.pose(at: frame)
+                    let optics = fresh.pose(at: frame)
+                    pose.orthoScale = optics.orthoScale
+                    pose.aperture = optics.aperture
+                    pose.focusDistance = optics.focusDistance
+                    return BlenderKeyframe(frame: frame, pose: pose)
+                }
             } else if saved.kind == .mesh || (saved.kind == .text && saved.text == fresh.text) {
                 updated.nodes[index].preview = fresh.preview
                 updated.nodes[index].previewText = fresh.previewText

@@ -4,34 +4,27 @@ import simd
 
 nonisolated enum BlenderCameraKey: String {
     case forward = "w", backward = "s", left = "a", right = "d"
-    case turnLeft = "q", turnRight = "e", keyframe = "k"
-
-    func apply(to pose: inout BlenderPose, orthoScale: Double?) {
-        switch self {
-        case .turnLeft, .turnRight:
-            // Keep yaw continuous across 360° for linear keyframe interpolation.
-            pose.rotation.z += self == .turnLeft ? 2 : -2
-        case .forward, .backward, .left, .right:
-            let direction: SIMD3<Double>
-            if self == .left || self == .right {
-                direction = [1, 0, 0]
-            } else {
-                // Dolly along local -Z. In an orthographic view depth has no
-                // visible effect, so pan along the camera's up axis instead.
-                direction = orthoScale == nil ? [0, 0, -1] : [0, 1, 0]
-            }
-            let distance = orthoScale.map { $0 / 50 } ?? 0.2
-            let delta = pose.orientation.act(direction) * (self == .left || self == .backward ? -distance : distance)
-            pose.location.x += delta.x
-            pose.location.y += delta.y
-            pose.location.z += delta.z
-        case .keyframe:
-            break
-        }
-    }
+    case turnLeft = "q", turnRight = "e", zoomIn = "=", zoomOut = "-", keyframe = "k"
 }
 
 extension BlenderPose {
+    nonisolated mutating func translateCamera(by local: SIMD3<Double>) {
+        let delta = orientation.act(local)
+        location.x += delta.x
+        location.y += delta.y
+        location.z += delta.z
+    }
+
+    /// Positive amounts zoom in. Equal and opposite inputs restore the framing.
+    nonisolated mutating func zoomCamera(by amount: Double) {
+        if let span = orthoScale {
+            let range = Self.orthoScaleRange
+            orthoScale = min(range.upperBound, max(range.lowerBound, span * exp(-amount)))
+        } else {
+            lens = min(100_000, max(1, lens * exp(amount)))
+        }
+    }
+
     nonisolated var orientation: simd_quatd {
         let r = SIMD3(rotation.x, rotation.y, rotation.z) * (.pi / 180)
         return simd_quatd(angle: r.z, axis: [0, 0, 1])
@@ -55,7 +48,12 @@ final class BlenderEditorSession {
     /// Only the viewport follows the pointer. Edits and undo always use the playhead.
     private(set) var skimFrame: Int?
     var previewFrame: Int { skimFrame ?? frame }
-    var cameraView = false
+    var cameraView = false {
+        didSet { if !cameraView { pickingFocus = false } }
+    }
+    var pickingFocus = false {
+        didSet { if pickingFocus { pause() } }
+    }
 
     private struct Snapshot {
         var design: BlenderDesign
@@ -65,7 +63,7 @@ final class BlenderEditorSession {
 
     private var past: [Snapshot] = []
     private var future: [Snapshot] = []
-    private var lastCameraKey: BlenderCameraKey?
+    @ObservationIgnored private var lastCameraGesture: UUID?
     private var playback: Task<Void, Never>?
     var isPlaying: Bool { playback != nil }
     var canUndo: Bool { !past.isEmpty }
@@ -85,13 +83,13 @@ final class BlenderEditorSession {
     }
 
     func didSave(fingerprint: BlenderFingerprint? = nil) {
-        lastCameraKey = nil
+        lastCameraGesture = nil
         sourceFingerprint = fingerprint
         baseline = design
     }
 
     func seek(_ destination: Int) {
-        lastCameraKey = nil
+        lastCameraGesture = nil
         pause()
         frame = min(range.upperBound, max(range.lowerBound, destination))
     }
@@ -107,7 +105,8 @@ final class BlenderEditorSession {
     }
 
     func togglePlayback() {
-        lastCameraKey = nil
+        lastCameraGesture = nil
+        pickingFocus = false
         if isPlaying { pause(); return }
         if let skimFrame {
             frame = skimFrame
@@ -142,7 +141,8 @@ final class BlenderEditorSession {
         get { Snapshot(design: design, selection: selection, frame: frame) }
         set {
             pause()
-            lastCameraKey = nil
+            pickingFocus = false
+            lastCameraGesture = nil
             design = newValue.design
             selection = newValue.selection
             frame = newValue.frame
@@ -162,15 +162,16 @@ final class BlenderEditorSession {
         snapshot = next
     }
 
-    private func edit(coalescing: Bool = false, _ change: (inout Snapshot) -> Void) {
+    private func edit(cameraGesture: UUID? = nil, _ change: (inout Snapshot) -> Void) {
         guard !isSaving else { return }
         var updated = snapshot
         change(&updated)
         guard updated.design != design else { return }
-        if !coalescing { past.append(snapshot) }
+        if cameraGesture == nil || cameraGesture != lastCameraGesture { past.append(snapshot) }
         if past.count > 100 { past.removeFirst() }
         future.removeAll()
         snapshot = updated
+        lastCameraGesture = cameraGesture
     }
 
     func add(_ node: BlenderNode) {
@@ -200,24 +201,88 @@ final class BlenderEditorSession {
         edit { change(&$0.design.nodes[index]) }
     }
 
-    /// A held key edits one pose and takes one undo step, even across many repeats.
     func handleCameraKey(_ key: BlenderCameraKey, isRepeat: Bool) {
+        guard cameraView, !isSaving else { return }
+        if key == .keyframe {
+            if !isRepeat { toggleCameraKeyframe() }
+            return
+        }
+
+        // Treat repeated key events as one undoable camera movement.
+        let gesture = isRepeat ? (lastCameraGesture ?? UUID()) : UUID()
+        moveCamera([key], duration: 0.05, gesture: gesture)
+    }
+
+    func toggleCameraKeyframe() {
+        guard cameraView, let index = design.nodes.firstIndex(where: { $0.kind == .camera }) else { return }
+        edit { draft in
+            draft.selection = draft.design.nodes[index].id
+            draft.design.nodes[index].toggleKeyframe(at: draft.frame)
+        }
+    }
+
+    /// Consecutive samples of one gesture edit one pose and take one undo step.
+    func editCamera(gesture: UUID = UUID(), _ change: (inout BlenderPose) -> Void) {
         guard cameraView, !isSaving, let index = design.nodes.firstIndex(where: { $0.kind == .camera }) else { return }
-        if key == .keyframe && isRepeat { return }
-        edit(coalescing: isRepeat && lastCameraKey == key) { draft in
-            let camera = draft.design.nodes[index]
-            draft.selection = camera.id
-            if key == .keyframe {
-                draft.design.nodes[index].toggleKeyframe(at: draft.frame)
-            } else {
-                draft.design.nodes[index].updatePose(at: draft.frame) { pose in
-                    var moved = pose
-                    key.apply(to: &moved, orthoScale: camera.orthoScale)
-                    if moved.isValid { pose = moved }
-                }
+        edit(cameraGesture: gesture) { draft in
+            draft.selection = draft.design.nodes[index].id
+            draft.design.nodes[index].updatePose(at: draft.frame) { pose in
+                var updated = pose
+                change(&updated)
+                if updated.isValid { pose = updated }
             }
         }
-        lastCameraKey = key
+    }
+
+    func moveCamera(_ keys: Set<BlenderCameraKey>, duration: TimeInterval, gesture: UUID = UUID()) {
+        func axis(_ positive: BlenderCameraKey, _ negative: BlenderCameraKey) -> Double {
+            (keys.contains(positive) ? 1 : 0) - (keys.contains(negative) ? 1 : 0)
+        }
+        let right = axis(.right, .left)
+        let forward = axis(.forward, .backward)
+        let turn = axis(.turnLeft, .turnRight)
+        let zoom = axis(.zoomIn, .zoomOut)
+        editCamera(gesture: gesture) { pose in
+            // Dolly on local -Z, or pan up when depth has no effect in orthographic view.
+            let direction: SIMD3<Double> = pose.orthoScale == nil ? [right, 0, -forward] : [right, forward, 0]
+            let speed = pose.orthoScale.map { $0 * 0.4 } ?? 4
+            pose.translateCamera(by: direction * (speed * duration / max(1, simd_length(direction))))
+            // Continuous yaw avoids a jump across 360° during keyframe interpolation.
+            pose.rotation.z += turn * 40 * duration
+            pose.zoomCamera(by: zoom * 1.2 * duration)
+        }
+    }
+
+    static let apertureStops: [Double] = [0.7, 1, 1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22, 32, 45, 64]
+
+    func adjustAperture(by direction: Int) {
+        let current = camera?.pose(at: frame).aperture ?? BlenderPose.defaultAperture
+        // Imported stops can be rounded to Float32 by Blender.
+        let next = direction > 0 ? Self.apertureStops.first { $0 > current + 0.001 }
+                                 : Self.apertureStops.last { $0 < current - 0.001 }
+        if let next { setAperture(next) }
+    }
+
+    func setAperture(_ aperture: Double?) {
+        editCamera { pose in
+            pose.aperture = aperture
+            if aperture == nil { pose.focusDistance = nil }
+        }
+    }
+
+    func setFocusDistance(_ distance: Double) {
+        guard distance.isFinite, distance > 0 else { return }
+        editCamera { pose in
+            pose.focusDistance = distance
+            pose.aperture = pose.aperture ?? BlenderPose.defaultAperture
+        }
+        pickingFocus = false
+    }
+
+    func setShutterSpeed(_ seconds: Double?) {
+        guard cameraView, camera != nil else { return }
+        if let seconds, !(seconds > 0 && Float(seconds * design.scene.fps).isFinite) { return }
+        edit { $0.design.shutterSpeed = seconds }
     }
 
     func updatePose(_ id: UUID, _ change: (inout BlenderPose) -> Void) {

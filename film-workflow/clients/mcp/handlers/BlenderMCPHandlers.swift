@@ -406,8 +406,13 @@ extension BlenderMCPHandlers {
         var energy: Double?
 
         func applying(to base: BlenderPose) -> BlenderPose {
-            BlenderPose(location: location ?? base.location, rotation: rotation ?? base.rotation, scale: scale ?? base.scale,
-                        lens: lens ?? base.lens, energy: energy ?? base.energy)
+            var result = base
+            if let location { result.location = location }
+            if let rotation { result.rotation = rotation }
+            if let scale { result.scale = scale }
+            if let lens { result.lens = lens }
+            if let energy { result.energy = energy }
+            return result
         }
     }
 }
