@@ -115,6 +115,18 @@ private struct GeneratedVideoCard: View {
                         .foregroundStyle(.white)
                         .shadow(radius: 4)
                 }
+                .overlay(alignment: .topLeading) {
+                    if file.isLocal {
+                        Text(file.providerName == "diffusers" ? "Diffusers" : "MLX")
+                            .font(.caption2.weight(.bold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .padding(6)
+                            .help("Generated on this Mac")
+                            .accessibilityLabel("Generated on this Mac with MLX")
+                    }
+                }
             }
             .buttonStyle(.plain)
 

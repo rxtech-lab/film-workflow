@@ -22,6 +22,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
     case imageGen
     case videoGen
     case screenRecording
+    case audioRecording
     case sequence
 
     var id: String { rawValue }
@@ -36,6 +37,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .narrative: return "Narration"
         case .imageGen: return "Images"
         case .screenRecording: return "Screen Recording"
+        case .audioRecording: return "Audio Recording"
         case .videoGen: return "Video"
         case .sequence: return "Sequence"
         }
@@ -51,6 +53,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .narrative: return "text.book.closed"
         case .imageGen: return "photo.on.rectangle.angled"
         case .screenRecording: return "record.circle"
+        case .audioRecording: return "mic.circle"
         case .videoGen: return "video.badge.waveform"
         case .sequence: return "film.stack"
         }
@@ -68,6 +71,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .narrative: return .narration
         case .imageGen: return .image
         case .screenRecording: return .screenRecording
+        case .audioRecording: return .audioRecording
         case .videoGen: return .video
         case .sequence: return .sequence
         }
@@ -81,9 +85,10 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .narration: self = .narrative
         case .image: self = .imageGen
         case .screenRecording: self = .screenRecording
+        case .audioRecording: self = .audioRecording
         case .video: self = .videoGen
         case .sequence: self = .sequence
-        case .imported: self = .none
+        case .imported, .storyboard: self = .none
         }
     }
 
@@ -98,6 +103,7 @@ nonisolated enum AgentTargetKind: String, Codable, CaseIterable, Identifiable, S
         case .narrative: return "narration item"
         case .imageGen: return "image item"
         case .screenRecording: return "screen recording item"
+        case .audioRecording: return "audio recording item"
         case .videoGen: return "video item"
         case .sequence: return "sequence"
         }

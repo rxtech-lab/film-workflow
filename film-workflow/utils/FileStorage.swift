@@ -14,9 +14,8 @@ nonisolated struct FileStorage {
 
     /// WhisperKit's `downloadBase`. Models land in
     /// `whisper/models/argmaxinc/whisperkit-coreml/<variant>/`.
-    static var whisperModelsDir: URL {
-        appSupportURL.appendingPathComponent("whisper", isDirectory: true)
-    }
+    static let whisperModelsDir = SharedModelStorage.directory("Whisper", legacy: appSupportURL.appending(path: "whisper"))
+    static let videoModelsDir = SharedModelStorage.directory("Video", legacy: appSupportURL.appending(path: "LocalVideoModels"))
 
     /// Scratch space for multipart request bodies, audio chunks, and format
     /// conversions. Cleared on launch — nothing here survives a restart.

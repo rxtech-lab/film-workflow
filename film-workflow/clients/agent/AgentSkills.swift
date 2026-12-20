@@ -99,6 +99,7 @@ extension Skill {
                 - Every run adds a take and overwrites nothing. The newest take becomes \
                 the one the library drags, so after generating, the item is ready for \
                 \(tool("sequence_add_clip")) with the `sourceId` the generator returns.
+                - For local video, check \(tool("video_mlx_setup")) first. When asked to configure a downloaded model, use action setup with its model_id and poll status until ready. Wan Animate needs localImagePath and localMotionPath from the film's Media folder.
                 - \(tool("video_generate")) blocks for minutes. If it times out, check \
                 \(tool("video_job_status")) and collect the result with \
                 \(tool("video_resume")); never start a second run for the same request, \

@@ -43,7 +43,7 @@ enum MCPGenerateHandlers {
         ),
         MCPToolDescriptor(
             name: "video_generate",
-            description: "Generate a video item's clip through Flowcy with its configured model and prompt, and keep it as a new take. Blocks for several minutes. If the call times out the job keeps running: check with video_job_status and collect it with video_resume rather than generating again.",
+            description: "Generate a video item's clip at its configured generationLocation, and keep it as a new take. cloud: Flowcy with the configured model; blocks for several minutes; if the call times out the job keeps running, so check video_job_status and collect it with video_resume rather than generating again. local: renders on this Mac with the installed MLX model (localModelId, localPresetId, localSampleSteps, localSeed); uses no cloud credits; can take an hour or more; only one local render runs at a time across the app, and a request while one is running fails and names the active item. A failed local render is never retried in the cloud.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -54,7 +54,7 @@ enum MCPGenerateHandlers {
         ),
         MCPToolDescriptor(
             name: "video_job_status",
-            description: "Whether a video item still has a generation running with the provider, without waiting for it.",
+            description: "A video item's generation state without waiting: `cloud` (a job still running with the provider, resumable with video_resume), `local` (a render running on this Mac with stage, step and timing, or an interrupted local render that video_generate restarts), and `generationLocation`. Top-level pending/stale/pendingJobId describe the cloud job only.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -65,7 +65,7 @@ enum MCPGenerateHandlers {
         ),
         MCPToolDescriptor(
             name: "video_resume",
-            description: "Wait for a video item's already-submitted generation and keep the result as a new take. Use after video_generate timed out. Never starts a new generation, so it cannot bill twice.",
+            description: "Wait for a video item's already-submitted cloud generation and keep the result as a new take. Use after video_generate timed out. Never starts a new generation, so it cannot bill twice. Cloud jobs only: local renders cannot be resumed.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -155,14 +155,24 @@ enum MCPGenerateHandlers {
             return MCPToolRegistry.jsonResult(videoResult(generated))
         case "video_job_status":
             let project = try MCPLibraryHandlers.fetchVideo(id: footageID, context: context)
-            return MCPToolRegistry.jsonResult([
-                "ok": true,
+            let iso = ISO8601DateFormatter()
+            let cloud: [String: Any] = [
                 "pending": project.hasPendingJob,
                 "stale": project.pendingJobIsStale,
                 "pendingJobId": project.pendingJobID as Any,
-                "startedAt": project.pendingJobStartedAt.map {
-                    ISO8601DateFormatter().string(from: $0)
-                } as Any
+                "provider": project.pendingJobProvider as Any,
+                "startedAt": project.pendingJobStartedAt.map { iso.string(from: $0) } as Any
+            ]
+            return MCPToolRegistry.jsonResult([
+                "ok": true,
+                "generationLocation": project.generationLocation,
+                // Kept at the top level for agents written before local generation.
+                "pending": project.hasPendingJob,
+                "stale": project.pendingJobIsStale,
+                "pendingJobId": project.pendingJobID as Any,
+                "startedAt": project.pendingJobStartedAt.map { iso.string(from: $0) } as Any,
+                "cloud": cloud,
+                "local": localStatus(project)
             ] as [String: Any])
         case "video_resume":
             let project = try MCPLibraryHandlers.fetchVideo(id: footageID, context: context)
@@ -181,6 +191,38 @@ enum MCPGenerateHandlers {
         }
     }
 
+    static func localStatus(_ project: VideoGenProject) -> [String: Any] {
+        let queue = LocalVideoGenerationQueue.shared
+        var status: [String: Any] = ["running": false]
+        if let render = queue.render(for: project.id) {
+            status["running"] = true
+            status["jobId"] = render.id
+            status["stage"] = render.stage.rawValue
+            status["stageTitle"] = render.stage.title
+            status["step"] = render.step
+            status["totalSteps"] = render.totalSteps
+            status["elapsedSeconds"] = Int(render.elapsed)
+            status["estimatedRemainingSeconds"] = render.estimatedRemaining.map { Int($0) } as Any
+            status["cancelling"] = render.isCancelling
+        } else if let other = queue.active {
+            status["otherRenderActive"] = ["footageId": other.videoProjectID.uuidString, "name": other.projectName] as [String: Any]
+        }
+        if let record = project.localRenderRecord, queue.render(for: project.id) == nil {
+            status["interrupted"] = [
+                "jobId": record.jobID,
+                "prompt": record.prompt,
+                "modelId": record.modelID,
+                "modelRevision": record.modelRevision,
+                "presetId": record.presetID,
+                "steps": record.steps,
+                "seed": record.seed,
+                "startedAt": ISO8601DateFormatter().string(from: record.startedAt),
+                "failure": record.failureMessage as Any
+            ] as [String: Any]
+        }
+        return status
+    }
+
     private static func videoResult(_ generated: GeneratedVideo) -> [String: Any] {
         [
             "ok": true,
@@ -189,6 +231,7 @@ enum MCPGenerateHandlers {
             "thumbnailPath": generated.thumbnailFilePath as Any,
             "prompt": generated.prompt,
             "model": generated.modelID,
+            "generationLocation": generated.generationLocation,
             "durationSeconds": generated.durationSeconds,
             "width": generated.width,
             "height": generated.height

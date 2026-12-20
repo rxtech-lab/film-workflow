@@ -11,6 +11,18 @@ import Foundation
 enum MCPModelHandlers {
     static let descriptors: [MCPToolDescriptor] = [
         MCPToolDescriptor(
+            name: "video_mlx_setup",
+            description: "List supported local video models and check setup status. To install dependencies and convert a verified model after download, pass its model_id and action setup. This downloads pinned runtime code into an isolated environment, requires uv, and can use many GB. Poll with status. Downloaded Hugging Face models are detected from their files. Repository code is disabled.",
+            inputSchema: [
+                "type": "object",
+                "properties": [
+                    "model_id": ["type": "string"] as [String: Any],
+                    "action": ["type": "string", "enum": ["status", "setup"]] as [String: Any]
+                ],
+                "additionalProperties": false
+            ]
+        ),
+        MCPToolDescriptor(
             name: "models_list",
             description: "The generation models this account may use, with credit estimates where available. Read this before setting an item's model — the ids are curated per account and change without the app updating. Capabilities: image (footage_update's subscriptionModel on an image item), video, chat, speech, music, transcription. Set a music item's subscriptionModel with footage_update. Lyria 4 uses reference audio and Lyria 3.5 uses reference images. Narration has no model to choose.",
             inputSchema: [
@@ -35,6 +47,22 @@ enum MCPModelHandlers {
     static func canHandle(_ name: String) -> Bool { toolNames.contains(name) }
 
     static func handle(name: String, arguments: [String: Any]) async throws -> [String: Any] {
+        if name == "video_mlx_setup" {
+            let manager = LocalVideoModelManager.shared
+            let id = arguments["model_id"] as? String
+            let models = LocalVideoModelCatalog.all.filter { id == nil || $0.id == id }
+            guard !models.isEmpty else { throw MCPToolError.invalidArguments("Unknown local video model") }
+            switch arguments["action"] as? String ?? "status" {
+            case "setup":
+                guard id != nil, let model = models.first, model.pythonRuntime != nil else {
+                    throw MCPToolError.invalidArguments("Select a model_id that requires runtime setup.")
+                }
+                if manager.configuringID != model.id { try manager.configureRuntime(model) }
+            case "status": break
+            default: throw MCPToolError.invalidArguments("Use status or setup")
+            }
+            return MCPToolRegistry.jsonResult(["models": models.map(MCPLibraryHandlers.localModelInfo)])
+        }
         guard name == "models_list" else {
             throw MCPToolError.invalidArguments("unrecognized: \(name)")
         }

@@ -191,3 +191,46 @@ extension VeoModelFamily {
         }
     }
 }
+
+// MARK: - Generation location
+
+/// Where a video item's next take is rendered. Stored as a raw string so a
+/// film written by this build still opens in an older one (unknown values
+/// fall back to `.cloud`).
+enum VideoGenerationLocation: String, CaseIterable, Codable, Identifiable, Sendable {
+    case cloud
+    /// On this Mac, through the bundled MLX worker and an installed model.
+    case local
+
+    var id: String { rawValue }
+
+    var displayName: LocalizedStringKey {
+        switch self {
+        case .cloud: return "Cloud"
+        case .local: return "This Mac"
+        }
+    }
+}
+
+/// A tested combination of frame count and sampling defaults for a local
+/// model. Frame counts follow Wan's `4n + 1` latent stride.
+nonisolated struct LocalVideoPreset: Codable, Hashable, Identifiable, Sendable {
+    let id: String
+    let frames: Int
+    let width: Int
+    let height: Int
+    let fps: Int
+    /// Rough peak resident memory the reference implementation needs at this
+    /// size. Used to warn before starting; not a guarantee.
+    let estimatedPeakMemoryGB: Double
+    /// True once a full render has been measured on real hardware. Unmeasured
+    /// presets stay selectable but are labelled as such.
+    let isBenchmarked: Bool
+
+    var durationSeconds: Double { Double(frames) / Double(fps) }
+    var resolutionLabel: String { "\(width) × \(height)" }
+
+    var displayName: String {
+        String(localized: "\(frames) frames · \(String(format: "%.1f", durationSeconds))s")
+    }
+}

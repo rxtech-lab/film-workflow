@@ -150,6 +150,9 @@ struct ViewerPanel: View {
                     skimFraction: footage.skimFraction,
                     player: state.footagePlayer, document: document
                 )
+            case .nothingYet(let item) where item.kind == .storyboard:
+                StudioEmptyState(title: "No scenes yet", symbol: item.kind.systemImage,
+                                 message: "Double-click the storyboard in the library to add scenes.")
             case .nothingYet(let item):
                 StudioEmptyState(title: "Nothing to preview yet", symbol: item.kind.systemImage,
                                  message: "Generate footage from the inspector, then play it here.")

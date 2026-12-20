@@ -378,7 +378,9 @@ final class MarketplaceAuthoringService {
                     let project = (try? context.fetch(FetchDescriptor<VideoGenProject>(predicate: #Predicate { $0.id == id })).first) ?? VideoGenProject(name: item.item.title)
                     if project.modelContext == nil { project.id = id; project.prompt = prompt; project.googleModel = try await BackendModelCatalog.shared.models(capability: .video).first?.id ?? ""; context.insert(project); try context.save() }
                     if let take = project.generatedFiles.last { file = document.storage.absoluteURL(for: take.videoFilePath) }
-                    else if let resumed = try await VideoGenerationService.resume(project: project, context: context, config: config) { file = document.storage.absoluteURL(for: resumed.videoFilePath) }
+                    // Local items render on this Mac directly; a pending cloud
+                    // job on the same item is left for its own Resume.
+                    else if project.generationLocationEnum == .cloud, let resumed = try await VideoGenerationService.resume(project: project, context: context, config: config) { file = document.storage.absoluteURL(for: resumed.videoFilePath) }
                     else { let take = try await VideoGenerationService.generate(project: project, context: context, config: config); file = document.storage.absoluteURL(for: take.videoFilePath) }
                 } else {
                     let id = UUID(uuidString: current.id)!

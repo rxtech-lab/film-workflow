@@ -26,6 +26,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         ProjectDocumentController.shared.saveAll()
+        // The worker also exits on its own when this process disappears; this
+        // just stops it promptly. Restart settings stay on the project.
+        LocalVideoGenerationQueue.shared.cancelAll()
         #if os(macOS)
         Task { @MainActor in
             for document in ProjectDocumentController.shared.openDocuments {

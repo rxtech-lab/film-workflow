@@ -18,7 +18,7 @@ enum MCPLibraryHandlers {
             inputSchema: [
                 "type": "object",
                 "properties": [
-                    "kind": kindProperty(FootageKind.allCases),
+                    "kind": kindProperty(FootageKind.mcpFootageKinds),
                     "folder_id": nullableFolderIDProperty,
                     "include_versions": ["type": "boolean", "description": "Also return each item's takes, newest first. Default false."] as [String: Any],
                 ]
@@ -50,7 +50,7 @@ enum MCPLibraryHandlers {
         ),
         MCPToolDescriptor(
             name: "footage_update",
-            description: "Change an item's parameters — the fields the inspector shows. `fields` is an object; keys that don't belong to the item's kind are ignored. Every kind: name. Narration: provider (Gemini|Azure), sceneDescription, notes, context, speakers (array of {displayName, voice, geminiVoice, azureVoice, azurePitch, azureRate, azureVolume, azureRole, azureStyleDegree}), paragraphs (array of {speakerId, emotion, content}), azureOutputFormat (mp3|wav). Music: subscriptionModel (id from models_list with capability music, empty for the account default), inputMode (editor|prompt), promptText, generalPrompt, genre, instruments (array), bpm, keyScale, mood, musicLength, generationType (withLyrics|noLyrics), lyricsLanguage, outputFormat (mp3|wav), songStructureEntries (array of {type, startTime, endTime, intensity, description}), lyricEntries (array of {timestamp, content}). Image: prompt, subscriptionModel (the model that generates it — an id from models_list with capability image; leave empty for the account default), googleAspectRatio, googleResolution, openAISize, openAICustomWidth, openAICustomHeight, openAIQuality, openAIFormat, openAICompression, openAIBackground, openAITransparent. Which of those apply depends on the model's provider: Google models take googleAspectRatio and googleResolution, the rest take the openAI* controls. (provider, googleModel and openAIModel are legacy fields kept for older documents; they no longer choose anything.) Video: prompt, negativePrompt, googleModel, googleAspectRatio (16:9|9:16), googleResolution (360p|480p|720p|1080p|4k; model-dependent), googleDuration (3 through 15 for Gateway and Omni 1.2; 3 through 10 for Omni 1.1 or first/last frame interpolation; Veo uses 4|5|6|8), googlePersonGeneration (allow_all|allow_adult|dont_allow), googleNumberOfVideos, googleGenerateAudio, useSeed, seed. Remotion: text, durationSeconds, themeColorHex (#RRGGBB), transparentBackground (true leaves the background clear so the composition can overlay other footage), prompt, compositionWidth, compositionHeight, compositionFps, compositionSource (the TSX of src/Composition.tsx). Captions: provider (WhisperKit|OpenAI|Azure|Gemini, or \"\" for the app default), language, maxSpeakers, diarizationEnabled, wordTimestampsEnabled — the captions themselves are edited with the caption_* tools. Sequence: width, height, fps. Changing parameters never touches existing takes; run the kind's generate tool for a new one.",
+            description: "Change an item's parameters — the fields the inspector shows. `fields` is an object; keys that don't belong to the item's kind are ignored. Every kind: name. Narration: provider (Gemini|Azure), sceneDescription, notes, context, speakers (array of {displayName, voice, geminiVoice, azureVoice, azurePitch, azureRate, azureVolume, azureRole, azureStyleDegree}), paragraphs (array of {speakerId, emotion, content}), azureOutputFormat (mp3|wav). Music: subscriptionModel (id from models_list with capability music, empty for the account default), inputMode (editor|prompt), promptText, generalPrompt, genre, instruments (array), bpm, keyScale, mood, musicLength, generationType (withLyrics|noLyrics), lyricsLanguage, outputFormat (mp3|wav), songStructureEntries (array of {type, startTime, endTime, intensity, description}), lyricEntries (array of {timestamp, content}). Image: prompt, subscriptionModel (the model that generates it — an id from models_list with capability image; leave empty for the account default), googleAspectRatio, googleResolution, openAISize, openAICustomWidth, openAICustomHeight, openAIQuality, openAIFormat, openAICompression, openAIBackground, openAITransparent. Which of those apply depends on the model's provider: Google models take googleAspectRatio and googleResolution, the rest take the openAI* controls. (provider, googleModel and openAIModel are legacy fields kept for older documents; they no longer choose anything.) Video: prompt, negativePrompt, googleModel, googleAspectRatio (16:9|9:16), googleResolution (360p|480p|720p|1080p|4k; model-dependent), googleDuration (3 through 15 for Gateway and Omni 1.2; 3 through 10 for Omni 1.1 or first/last frame interpolation; Veo uses 4|5|6|8), googlePersonGeneration (allow_all|allow_adult|dont_allow), googleNumberOfVideos, googleGenerateAudio, useSeed, seed (cloud settings); generationLocation (cloud|local: local renders on this Mac with an installed MLX or Diffusers model and uses no credits), localModelId, localImagePath and localMotionPath (film-relative Media/ paths for reference image and driving video, empty to clear), localPresetId (frame-count preset, see footage_get localModels), localSampleSteps, localUseSeed, localSeed (local settings, kept separately from the cloud ones). Remotion: text, durationSeconds, themeColorHex (#RRGGBB), transparentBackground (true leaves the background clear so the composition can overlay other footage), prompt, compositionWidth, compositionHeight, compositionFps, compositionSource (the TSX of src/Composition.tsx). Captions: provider (WhisperKit|OpenAI|Azure|Gemini, or \"\" for the app default), language, maxSpeakers, diarizationEnabled, wordTimestampsEnabled — the captions themselves are edited with the caption_* tools. Sequence: width, height, fps. Changing parameters never touches existing takes; run the kind's generate tool for a new one.",
             inputSchema: [
                 "type": "object",
                 "properties": [
@@ -182,6 +182,9 @@ enum MCPLibraryHandlers {
             }
             let item = try item(from: arguments, context: context)
             let id = item.id.uuidString
+            if let conflict = try StoryboardMediaResolver.deletionConflict(item.libraryID, in: context) {
+                throw BoardError(conflict)
+            }
             ProjectLifecycleService.delete(item.libraryID, context: context)
             return MCPToolRegistry.jsonResult(["ok": true, "id": id] as [String: Any])
         case "footage_duplicate":
@@ -237,6 +240,7 @@ enum MCPLibraryHandlers {
         case sequence(SequenceProject)
         case imported(ImportedAsset)
         case screenRecording(ScreenRecordingProject)
+        case audioRecording(AudioRecordingProject)
 
         var kind: FootageKind {
             switch self {
@@ -249,6 +253,7 @@ enum MCPLibraryHandlers {
             case .sequence: .sequence
             case .imported: .imported
             case .screenRecording: .screenRecording
+            case .audioRecording: .audioRecording
             }
         }
 
@@ -263,6 +268,7 @@ enum MCPLibraryHandlers {
             case .sequence(let p): p.id
             case .imported(let a): a.id
             case .screenRecording(let p): p.id
+            case .audioRecording(let p): p.id
             }
         }
 
@@ -279,6 +285,7 @@ enum MCPLibraryHandlers {
             case .sequence(let p): p.name
             case .imported(let a): a.name
             case .screenRecording(let p): p.name
+            case .audioRecording(let p): p.name
             }
         }
 
@@ -293,6 +300,7 @@ enum MCPLibraryHandlers {
             case .sequence(let p): p.groupID
             case .imported(let a): a.groupID
             case .screenRecording(let p): p.groupID
+            case .audioRecording(let p): p.groupID
             }
         }
 
@@ -307,6 +315,7 @@ enum MCPLibraryHandlers {
             case .sequence(let p): p.createdAt
             case .imported(let a): a.createdAt
             case .screenRecording(let p): p.createdAt
+            case .audioRecording(let p): p.createdAt
             }
         }
 
@@ -321,6 +330,7 @@ enum MCPLibraryHandlers {
             case .sequence(let p): p.updatedAt
             case .imported(let a): a.updatedAt
             case .screenRecording(let p): p.updatedAt
+            case .audioRecording(let p): p.updatedAt
             }
         }
 
@@ -336,6 +346,7 @@ enum MCPLibraryHandlers {
             case .sequence(let p): p
             case .imported(let a): a
             case .screenRecording(let p): p
+            case .audioRecording(let p): p
             }
         }
     }
@@ -343,6 +354,11 @@ enum MCPLibraryHandlers {
     static func fetchRecording(id: String, context: ModelContext) throws -> ScreenRecordingProject {
         let uid = try uuid(id)
         guard let project = try context.fetch(FetchDescriptor<ScreenRecordingProject>(predicate: #Predicate { $0.id == uid })).first else { throw MCPToolError.notFound(id) }; return project
+    }
+
+    static func fetchAudioRecording(id: String, context: ModelContext) throws -> AudioRecordingProject {
+        let uid = try uuid(id)
+        guard let project = try context.fetch(FetchDescriptor<AudioRecordingProject>(predicate: #Predicate { $0.id == uid })).first else { throw MCPToolError.notFound(id) }; return project
     }
 
     // MARK: Fetchers
@@ -407,7 +423,7 @@ enum MCPLibraryHandlers {
     /// other stores.
     static func item(id: String, kind: FootageKind? = nil, context: ModelContext) throws -> Item {
         _ = try uuid(id)
-        for candidate in kind.map({ [$0] }) ?? FootageKind.allCases {
+        for candidate in kind.map({ [$0] }) ?? FootageKind.mcpFootageKinds {
             let found: Item?
             switch candidate {
             case .music: found = (try? fetchMusic(id: id, context: context)).map(Item.music)
@@ -416,8 +432,10 @@ enum MCPLibraryHandlers {
             case .image: found = (try? fetchImage(id: id, context: context)).map(Item.image)
             case .video: found = (try? fetchVideo(id: id, context: context)).map(Item.video)
             case .remotion: found = (try? fetchRemotion(id: id, context: context)).map(Item.remotion)
+            case .storyboard: continue
             case .sequence: found = (try? fetchSequence(id: id, context: context)).map(Item.sequence)
             case .screenRecording: found = (try? fetchRecording(id: id, context: context)).map(Item.screenRecording)
+            case .audioRecording: found = (try? fetchAudioRecording(id: id, context: context)).map(Item.audioRecording)
             case .imported: found = (try? fetchImported(id: id, context: context)).map(Item.imported)
             }
             if let found { return found }
@@ -447,7 +465,7 @@ enum MCPLibraryHandlers {
     // MARK: - Listing
 
     private static func list(_ arguments: [String: Any], context: ModelContext) throws -> [String: Any] {
-        var kinds = FootageKind.allCases
+        var kinds = FootageKind.mcpFootageKinds
         if let raw = arguments["kind"] as? String {
             guard let kind = FootageKind(rawValue: raw) else { throw MCPToolError.unknownKind(raw) }
             kinds = [kind]
@@ -464,8 +482,10 @@ enum MCPLibraryHandlers {
             case .image: items += try context.fetch(FetchDescriptor<ImageGenProject>()).map(Item.image)
             case .video: items += try context.fetch(FetchDescriptor<VideoGenProject>()).map(Item.video)
             case .remotion: items += try context.fetch(FetchDescriptor<RemotionProject>()).map(Item.remotion)
+            case .storyboard: throw MCPToolError.invalidArguments("Use storyboard_get to list storyboards.")
             case .sequence: items += try context.fetch(FetchDescriptor<SequenceProject>()).map(Item.sequence)
             case .screenRecording: items += try context.fetch(FetchDescriptor<ScreenRecordingProject>()).map(Item.screenRecording)
+            case .audioRecording: items += try context.fetch(FetchDescriptor<AudioRecordingProject>()).map(Item.audioRecording)
             case .imported: items += try context.fetch(FetchDescriptor<ImportedAsset>()).map(Item.imported)
             }
         }
@@ -561,6 +581,7 @@ enum MCPLibraryHandlers {
         case .sequence(let p): try ProjectGroupService.move(p, to: folderID, context: context)
         case .imported(let a): try ProjectGroupService.move(a, to: folderID, context: context)
         case .screenRecording(let p): try ProjectGroupService.move(p, to: folderID, context: context)
+        case .audioRecording(let p): try ProjectGroupService.move(p, to: folderID, context: context)
         }
     }
 
@@ -572,7 +593,15 @@ enum MCPLibraryHandlers {
         case .narration(let p): applyNarrationFields(p, fields: fields); p.updatedAt = Date()
         case .caption(let p): applyCaptionFields(p, fields: fields); p.updatedAt = Date()
         case .image(let p): applyImageFields(p, fields: fields); p.updatedAt = Date()
-        case .video(let p): applyVideoFields(p, fields: fields); p.updatedAt = Date()
+        case .video(let p):
+            let storage = ProjectStorage.forContainer(context.container)
+            for (key, motion) in [("localImagePath", false), ("localMotionPath", true)] {
+                guard let path = fields[key] as? String else { continue }
+                let url = try VideoGenerationService.localInput(path.isEmpty ? nil : path, required: false, storage: storage)
+                try p.replaceLocalInput(with: url, motion: motion, storage: storage)
+            }
+            applyVideoFields(p, fields: fields)
+            p.updatedAt = Date()
         case .remotion(let p):
             #if os(macOS)
             applyRemotionFields(p, fields: fields)
@@ -582,6 +611,8 @@ enum MCPLibraryHandlers {
             p.updatedAt = Date()
         case .sequence(let p): applySequenceFields(p, fields: fields); p.updatedAt = Date()
         case .screenRecording(let p):
+            if let name = fields["name"] as? String { p.name = name }; p.updatedAt = Date()
+        case .audioRecording(let p):
             if let name = fields["name"] as? String { p.name = name }; p.updatedAt = Date()
         case .imported(let a):
             if let s = fields["name"] as? String { a.name = s }
@@ -597,6 +628,8 @@ enum MCPLibraryHandlers {
         switch item {
         case .screenRecording(let src):
             let copy = ScreenRecordingProject(name: newName ?? src.name + " Copy"); copy.groupID = src.groupID; copy.settings = src.settings; copy.actions = src.actions; copy.presentation = src.presentation; copy.shortcutStyle = src.shortcutStyle; context.insert(copy); try context.save(); return .screenRecording(copy)
+        case .audioRecording(let src):
+            let copy = AudioRecordingProject(name: newName ?? src.name + " Copy"); copy.groupID = src.groupID; copy.settings = src.settings; context.insert(copy); try context.save(); return .audioRecording(copy)
         case .narration(let src):
             let copy = NarrativeProject(name: newName ?? (src.name + " Copy"))
             copy.groupID = src.groupID
@@ -676,6 +709,16 @@ enum MCPLibraryHandlers {
             copy.googleFirstFrameImagePath = src.googleFirstFrameImagePath.flatMap(storage.copyStoredFile(atRelative:))
             copy.googleLastFrameImagePath = src.googleLastFrameImagePath.flatMap(storage.copyStoredFile(atRelative:))
             copy.googleReferenceImagePaths = src.googleReferenceImagePaths.compactMap(storage.copyStoredFile(atRelative:))
+            // Both configurations come along; an interrupted or running local
+            // render does not, any more than a pending cloud job does.
+            copy.generationLocation = src.generationLocation
+            copy.localModelID = src.localModelID
+            copy.localPresetID = src.localPresetID
+            copy.localSampleSteps = src.localSampleSteps
+            copy.localUseSeed = src.localUseSeed
+            copy.localSeed = src.localSeed
+            copy.localImagePath = src.localImagePath.flatMap(storage.copyStoredFile(atRelative:))
+            copy.localMotionPath = src.localMotionPath.flatMap(storage.copyStoredFile(atRelative:))
             context.insert(copy)
             try context.save()
             return .video(copy)
@@ -866,6 +909,8 @@ enum MCPLibraryHandlers {
     private static func newestSourceID(of item: Item) -> String? {
         switch item {
         case .screenRecording(let p): return p.visibleTakes.max { $0.createdAt < $1.createdAt }.map { "screenRecording:\($0.id)" }
+        case .audioRecording(let p):
+            return p.visibleTakes.max { $0.createdAt < $1.createdAt }.map { DocumentMediaResolver.sourceID(.audioRecording, $0.id) }
         case .music(let p):
             return p.generatedFiles.max { $0.createdAt < $1.createdAt }.map { DocumentMediaResolver.sourceID(.music, $0.id) }
         case .narration(let p):
@@ -890,6 +935,20 @@ enum MCPLibraryHandlers {
     static func versions(of item: Item, context: ModelContext) -> [[String: Any]] {
         switch item {
         case .screenRecording(let p): return p.visibleTakes.sorted { $0.createdAt > $1.createdAt }.map { ["id": $0.id.uuidString, "label": $0.name, "sourceId": "screenRecording:\($0.id)", "durationSeconds": $0.duration] }
+        case .audioRecording(let p):
+            return p.visibleTakes.sorted { $0.createdAt > $1.createdAt }.map { take in
+                [
+                    "id": take.id.uuidString,
+                    "label": take.name,
+                    "sourceId": DocumentMediaResolver.sourceID(.audioRecording, take.id),
+                    "audioPath": take.audioFilePath,
+                    "format": take.formatRawValue,
+                    "quality": take.qualityRawValue,
+                    "isDenoiseApplied": take.isDenoiseApplied,
+                    "durationSeconds": take.durationSeconds,
+                    "createdAt": isoDate(take.createdAt),
+                ]
+            }
         case .music(let p):
             let files = p.generatedFiles.sorted { $0.createdAt > $1.createdAt }
             return files.enumerated().map { i, f in
@@ -999,6 +1058,7 @@ enum MCPLibraryHandlers {
         case .sequence(let s): out = MCPSequenceHandlers.timelineJSON(s, context: context)
         case .imported(let a): out = importedFields(a)
         case .screenRecording(let p): out = ["settings": MCPRecordingHandlers.object(p.settings), "actions": MCPRecordingHandlers.object(p.actions), "presentation": MCPRecordingHandlers.object(p.presentation), "shortcutStyle": MCPRecordingHandlers.object(p.shortcutStyle)]
+        case .audioRecording(let p): out = ["settings": MCPRecordingHandlers.object(p.settings)]
         }
         out.merge(summary(item, context: context)) { _, row in row }
         out["versions"] = versions(of: item, context: context)
@@ -1123,6 +1183,43 @@ enum MCPLibraryHandlers {
             // a job that is still running from one that never started.
             "pendingJobId": p.pendingJobID as Any,
             "pendingJobStartedAt": p.pendingJobStartedAt.map(isoDate) as Any,
+            "generationLocation": p.generationLocation,
+            "localModelId": p.localModelID.isEmpty ? LocalVideoModelCatalog.defaultModel.id : p.localModelID,
+            "localPresetId": LocalVideoSettings.preset(for: p).id,
+            "localSampleSteps": p.localSampleSteps,
+            "localUseSeed": p.localUseSeed,
+            "localSeed": p.localSeed,
+            "localImagePath": p.localImagePath ?? "",
+            "localMotionPath": p.localMotionPath ?? "",
+            "localModels": LocalVideoModelCatalog.all.map(localModelInfo),
+            "local": MCPGenerateHandlers.localStatus(p),
+        ]
+    }
+
+    static func localModelInfo(_ model: LocalVideoModelDescriptor) -> [String: Any] {
+        let presets: [[String: Any]] = model.presets.map {
+            ["id": $0.id, "frames": $0.frames, "width": $0.width, "height": $0.height, "fps": $0.fps]
+        }
+        let manager = LocalVideoModelManager.shared
+        let downloaded: Bool
+        if case .ready = manager.phase(for: model) { downloaded = true } else { downloaded = false }
+        return [
+            "id": model.id,
+            "name": model.displayName,
+            "downloaded": downloaded,
+            "requiresSetup": manager.setupRequired(model),
+            "repository": model.repository,
+            "revision": model.revision,
+            "engine": model.pythonRuntime?.engine ?? "MLX",
+            "setupBytes": model.pythonRuntime?.setupBytes ?? 0,
+            "configuring": manager.configuringID == model.id,
+            "setupStatus": manager.configuringID == model.id ? manager.setupMessage : manager.setupFailures[model.id] ?? "",
+            "requiresImage": model.pythonRuntime?.requiresImage ?? false,
+            "acceptsImage": model.pythonRuntime?.acceptsImage ?? false,
+            "requiresDrivingVideo": model.pythonRuntime?.needsMotion ?? false,
+            "ready": manager.readyInstallation(for: model) != nil,
+            "presets": presets,
+            "stepRange": [model.stepRange.lowerBound, model.stepRange.upperBound],
         ]
     }
 
@@ -1283,9 +1380,19 @@ enum MCPLibraryHandlers {
         if let b = fields["googleGenerateAudio"] as? Bool { p.googleGenerateAudio = b }
         if let b = fields["useSeed"] as? Bool { p.useSeed = b }
         if let n = fields["seed"] as? Int { p.seed = n }
+        if let s = fields["generationLocation"] as? String, let location = VideoGenerationLocation(rawValue: s) {
+            p.generationLocationEnum = location
+        }
+        if let s = fields["localModelId"] as? String, LocalVideoModelCatalog.model(id: s) != nil { p.localModelID = s }
+        if let s = fields["localPresetId"] as? String { p.localPresetID = s }
+        if let n = intValue(fields["localSampleSteps"]) { p.localSampleSteps = n }
+        if let b = fields["localUseSeed"] as? Bool { p.localUseSeed = b }
+        if let n = intValue(fields["localSeed"]) { p.localSeed = n }
         // The agent can set fields in any order, so the combination is only
-        // legal once every key has been applied.
+        // legal once every key has been applied. Each clamp touches only its
+        // own location's fields.
         VeoModelFamily.clamp(p)
+        LocalVideoSettings.clamp(p)
     }
 
     private static func applySequenceFields(_ s: SequenceProject, fields: [String: Any]) {
@@ -1375,4 +1482,9 @@ private func isoDate(_ d: Date) -> String {
     let f = ISO8601DateFormatter()
     f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     return f.string(from: d)
+}
+
+extension FootageKind {
+    /// Boards have dedicated storyboard tools for both discovery and editing.
+    static var mcpFootageKinds: [Self] { allCases.filter { $0 != .storyboard } }
 }

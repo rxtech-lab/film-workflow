@@ -15,6 +15,7 @@ struct EditorWindowView: View {
     @Environment(AgentController.self) private var agentController
 
     @Query(sort: \ScreenRecordingProject.updatedAt, order: .reverse) private var recordings: [ScreenRecordingProject]
+    @Query(sort: \AudioRecordingProject.updatedAt, order: .reverse) private var audioRecordings: [AudioRecordingProject]
     @Query(sort: \MusicProject.updatedAt, order: .reverse) private var music: [MusicProject]
     @Query(sort: \NarrativeProject.updatedAt, order: .reverse) private var narrations: [NarrativeProject]
     @Query(sort: \CaptionProject.updatedAt, order: .reverse) private var captions: [CaptionProject]
@@ -22,6 +23,7 @@ struct EditorWindowView: View {
     @Query(sort: \VideoGenProject.updatedAt, order: .reverse) private var videos: [VideoGenProject]
     @Query(sort: \RemotionProject.updatedAt, order: .reverse) private var remotions: [RemotionProject]
     @Query(sort: \ImportedAsset.updatedAt, order: .reverse) private var imported: [ImportedAsset]
+    @Query(sort: \StoryboardProject.updatedAt, order: .reverse) private var storyboards: [StoryboardProject]
     @Query(sort: \SequenceProject.updatedAt, order: .reverse) private var sequences: [SequenceProject]
     @Query(sort: \ProjectGroup.name) private var groups: [ProjectGroup]
     @Query(sort: \SequenceRender.versionNumber, order: .reverse) private var sequenceRenders: [SequenceRender]
@@ -49,8 +51,8 @@ struct EditorWindowView: View {
     @State private var captionError: String?
 
     private var index: LibraryIndex {
-        LibraryIndex(recordings: recordings, music: music, narrations: narrations, captions: captions, images: images, videos: videos,
-                     remotions: remotions, imported: imported, sequences: sequences,
+        LibraryIndex(recordings: recordings, audioRecordings: audioRecordings, music: music, narrations: narrations, captions: captions, images: images, videos: videos,
+                     remotions: remotions, imported: imported, sequences: sequences, storyboards: storyboards,
                      sequenceRenders: sequenceRenders, remotionRenders: remotionRenders)
     }
 
@@ -130,6 +132,7 @@ struct EditorWindowView: View {
     private var observedEditorContent: some View {
         editorContent
             .toolbar { toolbar }
+            .modifier(StoryboardLibraryHost(document: document, state: state))
             .focusedSceneValue(\.importMedia, chooseFilesToImport)
             .publishesAgentTarget(agentTarget)
             .onChange(of: currentSequence?.id, initial: true) { _, _ in
@@ -260,8 +263,11 @@ struct EditorWindowView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             Menu {
-                ForEach(FootageKind.creatable.filter { $0 != .screenRecording }) { kind in
+                ForEach(FootageKind.creatable.filter { $0 != .screenRecording && $0 != .audioRecording }) { kind in
                     Button { FilmFeatureTip.newFootage.didPerform(); create(kind, nil) } label: { Label(kind.displayName, systemImage: kind.systemImage) }
+                    if kind == .sequence {
+                        Button("New Storyboard…", systemImage: "rectangle.split.3x1") { state.boardSheet = BoardSheet() }
+                    }
                 }
                 Button("3D", systemImage: "cube") {
                     FilmFeatureTip.newFootage.didPerform()
@@ -281,6 +287,13 @@ struct EditorWindowView: View {
                 } label: {
                     Label("Webcam Recording…", systemImage: "web.camera")
                 }
+                Button {
+                    FilmFeatureTip.newFootage.didPerform()
+                    createAudioRecording(groupID: nil)
+                } label: {
+                    Label("Audio Recording…", systemImage: "mic.circle")
+                }
+                .accessibilityIdentifier("audioRecording.new")
                 Divider()
                 Button { beginCreatingGroup() } label: { Label("New Folder…", systemImage: "folder.badge.plus") }
             } label: {
@@ -299,6 +312,12 @@ struct EditorWindowView: View {
         }
         ToolbarSpacer(.flexible, placement: .automatic)
         ToolbarItemGroup(placement: .automatic) {
+            if let link = document.storyboardLink {
+                Button("Return to Storyboard", systemImage: "arrow.uturn.backward") {
+                    openWindow(id: StoryboardWindowKey.window, value: link.key)
+                    document.storyboardLink = nil
+                }
+            }
             RenderQueueToolbarButton()
             Button {
                 FilmFeatureTip.sequenceRender.didPerform()
@@ -355,10 +374,23 @@ struct EditorWindowView: View {
             createRecording(initialKind: .display, groupID: groupID)
             return
         }
+        if kind == .audioRecording {
+            createAudioRecording(groupID: groupID)
+            return
+        }
         if let item = ProjectLifecycleService.create(kind: kind, groupID: groupID, context: modelContext) {
             try? modelContext.save()
             state.select(item, updateViewer: kind == .sequence)
         }
+    }
+
+    private func createAudioRecording(groupID: UUID? = nil) {
+        let project = AudioRecordingProject(name: String(localized: "Audio Recording"))
+        project.groupID = groupID
+        modelContext.insert(project)
+        try? modelContext.save()
+        state.select(LibraryItemID(kind: .audioRecording, id: project.id), updateViewer: false)
+        AudioRecordingWindowController.shared.open(project: project, document: document)
     }
 
     private func createRecording(initialKind: RecordingSourceKind, groupID: UUID? = nil) {
@@ -388,8 +420,10 @@ struct EditorWindowView: View {
             case .caption: if let p = index.caption(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
             case .image: if let p = index.image(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
             case .screenRecording: if let p = index.recording(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
+            case .audioRecording: if let p = index.audioRecording(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
             case .video: if let p = index.video(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
             case .remotion: if let p = index.remotion(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
+            case .storyboard: if let p = index.storyboard(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
             case .sequence: if let p = index.sequence(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
             case .imported: if let p = index.imported(item.id) { try ProjectGroupService.move(p, to: groupID, context: modelContext) }
             }
@@ -409,6 +443,10 @@ struct EditorWindowView: View {
     }
 
     private func beginRenaming(_ row: LibraryRow) {
+        if row.id.kind == .storyboard, let project = index.storyboard(row.id.id) {
+            state.boardSheet = BoardSheet(project: project)
+            return
+        }
         renameText = row.name
         renamingRow = row
     }
@@ -423,8 +461,10 @@ struct EditorWindowView: View {
         case .caption: index.caption(id).map { $0.name = trimmed; $0.updatedAt = Date() }
         case .image: index.image(id).map { $0.name = trimmed; $0.updatedAt = Date() }
         case .screenRecording: index.recording(id).map { $0.name = trimmed; $0.updatedAt = Date() }
+        case .audioRecording: index.audioRecording(id).map { $0.name = trimmed; $0.updatedAt = Date() }
         case .video: index.video(id).map { $0.name = trimmed; $0.updatedAt = Date() }
         case .remotion: index.remotion(id).map { $0.name = trimmed; $0.updatedAt = Date() }
+        case .storyboard: index.storyboard(id).map { $0.name = trimmed; $0.updatedAt = Date() }
         case .sequence: index.sequence(id).map { $0.name = trimmed; $0.updatedAt = Date() }
         case .imported: index.imported(id).map { $0.name = trimmed; $0.updatedAt = Date() }
         }
@@ -503,6 +543,12 @@ struct EditorWindowView: View {
     }
 
     private func delete(_ row: LibraryRow) {
+        do {
+            if let conflict = try StoryboardMediaResolver.deletionConflict(row.id, in: modelContext) {
+                groupErrorMessage = conflict
+                return
+            }
+        } catch { groupErrorMessage = error.localizedDescription; return }
         if row.id.kind == .sequence, let sequence = index.sequence(row.id.id) {
             sequence.discardTimelineUndo()
         }

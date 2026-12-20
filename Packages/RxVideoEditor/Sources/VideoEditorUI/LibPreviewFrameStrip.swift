@@ -5,6 +5,7 @@ import VideoEditorCore
 /// a reversed range samples in reverse order. Lazy tiles avoid decoding offscreen media.
 public struct LibPreviewFrameStrip: View {
     let source: LibPreviewSource
+    let tileWidth: CGFloat
     let startTime: Double
     let endTime: Double
     let width: CGFloat
@@ -12,13 +13,13 @@ public struct LibPreviewFrameStrip: View {
     let symbol: String
 
     public init(source: LibPreviewSource, startTime: Double, endTime: Double,
-                width: CGFloat, height: CGFloat, symbol: String) {
+                width: CGFloat, height: CGFloat, symbol: String, tileWidth: CGFloat? = nil) {
+        self.tileWidth = max(1, tileWidth ?? height * 16 / 9)
         self.source = source; self.startTime = startTime; self.endTime = endTime
         self.width = width; self.height = height; self.symbol = symbol
     }
 
     public var body: some View {
-        let tileWidth = max(1, height * 16 / 9)
         let count = max(1, Int(ceil(max(1, width) / tileWidth)))
         LazyHStack(spacing: 0) {
             ForEach(0..<count, id: \.self) { index in

@@ -17,6 +17,8 @@ final class SequenceProject: GroupableProject {
     var width: Int = 1920
     var height: Int = 1080
     var fps: Int = 30
+    var storyboardID: UUID?
+    var storyboardRevision: UUID?
     var timelineData: Data = Data()
     var timelinePixelsPerSecond: Double = 40
 

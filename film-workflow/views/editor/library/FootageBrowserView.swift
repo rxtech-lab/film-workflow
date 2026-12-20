@@ -33,6 +33,9 @@ struct FootageBrowserView: View {
     /// offers to make them or to open the ones that exist.
     var hasCaptions: (String) -> Bool = { _ in false }
     var onRemoveTake: ((FootageCell) -> Void)?
+    var onDenoiseTake: ((FootageCell) -> Void)?
+    var onRevertDenoiseTake: ((FootageCell) -> Void)?
+    var isTakeDenoised: (FootageCell) -> Bool = { _ in false }
     /// Optional language info & callbacks when the selected library item supports translation.
     var languageInfo: (source: String, active: String, supported: [String], pending: [String])? = nil
     var onSelectLanguage: ((String) -> Void)? = nil
@@ -43,6 +46,8 @@ struct FootageBrowserView: View {
     @State private var authoring = MarketplaceAuthoringService.shared
     @State private var seedRequest: MarketplaceSeedRequest?
     @State private var lyricsRequest: MusicLyricsRequest?
+    @State private var customAudioExport: AudioExportRequest?
+    @State private var quickAudioExport: AudioExportRequest?
 
     /// The header's fixed height, which is all that remains of a collapsed pane.
     static let headerHeight: CGFloat = 28
@@ -69,6 +74,11 @@ struct FootageBrowserView: View {
                                                 onGenerateCaptions: onGenerateCaptions,
                                                 hasCaptions: hasCaptions,
                                                 onRemoveTake: onRemoveTake.map { remove in { remove(cell) } },
+                                                onDenoiseTake: onDenoiseTake.map { denoise in { denoise(cell) } },
+                                                onRevertDenoiseTake: (onRevertDenoiseTake != nil && isTakeDenoised(cell)) ? { onRevertDenoiseTake?(cell) } : nil,
+                                                onQuickExportAudio: { quickAudioExport = $0 },
+                                                onCustomExportAudio: { customAudioExport = $0 },
+                                                exportTitlePrefix: title,
                                                 languageInfo: languageInfo,
                                                 onSelectLanguage: onSelectLanguage,
                                                 onAddLanguage: onAddLanguage)
@@ -86,6 +96,7 @@ struct FootageBrowserView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .marketplaceSeedHost($seedRequest)
         .musicLyricsHost($lyricsRequest)
+        .audioExportHost(customRequest: $customAudioExport, quickExport: $quickAudioExport)
     }
 
     /// The item's own name titles the draft; a take's own title is only "v3".
@@ -141,6 +152,11 @@ struct FootageCellView: View {
     var onGenerateCaptions: (String) -> Void = { _ in }
     var hasCaptions: (String) -> Bool = { _ in false }
     var onRemoveTake: (() -> Void)?
+    var onDenoiseTake: (() -> Void)?
+    var onRevertDenoiseTake: (() -> Void)?
+    var onQuickExportAudio: (AudioExportRequest) -> Void = { _ in }
+    var onCustomExportAudio: (AudioExportRequest) -> Void = { _ in }
+    var exportTitlePrefix: String = ""
     var languageInfo: (source: String, active: String, supported: [String], pending: [String])? = nil
     var onSelectLanguage: ((String) -> Void)? = nil
     var onAddLanguage: (() -> Void)? = nil
@@ -203,6 +219,25 @@ struct FootageCellView: View {
                     }
                     .help("Add captions for this take to the timeline, ready to transcribe")
                 }
+                if let onDenoiseTake {
+                    Button(action: onDenoiseTake) {
+                        Label(onRevertDenoiseTake != nil ? "Adjust Denoise…" : "Denoise Audio…", systemImage: "sparkles")
+                    }
+                    .help("Apply or adjust noise reduction on this audio recording")
+                }
+                if let onRevertDenoiseTake {
+                    Button(action: onRevertDenoiseTake) {
+                        Label("Revert to Original Audio", systemImage: "arrow.uturn.backward")
+                    }
+                }
+                if cell.kind == .audio, let mediaURL = cell.mediaURL {
+                    AudioExportContextMenu(
+                        sourceURL: mediaURL,
+                        title: exportTitlePrefix.isEmpty ? cell.title : "\(exportTitlePrefix) \(cell.title)",
+                        onQuickExport: onQuickExportAudio,
+                        onCustomExport: onCustomExportAudio
+                    )
+                }
                 if let onCreateMarketplaceItem {
                     Button(action: onCreateMarketplaceItem) {
                         Label("Create Marketplace Item…", systemImage: "storefront")
@@ -221,7 +256,7 @@ struct FootageCellView: View {
     private var captionableAudio: String? {
         guard cell.kind == .audio,
               let (prefix, _) = DocumentMediaResolver.parse(cell.drag.source.id),
-              prefix == .music || prefix == .imported
+              prefix == .music || prefix == .imported || prefix == .audioRecording
         else { return nil }
         return cell.drag.source.id
     }

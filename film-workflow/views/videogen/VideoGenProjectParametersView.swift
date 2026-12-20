@@ -28,33 +28,25 @@ struct VideoGenProjectParametersView: View {
     var body: some View {
         Form {
             Section {
-                TextEditor(text: $project.prompt)
-                    .frame(minHeight: 80)
-                    .font(.body)
-            } header: {
-                Text("Prompt")
-            }
-
-            if family != .gateway {
-                Section {
-                    TextEditor(text: $project.negativePrompt)
-                        .frame(minHeight: 44)
-                        .font(.body)
-                } header: {
-                    Text("Negative Prompt")
-                } footer: {
-                    Text("What to keep out of the shot. Optional.")
+                Picker("Generate On", selection: Binding(
+                    get: { project.generationLocationEnum },
+                    set: { project.generationLocationEnum = $0; project.updatedAt = Date() }
+                )) {
+                    ForEach(VideoGenerationLocation.allCases) { Text($0.displayName).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                if project.generationLocationEnum == .local {
+                    Text("Runs entirely on this Mac with a downloaded model. No cloud credits are used.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
 
-            modelSection
-            parametersSection
-            framesSection
-
-            if family.supportsReferenceImages {
-                referenceImagesSection
+            if project.generationLocationEnum == .local {
+                LocalVideoParametersSections(project: project)
+            } else {
+                cloudSections
             }
         }
         .formStyle(.grouped)
@@ -83,7 +75,16 @@ struct VideoGenProjectParametersView: View {
                     VeoModelFamily.clamp(project)
                 }
             }
-            Task { await loadVeoModels(forceRefresh: false) }
+            // The cloud model list needs the account; a local-only session
+            // never asks for it.
+            if project.generationLocationEnum == .cloud {
+                Task { await loadVeoModels(forceRefresh: false) }
+            }
+        }
+        .onChange(of: project.generationLocation) { _, _ in
+            if project.generationLocationEnum == .cloud, veoModels.isEmpty {
+                Task { await loadVeoModels(forceRefresh: false) }
+            }
         }
         .onChange(of: project.googleFirstFrameImagePath) { _, _ in VeoModelFamily.clamp(project) }
         .onChange(of: project.googleLastFrameImagePath) { _, _ in VeoModelFamily.clamp(project) }
@@ -94,6 +95,39 @@ struct VideoGenProjectParametersView: View {
         .onChange(of: project.googleResolution) { _, _ in
             VeoModelFamily.clamp(project)
             project.updatedAt = Date()
+        }
+    }
+
+    @ViewBuilder
+    private var cloudSections: some View {
+        Section {
+            TextEditor(text: $project.prompt)
+                .frame(minHeight: 80)
+                .font(.body)
+        } header: {
+            Text("Prompt")
+        }
+
+        if family != .gateway {
+            Section {
+                TextEditor(text: $project.negativePrompt)
+                    .frame(minHeight: 44)
+                    .font(.body)
+            } header: {
+                Text("Negative Prompt")
+            } footer: {
+                Text("What to keep out of the shot. Optional.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+
+        modelSection
+        parametersSection
+        framesSection
+
+        if family.supportsReferenceImages {
+            referenceImagesSection
         }
     }
 

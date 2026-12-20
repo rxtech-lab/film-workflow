@@ -18,12 +18,18 @@ enum VideoGenerationService {
         config: AppConfig,
         onProgress: VideoProgressHandler? = nil
     ) async throws -> GeneratedVideo {
+        // Routed before any cloud code runs: a local render makes no backend
+        // request, needs no subscription and leaves a pending cloud job alone.
+        if project.generationLocationEnum == .local {
+            return try await generateLocally(project: project, context: context, onProgress: onProgress)
+        }
         let job = try await start(project: project, context: context, config: config, onProgress: onProgress)
         return try await finish(job: job, project: project, context: context, config: config, onProgress: onProgress)
     }
 
-    /// Reconnects to a job a previous run submitted. Returns nil when the
-    /// project has nothing pending.
+    /// Reconnects to a cloud job a previous run submitted. Returns nil when the
+    /// project has nothing pending. Cloud only: interrupted local renders are
+    /// restarted with `restartLocal`, never resumed here.
     @discardableResult
     static func resume(
         project: VideoGenProject,
@@ -41,7 +47,16 @@ enum VideoGenerationService {
             try? context.save()
             throw VideoGenError.legacyJob
         }
-        let provider = VideoProvider(rawValue: project.pendingJobProvider ?? "") ?? .google
+        // Builds that predate `pendingJobProvider` only ever submitted to
+        // Google, so a missing value still means Google. An unrecognised value
+        // is refused rather than polled against the wrong endpoint.
+        let provider: VideoProvider
+        if let stored = project.pendingJobProvider, !stored.isEmpty {
+            guard let known = VideoProvider(rawValue: stored) else { throw VideoGenError.unsupportedPendingProvider(stored) }
+            provider = known
+        } else {
+            provider = .google
+        }
         let job = VideoGenJob(id: id, provider: provider)
         return try await finish(job: job, project: project, context: context, config: config, onProgress: onProgress)
     }

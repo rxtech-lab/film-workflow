@@ -128,7 +128,7 @@ nonisolated struct ProjectTemplateApplication: Codable, Identifiable, Sendable {
         let kind: SourceKind
         switch prefix {
         case .image: kind = .image
-        case .music, .narration: kind = .audio
+        case .music, .narration, .audioRecording: kind = .audio
         case .caption: kind = .captions
         case .remotion: kind = .remotion
         case .video: kind = .video

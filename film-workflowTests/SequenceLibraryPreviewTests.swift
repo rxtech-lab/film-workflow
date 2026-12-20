@@ -24,6 +24,67 @@ struct SequenceLibraryPreviewTests {
         return url
     }
 
+    @Test("Storyboard cards preserve scene timing, source changes and missing shots while skimming")
+    func storyboardFilmstrip() async throws {
+        let redURL = try makeSolidPNG(color: NSColor(deviceRed: 0.9, green: 0.1, blue: 0.1, alpha: 1), name: "Red")
+        let blueURL = try makeSolidPNG(color: NSColor(deviceRed: 0.1, green: 0.2, blue: 0.9, alpha: 1), name: "Blue")
+        defer {
+            try? FileManager.default.removeItem(at: redURL)
+            try? FileManager.default.removeItem(at: blueURL)
+        }
+        let red = ImportedAsset(name: "Red", kind: .image, originalPath: redURL.path)
+        let blue = ImportedAsset(name: "Blue", kind: .image, originalPath: blueURL.path)
+        let group = UUID()
+        let project = try StoryboardProject(name: "Rough cut", group: group)
+        let index = LibraryIndex(imported: [red, blue], storyboards: [project])
+        let item = LibraryItemID(kind: .storyboard, id: project.id)
+        let row = try #require(index.rows().first { $0.id == item })
+        #expect(row.groupID == group && index.name(of: item) == project.name)
+        #expect(index.footage(for: item).isEmpty)
+
+        func scene(_ asset: ImportedAsset, frames: Int) -> StoryboardScene {
+            var scene = StoryboardScene(title: asset.name, frames: frames)
+            let take = StoryboardTake(asset: asset.id, label: asset.name)
+            scene.source.takes = [take]
+            scene.select(take)
+            return scene
+        }
+        try project.edit {
+            $0.fps = 24
+            $0.scenes = [scene(red, frames: 48), StoryboardScene(title: "Bridge", frames: 24), scene(blue, frames: 72)]
+        }
+        let cell = try #require(index.footage(for: item).first)
+        let source = try #require(cell.previewSource)
+        #expect(cell.duration == 6 && cell.previewFPS == 24)
+        #expect(!cell.isTimelineDraggable && source.canScrub && source.isTemporal)
+        #expect(cell == index.footage(for: item).first)
+        #expect(cell.storyboard?.slates.values.first?.first?.text == "Bridge")
+        func pixel(_ time: Double) async throws -> NSColor {
+            let frame = try #require(await source.thumbnail(at: time, maximumSize: CGSize(width: 228, height: 128)))
+            return try #require(NSBitmapImageRep(cgImage: frame).colorAt(x: frame.width / 2, y: frame.height / 2)?.usingColorSpace(.deviceRGB))
+        }
+        let first = try await pixel(1.99)
+        let afterSlate = try await pixel(3)
+        let last = try await pixel(6)
+        #expect(first.redComponent > 0.8)
+        #expect(afterSlate.blueComponent > 0.8)
+        #expect(last.blueComponent > 0.8)
+
+        let state = EditorWindowState()
+        state.select(red.libraryItemID)
+        state.skimFootage(item, cell: cell, fraction: 0.75)
+        #expect(state.librarySkim?.time == 4.5 && state.selection == red.libraryItemID)
+        state.endFootageSkim()
+        #expect(state.librarySkim == nil && state.viewerSelection == red.libraryItemID)
+
+        try project.edit { $0.scenes.swapAt(0, 2) }
+        #expect(index.footage(for: item).first?.previewSource != source)
+        try project.edit { $0.scenes[0].frames += 24 * 60 }
+        let longer = try #require(index.footage(for: item).first)
+        #expect(longer.duration == 66)
+        #expect(FilmstripLayout(duration: longer.duration, availableWidth: 300, isTemporal: true).rowCount == 2)
+    }
+
     @Test("Empty sequence falls back to placeholder; populated sequence previews clips and tracks duration")
     func emptyAndPopulatedSequence() async throws {
         let redURL = try makeSolidPNG(color: NSColor(deviceRed: 0.9, green: 0.1, blue: 0.1, alpha: 1), name: "SeqRed")
@@ -57,7 +118,8 @@ struct SequenceLibraryPreviewTests {
         #expect(!cell.isTimelineDraggable)
         let source = try #require(cell.previewSource)
         #expect(source.isTemporal)
-        #expect(!source.canScrub)
+        // The library supports seeking within a populated sequence.
+        #expect(source.canScrub)
         #expect(source.duration == 25)
 
         let firstFrame = try #require(await source.thumbnail(at: 5, maximumSize: CGSize(width: 228, height: 128)))

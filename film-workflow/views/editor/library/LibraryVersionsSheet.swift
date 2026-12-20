@@ -39,6 +39,10 @@ struct LibraryVersionsSheet: View {
             if let project = index.recording(target.item.id) {
                 RecordingTakeListView(project: project)
             } else { missing }
+        case .audioRecording:
+            if let project = index.audioRecording(target.item.id) {
+                AudioRecordingTakeListView(project: project)
+            } else { missing }
         case .music:
             if let p = index.music(target.item.id) {
                 GeneratedMusicListView(files: p.generatedFiles, initialSelectionID: target.versionID)
@@ -76,6 +80,8 @@ struct LibraryVersionsSheet: View {
             if let p = index.caption(target.item.id) {
                 CaptionVersionsListView(project: p, highlightedID: target.versionID)
             } else { missing }
+        case .storyboard:
+            ContentUnavailableView("Open Storyboard to View History", systemImage: "rectangle.split.3x1")
         case .imported:
             ContentUnavailableView("No Versions", systemImage: "paperclip",
                                    description: Text("Imported files have a single version."))
@@ -105,6 +111,72 @@ private struct RecordingTakeListView: View {
             }
         }
         .modifier(RecordingTakeRemovalConfirmation(take: $pendingRemoval))
+    }
+}
+
+private struct AudioRecordingTakeListView: View {
+    let project: AudioRecordingProject
+    @Environment(\.modelContext) private var modelContext
+    @State private var customExport: AudioExportRequest?
+    @State private var quickExport: AudioExportRequest?
+    @State private var pendingRemoval: AudioRecordingTake?
+
+    var body: some View {
+        List(project.visibleTakes.sorted { $0.createdAt > $1.createdAt }) { take in
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(take.name).font(.headline)
+                    Text("\(take.durationSeconds, specifier: "%.1f")s · \(take.formatSummary)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Export…", systemImage: "square.and.arrow.up") {
+                    customExport = AudioExportRequest(
+                        sourceURL: take.audioURL,
+                        suggestedName: take.name,
+                        format: take.formatEnum,
+                        quality: take.qualityEnum,
+                        channelMode: take.channelModeEnum
+                    )
+                }
+                .buttonStyle(.borderless)
+                Button(role: .destructive) {
+                    pendingRemoval = take
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.borderless)
+            }
+            .contextMenu {
+                AudioExportContextMenu(
+                    sourceURL: take.audioURL,
+                    title: take.name,
+                    defaultFormat: take.formatEnum,
+                    defaultQuality: take.qualityEnum,
+                    defaultChannelMode: take.channelModeEnum,
+                    onQuickExport: { quickExport = $0 },
+                    onCustomExport: { customExport = $0 }
+                )
+                Divider()
+                Button("Remove Take…", systemImage: "trash", role: .destructive) { pendingRemoval = take }
+            }
+        }
+        .audioExportHost(customRequest: $customExport, quickExport: $quickExport)
+        .confirmationDialog(
+            "Remove this audio take?",
+            isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingRemoval
+        ) { take in
+            Button("Remove Take", role: .destructive) {
+                take.isRemovedFromLibrary = true
+                project.updatedAt = Date()
+                try? modelContext.save()
+                pendingRemoval = nil
+            }
+            Button("Cancel", role: .cancel) { pendingRemoval = nil }
+        }
     }
 }
 

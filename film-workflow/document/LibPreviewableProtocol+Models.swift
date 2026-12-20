@@ -5,6 +5,7 @@ import Foundation
 import VideoEditorCore
 
 extension GeneratedMusic: LibPreviewableProtocol {}
+extension AudioRecordingTake: LibPreviewableProtocol {}
 extension GeneratedNarrative: LibPreviewableProtocol {}
 extension GeneratedImage: LibPreviewableProtocol {}
 extension GeneratedVideo: LibPreviewableProtocol {}
@@ -111,11 +112,20 @@ enum SequenceLibraryPreview {
     }
 
     static func build(for sequence: SequenceProject, index: LibraryIndex) -> Built? {
-        let timeline = sequence.timeline
+        build(timeline: sequence.timeline, id: "sequence:\(sequence.id.uuidString)",
+              revision: sequence.timelineData.hashValue, language: sequence.activeLanguage, index: index)
+    }
+
+    static func build(for preview: StoryboardLibraryPreview, index: LibraryIndex) -> Built? {
+        build(timeline: preview.timeline, id: "storyboard:\(preview.timeline.id.uuidString)",
+              revision: preview.hashValue, language: "", index: index, slates: preview.slates)
+    }
+
+    private static func build(timeline: Timeline, id: String, revision: Int, language: String,
+                              index: LibraryIndex, slates: [String: [TextCue]] = [:]) -> Built? {
         let duration = timeline.duration
         guard duration.isFinite, duration > 0 else { return nil }
 
-        let language = sequence.activeLanguage
         let effectiveTimeline = SequenceCaptionSources.timeline(timeline, applyingSequenceLanguage: language)
 
         var visualLayers: [VisualLayer] = []
@@ -127,6 +137,11 @@ enum SequenceLibraryPreview {
         // Resolve picture tracks back-to-front so compositing order matches the viewer.
         for track in effectiveTimeline.pictureTracksBackToFront where track.isEnabled {
             for clip in track.renderedClips where clip.opacity > 0 {
+                if let cues = slates[clip.source.id] {
+                    let content = VisualContent.captions(cues: cues, style: clip.text ?? .caption, options: clip.captions)
+                    visualLayers.append(VisualLayer(clip: clip, content: content))
+                    continue
+                }
                 guard let (content, rev, remotionDir) = resolveVisual(
                     clip: clip, language: language, index: index, mediaCache: &mediaCache
                 ) else { continue }
@@ -158,13 +173,13 @@ enum SequenceLibraryPreview {
         }
 
         let sortedSourceRevs = revisionParts.keys.sorted().map { "\($0)=\(revisionParts[$0] ?? "")" }.joined(separator: ";")
-        let revision = "\(language)|\(sequence.timelineData.hashValue)|\(timeline.width)x\(timeline.height)|\(timeline.backgroundHex)|\(sortedSourceRevs)"
+        let revision = "\(language)|\(revision)|\(timeline.width)x\(timeline.height)|\(timeline.backgroundHex)|\(sortedSourceRevs)"
         let width = max(1, timeline.width)
         let height = max(1, timeline.height)
         let backgroundHex = timeline.backgroundHex
 
         let source = LibPreviewSource(
-            id: "sequence:\(sequence.id.uuidString)",
+            id: id,
             revision: revision,
             duration: duration,
             isTemporal: true,
@@ -253,7 +268,7 @@ enum SequenceLibraryPreview {
                 }
             }
             return nil
-        case .music, .narration, .recordingZoom:
+        case .music, .narration, .recordingZoom, .audioRecording:
             return nil
         }
     }
@@ -263,6 +278,8 @@ enum SequenceLibraryPreview {
         switch prefix {
         case .music:
             return index.music.flatMap(\.generatedFiles).first(where: { $0.id == uuid })?.makeLibPreviewSource()
+        case .audioRecording:
+            return index.audioRecordings.flatMap(\.takes).first(where: { $0.id == uuid })?.makeLibPreviewSource()
         case .narration:
             guard let take = index.narrations.flatMap(\.generatedFiles).first(where: { $0.id == uuid }) else { return nil }
             if !language.isEmpty,

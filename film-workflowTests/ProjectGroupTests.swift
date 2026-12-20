@@ -19,6 +19,7 @@ struct ProjectGroupTests {
             CaptionProject.self,
             CaptionSegment.self,
             ProjectGroup.self,
+            StoryboardProject.self,
             AgentThread.self,
             AgentMessage.self,
         ])
@@ -46,17 +47,19 @@ struct ProjectGroupTests {
         let caption = CaptionProject(name: "English captions")
         let image = ImageGenProject(name: "Poster")
         let remotion = RemotionProject(name: "Final edit")
-        let projects: [any GroupableProject] = [music, narrative, caption, image, remotion]
+        let storyboard = try StoryboardProject(name: "Storyboard")
+        let projects: [any GroupableProject] = [music, narrative, caption, image, remotion, storyboard]
         for project in projects { project.groupID = group.id }
         context.insert(music)
         context.insert(narrative)
         context.insert(caption)
         context.insert(image)
         context.insert(remotion)
+        context.insert(storyboard)
         try context.save()
 
         let counts = try ProjectGroupService.projectCounts(groupID: group.id, context: context)
-        #expect(counts.values.reduce(0, +) == 5)
+        #expect(counts.values.reduce(0, +) == 6)
 
         try ProjectGroupService.delete(group, context: context)
 

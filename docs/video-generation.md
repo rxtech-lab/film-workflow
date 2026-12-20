@@ -18,6 +18,190 @@ endpoint forwards requests from older clients to Flowcy.
 An operation created by an early build using a personal Google key must be
 generated again.
 
+## Local generation on this Mac
+
+The Video inspector has a **Generate On** picker: **Cloud** (default, the
+Flowcy flow described below) or **This Mac**. Local renders never fall
+back to the cloud, never touch `pendingJob*`, and need no subscription. The
+cloud path, `SubscriptionGate` and cloud authorization are unchanged.
+
+### Model downloads
+
+Open **Settings → Models** to manage Flowcy defaults, Whisper models, and local
+downloads. **Add Model** browses public Hugging Face repositories by task or
+accepts a repository URL or ID. Review the pinned file list and size before
+downloading. Split GGUF weights stay together. **Verify** checks the
+installed files against their published digests. Adding a repository does
+not install or execute model code.
+
+Use **Models on This Mac → Import** to reuse a download from RxCode,
+Lyric Studio, or the local Hugging Face cache. **Choose Folder** accepts a
+model directory from another app. Select the directory containing the
+weights and configuration, keeping their original relative paths.
+Import works offline. Film Studio clones files on supported APFS volumes
+and copies them when cloning is unavailable.
+
+The editor discovers compatible video checkpoints from their files. Other
+imports are marked **Library only**.
+Film Studio records their checksums at import so **Verify** can detect later
+changes. Delete and reimport a damaged local copy to replace it.
+**Delete** removes Film Studio’s copy and any partial download after
+confirmation. It leaves originals and generated videos in place.
+
+Film Studio, Lyric Studio, and RxCode store models under
+`~/Library/Application Support/RxLab/Models`. Each app keeps its own index.
+The apps migrate legacy directories on access and leave compatibility links.
+On APFS, matching weights with a published SHA-256 can be cloned from an
+existing library and verified locally. Removing a model in one app leaves
+the other apps’ installations intact.
+
+### Discovering video models on Hugging Face
+
+**Add Model** reads task categories from the Hub. Select a task or **All tasks**,
+search by name, and use **Load More** to browse further. Pasting an owner/model
+ID opens that repository directly. Downloads keep the selected revision.
+Compatible Wan fine-tunes can use the existing MLX engines when the configuration
+and auxiliary weights match the trusted checkpoint.
+
+For other publishers and architectures, Film Studio identifies candidate
+text-to-video and image-to-video Diffusers pipelines from the task, model index,
+scheduler, transformer or UNet, VAE and safetensors shards. A model can appear
+as a candidate even when its pipeline needs extra inputs or a newer engine.
+Choose **Set Up Diffusers** after download. Setup uses uv and Python 3.12,
+checks the installed pipeline's input signature and loads the local weights
+on Metal. It runs no code from the repository. Only successful setup enables rendering.
+Isolated adapters, GGUF-only exports and pipelines requiring custom Python code
+cannot run through this engine.
+
+The experimental Diffusers presets use 832 × 480 at 16 fps. Memory figures are
+estimates. Operator support, frame counts and resolution constraints vary by
+pipeline. Setup does not run a full generation. The editor and the
+`video_mlx_setup` tool share the discovered models, engine names and setup status.
+
+### Local video renderer
+
+The bundled renderer supports Wan 2.1 text-to-video 1.3B
+(`Wan-AI/Wan2.1-T2V-1.3B`, Apache-2.0), pinned to revision
+`37ec512624d61f7aa208f7ea8140a131f93afc9a`. `LocalVideoModelCatalog` lists
+every file with its size and SHA-256 (about 17.6 GB in all). Presets are 480p
+(832×480) at 17, 33 (default), 49 and 81 frames, 16 fps; steps 10–50, default 30.
+
+`LocalVideoModelManager` (opened from **Manage Models**) downloads with
+`HuggingFaceDownloader`:
+
+- Downloads resume via `Range` requests into `.part` files and only follow
+  redirects to `huggingface.co` / `hf.co` hosts.
+- The manager checks free disk space first, retries failures, and supports
+  pause, resume and cancel.
+- Each file is checked by size and SHA-256 or Git blob ID. The result is recorded in
+  `.film-studio-verified.json`.
+- Installs live in `Application Support/RxLab/Models/Video/<model>/versions/<rev>`.
+  `active.json` is switched only after verification succeeds, so a failed
+  update leaves the previous version usable.
+- **Repair** re-verifies and fetches only what is missing or damaged.
+  **Delete** is refused while a render is using the model.
+
+### Wan 2.2 on Apple silicon (experimental)
+
+Download a listed checkpoint in **Settings → Models → Video Generation**.
+After verification choose **Set Up MLX**, or ask the Film Studio agent to
+set up that model. Setup uses `uv` from Homebrew or `~/.local/bin` to create
+a private Python 3.12 environment under the installed revision's `.mlx/`
+directory. It downloads the pinned dependencies and engine archives,
+checks Metal, and converts the transformer to 4-bit weights. Keep the
+original checkpoint for verification, repair and preprocessing. Setup can
+take several minutes and requires additional space.
+
+| Model | Input alongside prompt | Download | Estimated extra space |
+| --- | --- | ---: | ---: |
+| Wan 2.2 Animate 14B | Character image and driving video | 53.8 GB | 36 GB |
+| Wan 2.2 TI2V 5B | Optional first frame | 34.2 GB | 35 GB |
+| Wan 2.2 T2V A14B | None | 126.2 GB | 85 GB |
+| Wan 2.2 I2V A14B | First frame | 126.2 GB | 85 GB |
+
+In the Video inspector choose **This Mac** and select the model.
+Animate transfers motion from the first 17, 33, 49 or 81 frames and uses
+the driving video's rounded frame rate. It requires at least that many
+frames. Character replacement and Animate 2 are outside this integration.
+All four models produce silent clips with step progress. Intermediate
+previews are available on the bundled Wan 2.1 worker only. Memory and
+storage estimates for Wan 2.2 have not been benchmarked with full weights.
+
+The agent can call `video_mlx_setup` without an open film. Omit arguments
+to list the local catalog, or send
+`{"action":"setup","model_id":"wan2.2-animate-14b"}` after download.
+Poll with `{"action":"status","model_id":"wan2.2-animate-14b"}` until
+`ready` is true. Check `setupStatus` if setup stops before readiness.
+Use `footage_update` to set `generationLocation` to `local`, `localModelId`,
+and any required `localImagePath` and `localMotionPath` under the film's
+`Media/` directory. Run `video_generate` to create a take.
+
+`WanWorker.py` loads [mlx-video](https://github.com/Blaizzy/mlx-video/tree/87db56a51758fefb748a359b90a5283bb8ba4837)
+and, for Animate, [Spielberg](https://github.com/dtellz/spielberg/tree/f692f93d73af996169244e9d8fa0178d6383f0d6).
+The adapter uses the official Animate safetensors shards, the local UMT5
+tokenizer and ONNX pose files. Setup logs are in `.mlx/setup.log`.
+The worker emits RGB frames for Film Studio's existing encoder.
+
+### Rendering
+
+- `LocalVideoGenerationQueue.shared` runs one render at a time for the whole
+  app. Closing a film, deleting the video item or quitting cancels the render.
+  Under memory pressure, previews are switched off.
+- For Wan 2.1, `MLXVideoRenderer` starts the bundled `MLXVideoWorker` helper in
+  `Contents/MacOS` with a clean environment and a JSON request.
+  - The worker reports stage, step, preview, memory and frames events as JSON
+    lines on stdout, and accepts `cancel` / `disablePreviews` on stdin.
+  - It exits with code 75 when cancelled.
+  - It exits by itself if Film Studio goes away: on parent exit, on stdin
+    closing, or 5 s after SIGTERM.
+  - The worker has no network code; it reads only the verified model folder.
+- `LocalVideoEncoder` writes an H.264 MP4 (BT.709) with AVFoundation and
+  validates the file before import: track, size, fps, duration, and frames
+  decoding at the start, middle and end. The take is saved through
+  `ProjectStorage` with the corresponding MLX or Diffusers provider and gallery badge.
+- Before a render starts, `localRenderRecord` is written to the project. If
+  the app quits mid-render, the inspector offers **Restart** (local renders
+  can't be resumed) or **Discard**. Cloud **Resume** is cloud-only.
+
+### WanMLX (Packages/RxMLXVideo)
+
+`WanMLX` is a Swift port of the reference MLX implementation,
+[mlx-examples `video/wan2.1` @ 796f5b5](https://github.com/ml-explore/mlx-examples/tree/796f5b53cab69a3d48a44233ce21aae889e94a08/video/wan2.1),
+on mlx-swift 0.33.1. It loads the original Hugging Face files directly:
+
+- a restricted `.pth` unpickler that reads only tensors, memory-mapped;
+- safetensors for the DiT;
+- the UMT5 Unigram `tokenizer.json`.
+
+Unlike the reference, the pipeline:
+- releases each stage's weights before loading the next, and streams the T5
+  encoder one layer at a time;
+- runs the VAE layer by layer, with each causal conv as per-tap `conv2d`;
+- after the last temporal upsample, decodes the high-resolution tail one
+  output frame at a time with the causal cache. The output is byte-identical
+  to decoding the chunk whole.
+
+Previews decode the first frame of the current x₀ prediction without
+building the causal cache.
+
+Measured on an M-series Mac with 128 GB (Debug build, 832×480, CFG 5):
+
+| | Swift worker | Reference Python |
+| --- | --- | --- |
+| Peak MLX memory | 11.2 GB (17 frames, previews on) | 55.7 GB (33 frames) |
+| Per step at 33 frames (2 DiT passes) | ~29 s (27 s with MLX cache on) | 20–49 s |
+| Full 17-frame, 30-step render | 349–383 s | — |
+| VAE decode, 33 frames | 15–22 s | 88 s |
+
+Parity against the reference on the real weights (`ReferenceParityTests`):
+- Initial noise: bit-identical.
+- Relative error: T5 3e-6, DiT 5e-7, VAE 2e-6.
+- A full 6-step generation differs by a mean of 0.13/255 per pixel.
+
+Presets are marked unbenchmarked in the UI until they have been timed on
+16 GB and 32 GB Macs. See `Packages/RxMLXVideo/Scripts/README.md` to
+regenerate the fixtures.
+
 ## Historical Google integration (November 15, 2026)
 
 The following notes describe provider and billing behavior before the migration
@@ -292,7 +476,15 @@ memory. Deleting a project or a clip removes the mp4 and its thumbnail.
 - `footage_update` fields: `name`, `prompt`, `negativePrompt`, `googleModel`,
   `googleAspectRatio`, `googleResolution`, `googleDuration`,
   `googlePersonGeneration`, `googleNumberOfVideos`, `googleGenerateAudio`,
-  `useSeed`, `seed`. Unrecognised enum values are ignored, not raised.
+  `useSeed`, `seed`, and for local renders `generationLocation`
+  (`cloud`/`local`), `localModelId`, `localPresetId`, `localSampleSteps`,
+  `localUseSeed`, `localSeed`. Unrecognised enum values are ignored, not raised.
+- `footage_get` also returns `localModels` (install state) and `local` (the
+  active or interrupted local render).
+- `video_generate` follows the item's `generationLocation`. `video_job_status`
+  keeps its legacy top-level cloud keys and adds `generationLocation`, `cloud`
+  and `local`. `video_resume` is cloud-only; a local render is restarted by
+  calling `video_generate` again.
 - `duplicate_project` copies parameters and duplicates the frame/reference image
   files, but carries over neither the pending job nor the render history.
 - `video_generate`, `video_job_status`, `video_resume` under
