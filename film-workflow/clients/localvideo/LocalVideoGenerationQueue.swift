@@ -46,6 +46,8 @@ struct LocalRenderJob: Sendable {
     let prompt: String
     let steps: Int
     let seed: UInt64
+    var image: URL?
+    var motion: URL?
 }
 
 /// The render in progress. Observed by the inspector, the progress sheet and
@@ -134,7 +136,7 @@ final class LocalRenderTicket {
         )
         let jobID = job.jobID
         let queue = queue
-        return try await renderer.run(request, jobDirectory: jobDirectory) { event in
+        return try await renderer.run(request, jobDirectory: jobDirectory, runtime: job.model.pythonRuntime, image: job.image, motion: job.motion) { event in
             Task { @MainActor in queue.apply(event, to: jobID) }
         }
     }
@@ -206,7 +208,7 @@ final class LocalVideoGenerationQueue {
             id: job.jobID, documentID: job.documentID, videoProjectID: job.videoProjectID,
             projectName: job.projectName, modelID: job.model.id, prompt: job.prompt,
             totalFrames: job.preset.frames, startedAt: Date(), totalSteps: job.steps,
-            previewsEnabled: !memoryPressureElevated
+            previewsEnabled: job.model.pythonRuntime == nil && !memoryPressureElevated
         )
         defer {
             // Frames, previews and any half-written MP4 go with the job.
@@ -255,7 +257,7 @@ final class LocalVideoGenerationQueue {
 
     func setPreviewsEnabled(_ enabled: Bool) {
         guard let ticket else { return }
-        let allowed = enabled && !memoryPressureElevated
+        let allowed = enabled && !memoryPressureElevated && ticket.job.model.pythonRuntime == nil
         ticket.renderer.send(allowed ? .enablePreviews : .disablePreviews)
         active?.previewsEnabled = allowed
         if !allowed { active?.preview = nil }

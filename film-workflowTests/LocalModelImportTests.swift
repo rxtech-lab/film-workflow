@@ -47,6 +47,64 @@ struct LocalModelImportTests {
         #expect(try Data(contentsOf: shared) == bytes)
     }
 
+    @Test func lyricDownloadsKeepSharedFilesAndUnrelatedMetadata() async throws {
+        defer { try? fm.removeItem(at: root) }
+        let directory = root.appending(path: "LyricStudio")
+        let store = LyricStudioLibrary(directory: directory, isRunning: { false })
+        let unique = String(repeating: "a", count: 64)
+        let shared = String(repeating: "b", count: 64)
+        let record = #"""
+        {"ref":{"repo":"org/lyrics","revision":"rev","variant":"A"},"title":"Video A","installed":true,
+        "files":[{"path":"a.safetensors","sha256":"\#(unique)"},{"path":"b.bin","sha256":"\#(shared)"},
+        {"path":"copy.bin","sha256":"\#(shared)"},{"path":"README.md","origin":"org/lyrics@rev"}]}
+        """#
+        let other = #"""
+        {"ref":{"repo":"org/lyrics","revision":"rev","variant":"B"},"installed":false,
+        "files":[{"path":"b.bin","sha256":"\#(shared)"}],"extra":{"keep":true}}
+        """#
+        let index = try write("LyricStudio/library.json", data: Data("[\(record),\(other)]".utf8))
+        let kept = try write("LyricStudio/blobs/" + shared)
+        let keptMarker = try write("LyricStudio/blobs/" + shared + ".ok")
+        let copy = try write("Video/model/a.safetensors")
+        let model = try #require(LyricStudioModel.read(in: directory).first)
+        let git = try #require(model.files.last?.blob)
+        let removed = try ["blobs/" + unique, "blobs/" + unique + ".ok", "blobs/" + unique + ".part",
+                           "blobs/" + git, "prepared/\(model.digest)/weights", "cards/\(model.digest).config.json",
+                           "samples/\(model.digest).mp4"].map { try write("LyricStudio/" + $0) }
+        let downloads = try await store.downloads()
+        #expect(downloads.map(\.model.name) == ["Video A"])
+        #expect(downloads.first?.bytes == 21)
+        try await store.remove(model)
+        #expect(try await store.downloads().isEmpty)
+        #expect(removed.allSatisfy { !fm.fileExists(atPath: $0.path) })
+        for url in [kept, keptMarker, copy] { #expect(try Data(contentsOf: url) == bytes) }
+        let remaining = try JSONSerialization.jsonObject(with: Data(contentsOf: index)) as? NSArray
+        let expected = try JSONSerialization.jsonObject(with: Data("[\(other)]".utf8)) as? NSArray
+        #expect(remaining == expected)
+    }
+
+    @Test func lyricRemovalRefusesRunningStaleAndUnsafeLibraries() async throws {
+        defer { try? fm.removeItem(at: root) }
+        let directory = root.appending(path: "LyricStudio")
+        let store = LyricStudioLibrary(directory: directory, isRunning: { false })
+        let running = LyricStudioLibrary(directory: directory, isRunning: { true })
+        let hash = String(repeating: "e", count: 64)
+        let outside = try write("other/" + hash)
+        let record = #"[{"ref":{"repo":"org/test","revision":"r","variant":"v"},"installed":true,"files":[{"path":"model.bin","sha256":"\#(hash)"}]}]"#
+        let index = try write("LyricStudio/library.json", data: Data(record.utf8))
+        try fm.createSymbolicLink(at: directory.appending(path: "blobs"), withDestinationURL: outside.deletingLastPathComponent())
+        let model = try #require(LyricStudioModel.read(in: directory).first)
+        await #expect(throws: LyricStudioLibrary.Failure.running) { try await running.remove(model) }
+        await #expect(throws: LyricStudioLibrary.Failure.unsafe) { try await store.remove(model) }
+        let changed = Data(record.replacingOccurrences(of: hash, with: "../other/" + hash).utf8)
+        try changed.write(to: index)
+        await #expect(throws: LyricStudioLibrary.Failure.changed) { try await store.remove(model) }
+        let invalid = try #require(LyricStudioModel.read(in: directory).first)
+        await #expect(throws: LyricStudioLibrary.Failure.unsafe) { try await store.remove(invalid) }
+        #expect(try Data(contentsOf: outside) == bytes)
+        #expect(try Data(contentsOf: index) == changed)
+    }
+
     @Test func importPersistsAndDeletionPreservesOriginal() async throws {
         defer { try? fm.removeItem(at: root) }
         let original = try write("external/weights/a.safetensors")
@@ -155,7 +213,7 @@ extension LocalModelImportTests {
             window.center()
             window.makeKeyAndOrderFront(nil)
             defer { window.close() }
-            try await Task.sleep(for: .milliseconds(900))
+            try await Task.sleep(for: .milliseconds(name == "hub-video" ? 5000 : 900))
             let content = try await SCShareableContent.currentProcess
             let target = try #require(content.windows.first { $0.windowID == window.windowNumber })
             let config = SCStreamConfiguration()
@@ -167,6 +225,24 @@ extension LocalModelImportTests {
             let data = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
             try data.write(to: destination.appending(path: name + ".png"))
         }
+        if ProcessInfo.processInfo.environment["FILM_NETWORK_TESTS"] == "1" {
+            let package = try await HuggingFaceCatalog.package("Wan-AI/Wan2.1-T2V-1.3B-Diffusers")
+            let candidate = try #require(package.videoModel)
+            try await capture(VideoRuntimeSetupSheet(model: candidate, manager: manager), name: "diffusers-setup",
+                              title: "Set Up Diffusers", size: NSSize(width: 590, height: 460))
+            try await capture(HuggingFaceBrowser(manager: manager, initialQuery: package.repository),
+                              name: "hub-video", title: "Add from Hugging Face", size: NSSize(width: 1120, height: 780))
+            return
+        }
+        let animate = try #require(PythonVideoRuntime.models.first { $0.pythonRuntime == .animate })
+        let video = VideoGenProject(name: "Motion")
+        video.localModelID = animate.id
+        try await capture(VideoRuntimeSetupSheet(model: animate, manager: manager), name: "wan-setup", title: "Set Up MLX",
+                          size: NSSize(width: 560, height: 460))
+        try await capture(Form { LocalVideoParametersSections(project: video) }.formStyle(.grouped),
+                          name: "wan-animate", title: "Video", size: NSSize(width: 440, height: 610))
+        try await capture(LocalModelManagerView(manager: LocalVideoModelManager(root: root.appending(path: "Empty"))),
+                          name: "lyric-downloads", title: "Models", size: NSSize(width: 560, height: 770))
         try await capture(LocalModelManagerView(manager: manager), name: "local-models", title: "Models",
                           size: NSSize(width: 560, height: 620))
         try await capture(LocalModelImportSheet(manager: manager, onImport: { _ in }), name: "import-models", title: "Models on This Mac",

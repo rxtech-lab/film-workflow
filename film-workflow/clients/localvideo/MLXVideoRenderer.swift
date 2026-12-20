@@ -82,22 +82,36 @@ nonisolated final class MLXVideoRenderer: @unchecked Sendable {
 
     /// Runs the worker to completion. Throws `CancellationError` when stopped
     /// through `cancel()` or task cancellation.
-    func run(_ request: MLXVideoRequest, jobDirectory: URL, onEvent: @escaping EventHandler) async throws -> LocalRenderFrames {
-        guard let workerURL = Self.workerURL, FileManager.default.isExecutableFile(atPath: workerURL.path) else {
-            throw LocalVideoGenError.workerMissing
-        }
+    func run(_ request: MLXVideoRequest, jobDirectory: URL, runtime: PythonVideoRuntime? = nil, image: URL? = nil, motion: URL? = nil, onEvent: @escaping EventHandler) async throws -> LocalRenderFrames {
         let requestURL = jobDirectory.appendingPathComponent("request.json")
-        try JSONEncoder().encode(request).write(to: requestURL, options: .atomic)
-
         let process = Process()
-        process.executableURL = workerURL
-        process.arguments = ["generate", "--request", requestURL.path]
+        let data = try JSONEncoder().encode(request)
+        if let runtime {
+            guard let script = runtime.workerScript else { throw LocalVideoGenError.workerMissing }
+            let root = URL(fileURLWithPath: request.modelDirectory).appending(path: ".mlx")
+            process.executableURL = root.appending(path: "env/bin/python")
+            process.arguments = ["-I", script.path, "generate", requestURL.path]
+            var payload = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+            payload["imagePath"] = image?.path
+            payload["motionPath"] = motion?.path
+            try JSONSerialization.data(withJSONObject: payload).write(to: requestURL, options: .atomic)
+        } else {
+            guard let workerURL = Self.workerURL, Self.isWorkerBundled else { throw LocalVideoGenError.workerMissing }
+            try data.write(to: requestURL, options: .atomic)
+            process.executableURL = workerURL
+            process.arguments = ["generate", "--request", requestURL.path]
+        }
         process.currentDirectoryURL = jobDirectory
         // A clean environment: the worker needs nothing from the user's shell.
         process.environment = [
             "TMPDIR": jobDirectory.path,
             "HOME": NSHomeDirectory(),
         ]
+        if runtime != nil {
+            process.environment?["HF_HUB_OFFLINE"] = "1"
+            process.environment?["MPLCONFIGDIR"] = jobDirectory.path
+            process.environment?["PATH"] = "/usr/bin:/bin"
+        }
         let outPipe = Pipe()
         let errPipe = Pipe()
         let inPipe = Pipe()

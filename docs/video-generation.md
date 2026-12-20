@@ -18,10 +18,10 @@ endpoint forwards requests from older clients to Flowcy.
 An operation created by an early build using a personal Google key must be
 generated again.
 
-## Local generation on this Mac (MLX)
+## Local generation on this Mac
 
 The Video inspector has a **Generate On** picker: **Cloud** (default, the
-Flowcy flow described below) or **This Mac (MLX)**. Local renders never fall
+Flowcy flow described below) or **This Mac**. Local renders never fall
 back to the cloud, never touch `pendingJob*`, and need no subscription. The
 cloud path, `SubscriptionGate` and cloud authorization are unchanged.
 
@@ -41,8 +41,8 @@ weights and configuration, keeping their original relative paths.
 Import works offline. Film Studio clones files on supported APFS volumes
 and copies them when cloning is unavailable.
 
-An exact match for the bundled video catalog becomes available in the video
-editor after verification. Other imports are marked **Library only**.
+The editor discovers compatible video checkpoints from their files. Other
+imports are marked **Library only**.
 Film Studio records their checksums at import so **Verify** can detect later
 changes. Delete and reimport a damaged local copy to replace it.
 **Delete** removes Film Studio’s copy and any partial download after
@@ -54,6 +54,29 @@ The apps migrate legacy directories on access and leave compatibility links.
 On APFS, matching weights with a published SHA-256 can be cloned from an
 existing library and verified locally. Removing a model in one app leaves
 the other apps’ installations intact.
+
+### Discovering video models on Hugging Face
+
+**Add Model** reads task categories from the Hub. Select a task or **All tasks**,
+search by name, and use **Load More** to browse further. Pasting an owner/model
+ID opens that repository directly. Downloads keep the selected revision.
+Compatible Wan fine-tunes can use the existing MLX engines when the configuration
+and auxiliary weights match the trusted checkpoint.
+
+For other publishers and architectures, Film Studio identifies candidate
+text-to-video and image-to-video Diffusers pipelines from the task, model index,
+scheduler, transformer or UNet, VAE and safetensors shards. A model can appear
+as a candidate even when its pipeline needs extra inputs or a newer engine.
+Choose **Set Up Diffusers** after download. Setup uses uv and Python 3.12,
+checks the installed pipeline's input signature and loads the local weights
+on Metal. It runs no code from the repository. Only successful setup enables rendering.
+Isolated adapters, GGUF-only exports and pipelines requiring custom Python code
+cannot run through this engine.
+
+The experimental Diffusers presets use 832 × 480 at 16 fps. Memory figures are
+estimates. Operator support, frame counts and resolution constraints vary by
+pipeline. Setup does not run a full generation. The editor and the
+`video_mlx_setup` tool share the discovered models, engine names and setup status.
 
 ### Local video renderer
 
@@ -78,12 +101,53 @@ every file with its size and SHA-256 (about 17.6 GB in all). Presets are 480p
 - **Repair** re-verifies and fetches only what is missing or damaged.
   **Delete** is refused while a render is using the model.
 
+### Wan 2.2 on Apple silicon (experimental)
+
+Download a listed checkpoint in **Settings → Models → Video Generation**.
+After verification choose **Set Up MLX**, or ask the Film Studio agent to
+set up that model. Setup uses `uv` from Homebrew or `~/.local/bin` to create
+a private Python 3.12 environment under the installed revision's `.mlx/`
+directory. It downloads the pinned dependencies and engine archives,
+checks Metal, and converts the transformer to 4-bit weights. Keep the
+original checkpoint for verification, repair and preprocessing. Setup can
+take several minutes and requires additional space.
+
+| Model | Input alongside prompt | Download | Estimated extra space |
+| --- | --- | ---: | ---: |
+| Wan 2.2 Animate 14B | Character image and driving video | 53.8 GB | 36 GB |
+| Wan 2.2 TI2V 5B | Optional first frame | 34.2 GB | 35 GB |
+| Wan 2.2 T2V A14B | None | 126.2 GB | 85 GB |
+| Wan 2.2 I2V A14B | First frame | 126.2 GB | 85 GB |
+
+In the Video inspector choose **This Mac** and select the model.
+Animate transfers motion from the first 17, 33, 49 or 81 frames and uses
+the driving video's rounded frame rate. It requires at least that many
+frames. Character replacement and Animate 2 are outside this integration.
+All four models produce silent clips with step progress. Intermediate
+previews are available on the bundled Wan 2.1 worker only. Memory and
+storage estimates for Wan 2.2 have not been benchmarked with full weights.
+
+The agent can call `video_mlx_setup` without an open film. Omit arguments
+to list the local catalog, or send
+`{"action":"setup","model_id":"wan2.2-animate-14b"}` after download.
+Poll with `{"action":"status","model_id":"wan2.2-animate-14b"}` until
+`ready` is true. Check `setupStatus` if setup stops before readiness.
+Use `footage_update` to set `generationLocation` to `local`, `localModelId`,
+and any required `localImagePath` and `localMotionPath` under the film's
+`Media/` directory. Run `video_generate` to create a take.
+
+`WanWorker.py` loads [mlx-video](https://github.com/Blaizzy/mlx-video/tree/87db56a51758fefb748a359b90a5283bb8ba4837)
+and, for Animate, [Spielberg](https://github.com/dtellz/spielberg/tree/f692f93d73af996169244e9d8fa0178d6383f0d6).
+The adapter uses the official Animate safetensors shards, the local UMT5
+tokenizer and ONNX pose files. Setup logs are in `.mlx/setup.log`.
+The worker emits RGB frames for Film Studio's existing encoder.
+
 ### Rendering
 
 - `LocalVideoGenerationQueue.shared` runs one render at a time for the whole
   app. Closing a film, deleting the video item or quitting cancels the render.
   Under memory pressure, previews are switched off.
-- `MLXVideoRenderer` starts the bundled `MLXVideoWorker` helper in
+- For Wan 2.1, `MLXVideoRenderer` starts the bundled `MLXVideoWorker` helper in
   `Contents/MacOS` with a clean environment and a JSON request.
   - The worker reports stage, step, preview, memory and frames events as JSON
     lines on stdout, and accepts `cancel` / `disablePreviews` on stdin.
@@ -94,8 +158,7 @@ every file with its size and SHA-256 (about 17.6 GB in all). Presets are 480p
 - `LocalVideoEncoder` writes an H.264 MP4 (BT.709) with AVFoundation and
   validates the file before import: track, size, fps, duration, and frames
   decoding at the start, middle and end. The take is saved through
-  `ProjectStorage` with `providerName "mlx"`, and the gallery shows an
-  **MLX** badge.
+  `ProjectStorage` with the corresponding MLX or Diffusers provider and gallery badge.
 - Before a render starts, `localRenderRecord` is written to the project. If
   the app quits mid-render, the inspector offers **Restart** (local renders
   can't be resumed) or **Discard**. Cloud **Resume** is cloud-only.

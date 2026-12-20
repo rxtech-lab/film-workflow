@@ -7,6 +7,11 @@ struct LocalModelManagerView: View {
     @State private var browsing = false
     @Environment(\.dismiss) private var dismiss
     var manager = LocalVideoModelManager.shared
+    var lyricLibrary = LyricStudioLibrary.shared
+    @State private var lyricDownloads: [LyricStudioLibrary.Download] = []
+    @State private var pendingLyricRemoval: LyricStudioModel?
+    @State private var deleting = false
+    @State private var lyricLoadError: String?
     @State private var pendingRemoval: (any ModelPackage)?
     @State private var status: StatusMessage?
     @State private var errorMessage: String?
@@ -33,6 +38,14 @@ struct LocalModelManagerView: View {
                 library
             }
         }
+        .disabled(deleting)
+        .overlay {
+            if deleting {
+                ProgressView("Deleting model…")
+                    .padding(20)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
         .sheet(isPresented: $browsing) { HuggingFaceBrowser(manager: manager) }
         .sheet(isPresented: $importing) {
             LocalModelImportSheet(manager: manager) { name in
@@ -52,6 +65,10 @@ struct LocalModelManagerView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: status)
         .onAppear { manager.refresh() }
+        .task { await refreshLyricDownloads() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await refreshLyricDownloads() }
+        }
         .confirmationDialog(
             "Delete \(pendingRemoval?.displayName ?? "")?",
             isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
@@ -96,7 +113,7 @@ struct LocalModelManagerView: View {
                 } label: {
                     Label("Models on This Mac", systemImage: "internaldrive")
                 }
-                ForEach(manager.packages) { package in
+                ForEach(manager.packages.filter { $0.videoModel == nil }) { package in
                     LocalModelManagerRow(model: package, manager: manager) { pendingRemoval = package }
                 }
             } header: {
@@ -105,14 +122,18 @@ struct LocalModelManagerView: View {
                 Text("Only models with a supported renderer appear in the video editor.")
             }
 
-            ForEach(LocalVideoModelCatalog.all) { model in
-                Section {
+            if !lyricDownloads.isEmpty || lyricLoadError != nil {
+                lyricSection
+            }
+
+            Section {
+                ForEach(manager.videoModels) { model in
                     LocalModelManagerRow(model: model, manager: manager) { pendingRemoval = model }
-                } header: {
-                    Text("Video Generation")
-                } footer: {
-                    Text("\(model.license) license")
                 }
+            } header: {
+                Text("Video Generation")
+            } footer: {
+                Text("Expand a model to check its requirements. Complete setup before rendering with a new pipeline.")
             }
 
             Section {
@@ -133,6 +154,65 @@ struct LocalModelManagerView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var lyricSection: some View {
+        Section("Downloaded by Lyric Studio") {
+            if let lyricLoadError {
+                Label(lyricLoadError, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+            }
+            ForEach(lyricDownloads) { download in
+                let model = download.model
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(model.name).font(.headline).textSelection(.enabled)
+                        Text([model.ref.repo, model.ref.revision.map { String($0.prefix(7)) }]
+                            .compactMap { $0 }.joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
+                    Spacer()
+                    Text(download.bytes.formatted(.byteCount(style: .file))).foregroundStyle(.secondary).fixedSize()
+                    Button("Delete…", role: .destructive) { pendingLyricRemoval = model }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .confirmationDialog(
+            "Delete \(pendingLyricRemoval?.name ?? "") from Lyric Studio?",
+            isPresented: Binding(get: { pendingLyricRemoval != nil }, set: { if !$0 { pendingLyricRemoval = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingLyricRemoval
+        ) { model in
+            Button("Delete Model", role: .destructive) { removeLyricDownload(model) }
+            Button("Cancel", role: .cancel) { pendingLyricRemoval = nil }
+        } message: { _ in
+            Text("Lyric Studio will need to download this model again to use it. Files shared with other models and copies imported into Film Studio are kept.")
+        }
+    }
+
+    private func refreshLyricDownloads() async {
+        do {
+            lyricDownloads = try await lyricLibrary.downloads()
+            lyricLoadError = nil
+        } catch {
+            lyricDownloads = []
+            lyricLoadError = error.localizedDescription
+        }
+    }
+
+    private func removeLyricDownload(_ model: LyricStudioModel) {
+        pendingLyricRemoval = nil
+        deleting = true
+        Task {
+            defer { deleting = false }
+            do {
+                try await lyricLibrary.remove(model)
+                flash(StatusMessage(text: String(localized: "\(model.name) deleted"), systemImage: "trash"))
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+            await refreshLyricDownloads()
+        }
     }
 
     private func remove(_ model: any ModelPackage) {
@@ -161,30 +241,41 @@ private struct LocalModelManagerRow: View {
 
     @State private var showCancelConfirm = false
     @State private var tested = false
-    private var importedFrom: String? { (model as? HubModelPackage)?.importedFrom }
+    @State private var setupModel: LocalVideoModelDescriptor?
+    private var importedFrom: String? { manager.packages.first { $0.id == model.id }?.importedFrom }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(model.displayName).font(.headline).textSelection(.enabled)
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
                     if let importedFrom {
-                        Text("Imported from \(importedFrom) · Library only").font(.caption).foregroundStyle(.secondary)
+                        Text(model is HubModelPackage ? "Imported from \(importedFrom) · Library only" : "Imported from \(importedFrom)").foregroundStyle(.secondary)
                     } else {
                         Link(destination: HuggingFaceCatalog.base.appending(path: model.repository).appending(path: "tree/\(model.revision)")) {
-                            Text("Hugging Face ↗  ·  \(model.revision.prefix(7))").font(.caption)
+                            Text("Hugging Face ↗  ·  \(model.revision.prefix(7))")
                         }
                     }
+                    Spacer()
+                    Text(bytes(model.downloadSize)).foregroundStyle(.secondary).fixedSize()
                 }
-                Spacer()
-                Text(bytes(model.downloadSize)).foregroundStyle(.secondary).fixedSize()
+                .font(.callout)
+                phaseView
+                if let video = model as? LocalVideoModelDescriptor {
+                    Text(video.summary).font(.callout).foregroundStyle(.secondary)
+                    DisclosureGroup("Requirements") { requirements(video) }
+                    Text("\(video.license) license").font(.caption).foregroundStyle(.secondary)
+                }
             }
-            phaseView
-            if let video = model as? LocalVideoModelDescriptor {
-                DisclosureGroup("Requirements") { requirements(video) }
+            .padding(.vertical, 4)
+        } label: {
+            HStack {
+                Text(model.displayName).font(.headline).lineLimit(2).truncationMode(.middle)
+                    .help(model.displayName).textSelection(.enabled)
+                Spacer()
+                status.font(.callout).fixedSize()
             }
         }
-        .padding(.vertical, 4)
+        .sheet(item: $setupModel) { VideoRuntimeSetupSheet(model: $0, manager: manager) }
         .onChange(of: manager.phase(for: model).isBusy) { _, busy in
             if busy { tested = false }
         }
@@ -193,6 +284,36 @@ private struct LocalModelManagerRow: View {
             Button("Keep Downloading", role: .cancel) {}
         } message: {
             Text("Downloaded data will be deleted. An installed version stays available.")
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        switch manager.phase(for: model) {
+        case .notInstalled:
+            Text("Not installed").foregroundStyle(.secondary)
+        case .downloading:
+            Label("Downloading", systemImage: "arrow.down.circle").foregroundStyle(.tint)
+        case .paused:
+            Label("Download paused", systemImage: "pause.circle").foregroundStyle(.secondary)
+        case .verifying:
+            Label("Verifying files", systemImage: "checkmark.shield").foregroundStyle(.tint)
+        case .ready:
+            if let video = model as? LocalVideoModelDescriptor, manager.setupRequired(video) {
+                if manager.configuringID == video.id {
+                    ProgressView().controlSize(.small)
+                    Text("Setting up…")
+                } else {
+                    Button(video.pythonRuntime?.isDiffusers == true ? "Set Up Diffusers…" : "Set Up MLX…") { setupModel = video }
+                }
+            } else {
+                Label(tested ? "Checksums passed" : (importedFrom != nil ? "Imported" : (model is HubModelPackage ? "Downloaded" : "Ready")),
+                  systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+        case .damaged:
+            Label("Some files need repair", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        case .failed:
+            Label("Download failed", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
         }
     }
 
@@ -217,7 +338,6 @@ private struct LocalModelManagerRow: View {
         switch manager.phase(for: model) {
         case .notInstalled:
             HStack {
-                Text("Not installed").foregroundStyle(.secondary)
                 Spacer()
                 if model is HubModelPackage || FileManager.default.fileExists(atPath: manager.modelDirectory(model).path) { deleteButton }
                 if importedFrom == nil {
@@ -232,8 +352,6 @@ private struct LocalModelManagerRow: View {
             downloadProgress(progress, paused: true)
         case .verifying(let progress):
             VStack(alignment: .leading, spacing: 6) {
-                Label("Verifying files", systemImage: "checkmark.shield")
-                    .font(.subheadline.weight(.medium))
                 ProgressView(value: progress.fraction)
                 Text(String(localized: "\(Int(progress.fraction * 100))% · \(bytes(progress.verifiedBytes)) of \(bytes(progress.totalBytes))\(progress.currentFile.isEmpty ? "" : " · " + progress.currentFile)"))
                     .font(.caption.monospacedDigit())
@@ -241,8 +359,6 @@ private struct LocalModelManagerRow: View {
             }
         case .ready(let installed):
             HStack {
-                Label(tested ? "Checksums passed" : (importedFrom != nil ? "Imported" : (model is HubModelPackage ? "Downloaded" : "Ready")),
-                      systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 Spacer()
                 Button { NSWorkspace.shared.open(installed.directory) } label: { Image(systemName: "folder") }
                     .help("Show files in Finder")
@@ -253,10 +369,9 @@ private struct LocalModelManagerRow: View {
                 .help("Verify the size and checksum of every model file")
                 deleteButton
             }
+            .disabled(manager.configuringID == model.id)
         case .damaged(_, let problems):
             VStack(alignment: .leading, spacing: 6) {
-                Label("Some files need repair", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
                 ForEach(problems, id: \.self) { problem in
                     Text(problem.description).font(.caption).foregroundStyle(.secondary)
                 }
@@ -286,22 +401,29 @@ private struct LocalModelManagerRow: View {
 
     private func downloadProgress(_ progress: LocalModelDownloadProgress, paused: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Label(paused ? "Download paused" : "Downloading", systemImage: paused ? "pause.circle" : "arrow.down.circle")
-                .font(.subheadline.weight(.medium))
             ProgressView(value: progress.fraction)
             HStack {
-                Text(String(localized: "\(Int(progress.fraction * 100))% · \(bytes(progress.downloadedBytes)) of \(bytes(progress.totalBytes))"))
+                Text(progress.fraction, format: .percent.precision(.fractionLength(1)))
+                Text("\(bytes(progress.downloadedBytes)) of \(bytes(progress.totalBytes))")
+                Spacer()
                 if !paused, let rate = progress.bytesPerSecond {
-                    Text("· \(bytes(Int64(rate)))/s")
-                }
-                if !paused, let eta = progress.etaSeconds {
-                    Text("· \(Self.remaining(eta)) left")
+                    Text("\(bytes(Int64(rate)))/s")
                 }
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
-            if !progress.currentFile.isEmpty, !paused {
-                Text(progress.currentFile).font(.caption2).foregroundStyle(.tertiary)
+            if !paused {
+                HStack {
+                    Text(progress.currentFile).lineLimit(1).truncationMode(.middle)
+                        .help(progress.currentFile).foregroundStyle(.secondary)
+                    Spacer()
+                    if let eta = progress.etaSeconds {
+                        Text("\(Self.remaining(eta)) left").monospacedDigit().fixedSize()
+                    } else if progress.downloadedBytes < progress.totalBytes {
+                        Text("Estimating time remaining…").foregroundStyle(.secondary).fixedSize()
+                    }
+                }
+                .font(.callout)
             }
             HStack {
                 Spacer()
@@ -324,6 +446,6 @@ private struct LocalModelManagerRow: View {
         let formatter = DateComponentsFormatter()
         formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute, .second]
         formatter.unitsStyle = .abbreviated
-        return formatter.string(from: seconds) ?? ""
+        return formatter.string(from: seconds.rounded(.up)) ?? ""
     }
 }

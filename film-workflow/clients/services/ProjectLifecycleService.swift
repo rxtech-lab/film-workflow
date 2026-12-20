@@ -88,6 +88,11 @@ enum ProjectLifecycleService {
             for path in p.googleReferenceImagePaths { storage.deleteFile(at: path) }
             if let path = p.googleFirstFrameImagePath { storage.deleteFile(at: path) }
             if let path = p.googleLastFrameImagePath { storage.deleteFile(at: path) }
+            for path in [p.localImagePath, p.localMotionPath, p.localRenderRecord?.imagePath, p.localRenderRecord?.motionPath].compactMap({ $0 }) {
+                if let url = try? VideoGenerationService.localInput(path, required: true, storage: storage) {
+                    try? FileManager.default.removeItem(at: url)
+                }
+            }
             context.delete(p)
         case .remotion:
             guard let p = try? context.fetch(FetchDescriptor<RemotionProject>(predicate: #Predicate { $0.id == id })).first else { return }

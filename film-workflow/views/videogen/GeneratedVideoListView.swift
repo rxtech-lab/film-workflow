@@ -117,7 +117,7 @@ private struct GeneratedVideoCard: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if file.isLocal {
-                        Text("MLX")
+                        Text(file.providerName == "diffusers" ? "Diffusers" : "MLX")
                             .font(.caption2.weight(.bold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)

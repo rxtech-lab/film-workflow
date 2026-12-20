@@ -17,6 +17,8 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
     let provider: String
     let files: [File]
     let video: LocalVideoModelDescriptor?
+    let pipelineClass: String?
+    let videoTask: String?
     let id: String
     var size: Int64 { files.reduce(0) { $0 + $1.size } }
 
@@ -34,7 +36,7 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
     private static let companions = Set(["json", "model", "txt", "tiktoken", "vocab", "jinja", "yaml", "yml"])
     private static func include(_ path: String) -> Bool {
         let ext = (path as NSString).pathExtension.lowercased()
-        return HuggingFaceCatalog.weights.contains(ext) || companions.contains(ext) || path == "LICENSE"
+        return path.hasPrefix("process_checkpoint/pose2d/vitpose_h_wholebody.onnx/") || HuggingFaceCatalog.weights.contains(ext) || companions.contains(ext) || path == "LICENSE"
     }
 
     /// Resolve Hub's snapshot links, but never follow a link outside the
@@ -49,7 +51,7 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
         return File(path: path, url: resolved, size: Int64(size), digest: digest)
     }
 
-    init(name: String, provider: String, files: [File], catalog: [LocalVideoModelDescriptor] = LocalVideoModelCatalog.all) throws {
+    init(name: String, provider: String, files: [File], catalog: [LocalVideoModelDescriptor] = LocalVideoModelCatalog.bundled) throws {
         guard !files.isEmpty else { throw CatalogError.noWeights }
         let entries = files.sorted { $0.path < $1.path }
         try HubModelPackage.validateLayout(entries.map { ($0.path, $0.size) })
@@ -58,9 +60,22 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
         self.name = name
         self.provider = provider
         let paths = Dictionary(uniqueKeysWithValues: entries.map { ($0.path, $0) })
+        func metadata(_ path: String) -> [String: Any]? {
+            guard let file = paths[path], file.size <= 1_048_576,
+                  let data = try? Data(contentsOf: file.url) else { return nil }
+            return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        }
+        let pipeline = metadata("model_index.json")?["_class_name"] as? String
+        self.pipelineClass = pipeline
+        var task = HubModelPackage.videoTask(for: pipeline)
+        if task == nil, pipeline != nil, let vae = metadata("vae/config.json"),
+           vae.keys.contains(where: { $0.contains("temporal") }) {
+            task = paths["image_encoder/config.json"] == nil ? "text-to-video" : "image-to-video"
+        }
+        self.videoTask = task
         let video = catalog.first { model in
             model.repository.lowercased() == name.lowercased() ||
-            model.files.allSatisfy { paths[$0.path] != nil }
+            model.files.allSatisfy { paths[$0.path]?.size == $0.size }
         }
         self.video = video
         if let video {
@@ -68,7 +83,7 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
                 guard let input = paths[expected.path], input.size == expected.size else {
                     throw Failure.incompatible(expected.path)
                 }
-                return File(path: input.path, url: input.url, size: input.size, digest: expected.sha256)
+                return File(path: input.path, url: input.url, size: input.size, digest: expected.digest)
             }
         } else {
             self.files = entries
@@ -114,24 +129,6 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
         let installed: [Model]
     }
 
-    private struct LyricModel: Decodable {
-        struct Ref: Decodable { let repo: String }
-        struct Entry: Decodable {
-            let path: String
-            let origin: String?
-            let sha256: String?
-            let size: Int64?
-            var blob: String {
-                if let sha256 { return sha256 }
-                let hash = SHA256.hash(data: Data(((origin ?? "") + "/" + path).utf8))
-                return "git-" + hash.prefix(16).map { String(format: "%02x", $0) }.joined()
-            }
-        }
-        let ref: Ref
-        let installed: Bool
-        let files: [Entry]
-    }
-
     static func discover(root: URL = SharedModelStorage.root,
                          hub: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".cache/huggingface/hub")) -> [Self] {
         let rx = root.appending(path: "RxCode")
@@ -147,8 +144,7 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
                 }
             }
         }
-        if let data = try? Data(contentsOf: lyrics.appending(path: "library.json")),
-           let index = try? JSONDecoder().decode([LyricModel].self, from: data) {
+        if let index = try? LyricStudioModel.read(in: lyrics) {
             let blobs = lyrics.appending(path: "blobs")
             for item in index where item.installed && HubModelPackage.validRepo(item.ref.repo) {
                 let files = try? item.files.filter { include($0.path) }.map { entry in
@@ -198,7 +194,10 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
                     progress(.init(verifiedBytes: done + count, totalBytes: total, currentFile: file.path))
                 }
             }
-            if let digest = file.digest, hash != digest { throw Failure.invalidFile(file.path) }
+            if let digest = file.digest {
+                let actual = digest.count == 40 ? try FileHasher.gitBlob(of: destination) : hash
+                guard actual == digest else { throw Failure.invalidFile(file.path) }
+            }
             fingerprint.update(data: Data((file.path + "\0" + hash).utf8))
             metadata.append(LocalModelFile(path: file.path, size: file.size, sha256: hash,
                 component: file.component))
@@ -206,7 +205,7 @@ nonisolated struct LocalModelSource: Identifiable, Sendable {
         }
         if let video { return video }
         let revision = fingerprint.finalize().prefix(20).map { String(format: "%02x", $0) }.joined()
-        let package = HubModelPackage(repository: name, revision: revision, files: metadata, task: nil, importedFrom: provider)
+        let package = HubModelPackage(repository: name, revision: revision, files: metadata, task: videoTask, importedFrom: provider, pipelineClass: pipelineClass)
         try package.validate()
         return package
     }

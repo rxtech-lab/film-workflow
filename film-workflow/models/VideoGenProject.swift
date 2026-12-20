@@ -49,6 +49,8 @@ final class VideoGenProject: GroupableProject {
     var localSampleSteps: Int = 30
     var localUseSeed: Bool = false
     var localSeed: Int = 0
+    var localImagePath: String?
+    var localMotionPath: String?
     /// JSON-encoded `LocalRenderRecord` for a local render that started and
     /// has not finished. Survives a quit or a closed film so the inspector can
     /// offer Restart with the same settings. Never shares fields with the
@@ -164,10 +166,29 @@ nonisolated struct LocalRenderRecord: Codable, Equatable, Sendable {
     var steps: Int
     var seed: Int
     var startedAt: Date
+    var imagePath: String?
+    var motionPath: String?
     /// Relative path of a video already imported into the film whose take
     /// record failed to save. Removed (or adopted) on the next attempt.
     var importedVideoPath: String?
     var importedThumbnailPath: String?
     /// Last failure, shown next to Retry.
     var failureMessage: String?
+}
+
+extension VideoGenProject {
+    /// Take a private copy, including when the agent points to another take.
+    @MainActor
+    func replaceLocalInput(with url: URL?, motion: Bool, storage: ProjectStorage) throws {
+        let previous = motion ? localMotionPath : localImagePath
+        let path = try url.map {
+            try storage.copyFile(from: $0, kind: motion ? .videos : .images, fallbackExtension: motion ? "mp4" : "png")
+        }
+        if motion { localMotionPath = path } else { localImagePath = path }
+        updatedAt = Date()
+        if let previous, previous != localRenderRecord?.imagePath, previous != localRenderRecord?.motionPath,
+           let old = try? VideoGenerationService.localInput(previous, required: true, storage: storage) {
+            try? FileManager.default.removeItem(at: old)
+        }
+    }
 }

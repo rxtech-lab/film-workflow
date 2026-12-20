@@ -24,15 +24,28 @@ extension VideoGenerationService {
             discardOrphan(stale, project: project, storage: storage)
         }
 
+        let requestedID = record?.modelID ?? project.localModelID
+        if (requestedID.hasPrefix("hf-") || requestedID.hasPrefix("local-")),
+           LocalVideoModelCatalog.model(id: requestedID) == nil {
+            throw LocalVideoGenError.modelNotReady(requestedID)
+        }
         LocalVideoSettings.clamp(project)
         let prompt = (record?.prompt ?? project.prompt).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty else { throw VideoGenError.missingConfig }
 
         let model = LocalVideoModelCatalog.resolved(id: record?.modelID ?? project.localModelID)
         if let issue = manager.compatibilityIssue(for: model) { throw LocalVideoGenError.unsupportedMac(issue) }
+        if manager.configuringID != nil { throw LocalModelDownloadError.modelInUse }
+        if manager.setupRequired(model) {
+            throw LocalVideoGenError.workerFailed(String(localized: "Finish local video setup in Settings → Models before rendering."))
+        }
         guard let installation = manager.readyInstallation(for: model) else {
             throw LocalVideoGenError.modelNotReady(model.displayName)
         }
+        let imagePath = model.pythonRuntime?.acceptsImage == true ? (record == nil ? project.localImagePath : record?.imagePath) : nil
+        let motionPath = model.pythonRuntime?.needsMotion == true ? (record == nil ? project.localMotionPath : record?.motionPath) : nil
+        let image = try localInput(imagePath, required: model.pythonRuntime?.requiresImage == true, storage: storage)
+        let motion = try localInput(motionPath, required: model.pythonRuntime?.needsMotion == true, storage: storage)
         let preset = model.preset(id: record?.presetID ?? project.localPresetID) ?? model.defaultPreset
         try checkMemory(for: preset, model: model, hardware: manager.hardware)
 
@@ -45,14 +58,14 @@ extension VideoGenerationService {
         // from here on leaves enough behind to restart with the same settings.
         var pending = LocalRenderRecord(jobID: jobID, prompt: prompt, modelID: model.id,
                                         modelRevision: installation.revision, presetID: preset.id,
-                                        steps: steps, seed: seed, startedAt: Date())
+                                        steps: steps, seed: seed, startedAt: Date(), imagePath: imagePath, motionPath: motionPath)
         project.localRenderRecord = pending
         project.updatedAt = Date()
         try? context.save()
 
         let job = LocalRenderJob(jobID: jobID, documentID: documentID, videoProjectID: project.id,
                                  projectName: project.name, model: model, installation: installation,
-                                 preset: preset, prompt: prompt, steps: steps, seed: UInt64(seed))
+                                 preset: preset, prompt: prompt, steps: steps, seed: UInt64(seed), image: image, motion: motion)
 
         do {
             return try await queue.perform(job) { ticket in
@@ -101,6 +114,20 @@ extension VideoGenerationService {
 
     // MARK: - Steps
 
+    static func localInput(_ path: String?, required: Bool, storage: ProjectStorage) throws -> URL? {
+        if path == nil && !required { return nil }
+        let base = storage.packageURL.resolvingSymlinksInPath()
+        let media = base.appending(path: "Media").path + "/"
+        guard let path, path.hasPrefix("Media/") else {
+            throw LocalVideoGenError.workerFailed(String(localized: "Select the required image or driving video."))
+        }
+        let url = storage.absoluteURL(for: path).standardizedFileURL.resolvingSymlinksInPath()
+        guard url.path.hasPrefix(media), url.path == base.appending(path: path).path, (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else {
+            throw LocalVideoGenError.workerFailed(String(localized: "The source file is missing from this film. Choose it again."))
+        }
+        return url
+    }
+
     private static func checkMemory(for preset: LocalVideoPreset, model: LocalVideoModelDescriptor,
                                     hardware: LocalVideoHardware) throws {
         // Leave room for macOS and the editor itself.
@@ -142,7 +169,7 @@ extension VideoGenerationService {
             thumbnailFilePath: thumbnailPath,
             prompt: record.prompt,
             modelID: model.id,
-            providerName: "mlx",
+            providerName: model.pythonRuntime?.isDiffusers == true ? "diffusers" : "mlx",
             durationSeconds: probed?.duration ?? 0,
             width: probed?.width ?? 0,
             height: probed?.height ?? 0,

@@ -53,7 +53,7 @@ nonisolated struct LocalModelDownloadProgress: Equatable, Sendable {
     var fraction: Double { totalBytes > 0 ? min(1, Double(downloadedBytes) / Double(totalBytes)) : 0 }
 
     var etaSeconds: Double? {
-        guard let rate = bytesPerSecond, rate > 1 else { return nil }
+        guard let rate = bytesPerSecond, rate.isFinite, rate > 0, downloadedBytes < totalBytes else { return nil }
         return Double(max(0, totalBytes - downloadedBytes)) / rate
     }
 }
@@ -112,7 +112,11 @@ final class LocalVideoModelManager {
         }
     }
 
-    private(set) var packages: [HubModelPackage] = []
+    private(set) var packages: [HubModelPackage] = [] {
+        didSet { discoveredModels = packages.compactMap { $0.videoModel } }
+    }
+    private(set) var discoveredModels: [LocalVideoModelDescriptor] = []
+    var videoModels: [LocalVideoModelDescriptor] { discoveredModels + LocalVideoModelCatalog.bundled }
     private(set) var phases: [String: Phase] = [:]
     /// Set while a full checksum pass runs on an installed model.
     private(set) var checkingModelID: String?
@@ -131,6 +135,51 @@ final class LocalVideoModelManager {
         refresh()
     }
 
+    private(set) var configuringID: String?
+    private(set) var setupMessage = ""
+    private(set) var setupFailures: [String: String] = [:]
+
+    func setupRequired(_ model: LocalVideoModelDescriptor) -> Bool {
+        guard let runtime = model.pythonRuntime, case .ready(let installation) = phase(for: model) else { return false }
+        return configuringID == model.id || !runtime.isPrepared(installation)
+    }
+
+    func configureRuntime(_ model: LocalVideoModelDescriptor) throws {
+        guard let runtime = model.pythonRuntime, case .ready(let installation) = phase(for: model),
+              installation.revision == model.revision, quickProblems(model, installed: installation).isEmpty else {
+            throw LocalVideoGenError.modelNotReady(model.displayName)
+        }
+        guard configuringID == nil, tasks[model.id] == nil, !LocalVideoGenerationQueue.shared.isBusy else {
+            throw LocalModelDownloadError.modelInUse
+        }
+        if runtime.isPrepared(installation) { return }
+        if let issue = compatibilityIssue(for: model) { throw LocalVideoGenError.unsupportedMac(issue) }
+        guard availableDiskBytes() >= runtime.setupBytes else {
+            throw LocalVideoGenError.workerFailed(String(localized: "Free more space for local video setup."))
+        }
+        setupFailures[model.id] = nil
+        configuringID = model.id
+        setupMessage = String(localized: "Preparing video runtime…")
+        tasks[model.id] = Task {
+            defer {
+                tasks[model.id] = nil
+                configuringID = nil
+                setupMessage = ""
+            }
+            do {
+                try await Task.detached(priority: .utility) { [self] in
+                    try await runtime.prepare(installation) { message in
+                        Task { @MainActor in
+                            if self.configuringID == model.id { self.setupMessage = message }
+                        }
+                    }
+                }.value
+            } catch {
+                setupFailures[model.id] = error.localizedDescription
+            }
+        }
+    }
+
     // MARK: - Queries
 
     func phase(for model: any ModelPackage) -> Phase {
@@ -140,6 +189,11 @@ final class LocalVideoModelManager {
     /// The installation a render may load from, or nil when the model is not
     /// ready. Never returns a damaged or in-progress install.
     func readyInstallation(for model: LocalVideoModelDescriptor) -> InstalledLocalModel? {
+        if let runtime = model.pythonRuntime {
+            guard configuringID != model.id, case .ready(let installed) = phase(for: model),
+                  installed.revision == model.revision, runtime.isPrepared(installed) else { return nil }
+            return installed
+        }
         if case .ready(let installed) = phase(for: model) { return installed }
         // An update or repair being downloaded leaves the active version usable.
         if phase(for: model).isBusy || isPaused(model), let installed = activeInstallation(model),
@@ -194,7 +248,7 @@ final class LocalVideoModelManager {
             try JSONEncoder().encode(package).write(to: folder.appending(path: "package.json"), options: .atomic)
             packages.insert(package, at: 0)
         }
-        install(package)
+        install(package.videoModel.map { $0 as any ModelPackage } ?? package)
     }
 
     /// Rebuild model phases from manifests and file sizes without hashing.
@@ -208,7 +262,7 @@ final class LocalVideoModelManager {
             return package
         }.sorted { $0.repository < $1.repository }
         for package in packages where tasks[package.id] == nil { phases[package.id] = diskPhase(package) }
-        for model in LocalVideoModelCatalog.all where tasks[model.id] == nil {
+        for model in LocalVideoModelCatalog.bundled where tasks[model.id] == nil {
             phases[model.id] = diskPhase(model)
         }
     }
@@ -290,7 +344,7 @@ final class LocalVideoModelManager {
     /// paused download and repairs a damaged install: files already present
     /// and matching their checksum are kept, everything else is fetched.
     func install(_ model: any ModelPackage) {
-        guard tasks[model.id] == nil, (model as? HubModelPackage)?.importedFrom == nil else { return }
+        guard tasks[model.id] == nil, !model.id.hasPrefix("local-") else { return }
         if let video = model as? LocalVideoModelDescriptor, let issue = compatibilityIssue(for: video) { phases[model.id] = .failed(issue); return }
         phases[model.id] = .downloading(.init(downloadedBytes: stagedBytes(model), totalBytes: model.downloadSize, bytesPerSecond: nil, currentFile: ""))
         pauseRequested.remove(model.id)
@@ -342,6 +396,7 @@ final class LocalVideoModelManager {
         if FileManager.default.fileExists(atPath: directory.path) {
             try FileManager.default.removeItem(at: directory)
         }
+        setupFailures[model.id] = nil
         packages.removeAll { $0.id == model.id }
         phases[model.id] = .notInstalled
     }
@@ -454,30 +509,39 @@ final class LocalVideoModelManager {
     private func downloadMissing(_ model: any ModelPackage, staging: URL) async throws {
         let downloader = HuggingFaceDownloader()
         defer { downloader.finish() }
-        let meter = TransferMeter()
         let total = model.downloadSize
-        var completed: Int64 = 0
+        var staged = stagedBytes(model)
+        let meter = TransferMeter(staged: staged, total: total)
+        let modelID = model.id
+        phases[modelID] = .downloading(meter.snapshot())
+        // Sample the latest bytes instead of queuing a MainActor job per network chunk.
+        // The final snapshot and phase changes bypass this timer.
+        let updates = Task {
+            while !Task.isCancelled {
+                try await Task.sleep(for: .milliseconds(500))
+                try Task.checkCancellation()
+                let progress = meter.snapshot()
+                if phases[modelID] != .downloading(progress) {
+                    phases[modelID] = .downloading(progress)
+                }
+            }
+        }
+        defer { updates.cancel() }
         for file in model.files {
             let dest = staging.appendingPathComponent(file.path)
             if FileManager.default.fileExists(atPath: dest.path), HuggingFaceDownloader.fileSize(dest) == file.size {
-                completed += file.size
                 continue
             }
             try Task.checkCancellation()
             let part = Self.partURL(dest)
-            let base = completed
+            // Count all previously staged files, including files later in the manifest.
+            let base = staged - HuggingFaceDownloader.fileSize(part)
             var attempt = 0
             while true {
                 try Task.checkCancellation()
                 do {
-                    try await downloader.download(model.downloadURL(for: file), to: part, expectedSize: file.size) { [weak self] bytes in
-                        let progressBytes = base + bytes
-                        Task { @MainActor [weak self] in
-                            guard let self, self.tasks[model.id] != nil, !Task.isCancelled else { return }
-                            let rate = meter.record(progressBytes)
-                            self.phases[model.id] = .downloading(.init(downloadedBytes: progressBytes, totalBytes: total,
-                                                                       bytesPerSecond: rate, currentFile: file.path))
-                        }
+                    try await downloader.download(model.downloadURL(for: file), to: part, expectedSize: file.size) { bytes in
+                        meter.record(base + bytes, file: file.path)
                     }
                     break
                 } catch let error as URLError where error.code != .cancelled && attempt < 4 {
@@ -487,7 +551,7 @@ final class LocalVideoModelManager {
                 }
             }
             try FileManager.default.moveItem(at: part, to: dest)
-            completed += file.size
+            staged = base + file.size
         }
         phases[model.id] = .downloading(.init(downloadedBytes: total, totalBytes: total, bytesPerSecond: nil, currentFile: ""))
     }
@@ -587,16 +651,31 @@ final class LocalVideoModelManager {
 nonisolated final class TransferMeter: @unchecked Sendable {
     private let lock = NSLock()
     private var samples: [(time: TimeInterval, bytes: Int64)] = []
-    private let window: TimeInterval
+    private var progress: LocalModelDownloadProgress
 
-    init(window: TimeInterval = 5) { self.window = window }
+    init(staged: Int64, total: Int64) {
+        progress = .init(downloadedBytes: staged, totalBytes: total, bytesPerSecond: nil, currentFile: "")
+    }
 
-    func record(_ bytes: Int64, at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Double? {
+    func record(_ bytes: Int64, file: String) {
         lock.withLock {
+            // A server may ignore a resume request and restart the file.
+            if bytes < progress.downloadedBytes { samples.removeAll() }
+            progress.downloadedBytes = bytes
+            progress.currentFile = file
+        }
+    }
+
+    func snapshot(at time: TimeInterval = ProcessInfo.processInfo.systemUptime) -> LocalModelDownloadProgress {
+        lock.withLock {
+            let bytes = progress.downloadedBytes
             samples.append((time, bytes))
-            samples.removeAll { time - $0.time > window }
-            guard let first = samples.first, time - first.time >= 0.5 else { return nil }
-            return Double(bytes - first.bytes) / (time - first.time)
+            samples.removeAll { time - $0.time > 5 }
+            progress.bytesPerSecond = nil
+            if let first = samples.first, time - first.time >= 0.5, bytes > first.bytes {
+                progress.bytesPerSecond = Double(bytes - first.bytes) / (time - first.time)
+            }
+            return progress
         }
     }
 }

@@ -44,6 +44,49 @@ struct SharedModelStorageTests {
         #expect(try Data(contentsOf: source) == bytes)
     }
 
+    @Test func cardsWithoutWeightsKeepMetadataAndReadme() throws {
+        let data = Data(#"""
+        {"id":"owner/model","sha":"1234567890123456789012345678901234567890","downloads":1250,
+        "likes":36,"library_name":"diffusers","cardData":{"license":"apache-2.0"},
+        "siblings":[{"rfilename":"Readme.md","size":42}]}
+        """#.utf8)
+        let card = try HuggingFaceCatalog.parseCard(data)
+        #expect(card.package == nil)
+        #expect(card.readmePath == "Readme.md")
+        #expect(card.license == "apache-2.0")
+        #expect(card.likes == 36 && card.downloads == 1250)
+        #expect(card.contentURL.absoluteString == "https://huggingface.co/owner/model/resolve/1234567890123456789012345678901234567890/")
+        #expect(throws: CatalogError.noWeights) { try HuggingFaceCatalog.parse(data) }
+        let multiple = String(decoding: data, as: UTF8.self)
+            .replacingOccurrences(of: #""apache-2.0""#, with: #"["mit","apache-2.0"]"#)
+        #expect(try HuggingFaceCatalog.parseCard(Data(multiple.utf8)).license == "mit, apache-2.0")
+    }
+
+    @Test func readmeStripsOnlyLeadingMetadata() {
+        let markdown = "# Model\n\n---\n\n`Example`"
+        #expect(HuggingFaceCatalog.readmeBody("---\r\nlicense: mit\r\n---\r\n" + markdown) == markdown)
+        #expect(HuggingFaceCatalog.readmeBody(markdown) == markdown)
+        #expect(HuggingFaceCatalog.readmeBody("---\nlicense: mit\n---") == nil)
+        #expect(HuggingFaceCatalog.readmeBody("---\nUnclosed") == "---\nUnclosed")
+    }
+
+    @Test func transferSamplesUseLatestBytesAndResetAfterStallsOrRestarts() {
+        let meter = TransferMeter(staged: 500, total: 1_000)
+        #expect(meter.snapshot(at: 0).etaSeconds == nil)
+        for bytes in 501...600 { meter.record(Int64(bytes), file: "one") }
+        let progress = meter.snapshot(at: 0.5)
+        #expect(progress.currentFile == "one" && progress.downloadedBytes == 600)
+        #expect(progress.bytesPerSecond == 200)
+        #expect(progress.etaSeconds == 2)
+        #expect(meter.snapshot(at: 6).etaSeconds == nil)
+        meter.record(650, file: "two")
+        #expect(meter.snapshot(at: 7).etaSeconds == 7)
+        meter.record(500, file: "two")
+        #expect(meter.snapshot(at: 8).bytesPerSecond == nil)
+        meter.record(1_000, file: "two")
+        #expect(meter.snapshot(at: 9).etaSeconds == nil)
+    }
+
     @Test func groupsGGUFShardsAndIncludesCompanions() throws {
         let names = ["q4-00001-of-00002.gguf", "q4-00002-of-00002.gguf", "q8.gguf", "mmproj.gguf", "config.json"]
         let files = names.map { LocalModelFile(path: $0, size: 1, sha256: String(repeating: "a", count: 64), component: .generator) }

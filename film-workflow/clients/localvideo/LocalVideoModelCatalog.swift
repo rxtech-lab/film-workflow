@@ -52,7 +52,7 @@ nonisolated extension ModelPackage {
     }
 }
 
-/// Only curated packages have render presets and can be sent to the worker.
+/// A bundled or discovered checkpoint with a compatible worker and render settings.
 nonisolated struct LocalVideoModelDescriptor: Identifiable, Hashable, ModelPackage {
     let id: String
     let displayName: String
@@ -76,12 +76,13 @@ nonisolated struct LocalVideoModelDescriptor: Identifiable, Hashable, ModelPacka
     /// reports a different version is treated as incompatible.
     let runtimeVersion: String
     let license: String
+    var pythonRuntime: PythonVideoRuntime? = nil
 
 
     /// Download plus a margin for the staging copy of the largest file while
     /// an update is verified.
     var requiredStorage: Int64 {
-        downloadSize + (files.map(\.size).max() ?? 0) / 10
+        downloadSize + (pythonRuntime?.setupBytes ?? 0) + (files.map(\.size).max() ?? 0) / 10
     }
 
     var defaultPreset: LocalVideoPreset {
@@ -155,16 +156,17 @@ nonisolated enum LocalVideoModelCatalog {
         license: "Apache-2.0"
     )
 
-    static let all: [LocalVideoModelDescriptor] = [wan21T2V13B]
+    static let bundled: [LocalVideoModelDescriptor] = [wan21T2V13B] + PythonVideoRuntime.models
+    @MainActor static var all: [LocalVideoModelDescriptor] { LocalVideoModelManager.shared.videoModels }
     static let defaultModel = wan21T2V13B
 
-    static func model(id: String) -> LocalVideoModelDescriptor? {
+    @MainActor static func model(id: String) -> LocalVideoModelDescriptor? {
         all.first { $0.id == id }
     }
 
     /// The model a project's local settings refer to, falling back to the
     /// default for an empty or retired id.
-    static func resolved(id: String) -> LocalVideoModelDescriptor {
+    @MainActor static func resolved(id: String) -> LocalVideoModelDescriptor {
         model(id: id) ?? defaultModel
     }
 
@@ -183,7 +185,11 @@ nonisolated enum LocalVideoModelCatalog {
 enum LocalVideoSettings {
     static func clamp(_ project: VideoGenProject) {
         let model = LocalVideoModelCatalog.resolved(id: project.localModelID)
-        if project.localModelID != model.id { project.localModelID = model.id }
+        if project.localModelID != model.id {
+            // A film can be reopened on a different Mac or while a model is removed.
+            if project.localModelID.hasPrefix("hf-") || project.localModelID.hasPrefix("local-") { return }
+            project.localModelID = model.id
+        }
         if model.preset(id: project.localPresetID) == nil { project.localPresetID = model.defaultPresetID }
         let steps = min(max(project.localSampleSteps, model.stepRange.lowerBound), model.stepRange.upperBound)
         if steps != project.localSampleSteps { project.localSampleSteps = steps }

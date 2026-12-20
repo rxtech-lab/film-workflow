@@ -77,7 +77,7 @@ struct LocalVideoProgressView: View {
     private func content(_ render: ActiveLocalRender) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             VStack(alignment: .leading, spacing: 16) {
-                preview(render)
+                if LocalVideoModelCatalog.model(id: render.modelID)?.pythonRuntime == nil { preview(render) }
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(render.projectName).font(.headline).lineLimit(1)
@@ -97,15 +97,17 @@ struct LocalVideoProgressView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Toggle("Show intermediate frames", isOn: Binding(
-                    get: { render.previewsEnabled },
-                    set: { queue.setPreviewsEnabled($0) }
-                ))
-                .disabled(queue.memoryPressureElevated)
-                if queue.memoryPressureElevated {
-                    Text("Previews are paused while memory is under pressure.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                if LocalVideoModelCatalog.model(id: render.modelID)?.pythonRuntime == nil {
+                    Toggle("Show intermediate frames", isOn: Binding(
+                        get: { render.previewsEnabled },
+                        set: { queue.setPreviewsEnabled($0) }
+                    ))
+                    .disabled(queue.memoryPressureElevated)
+                    if queue.memoryPressureElevated {
+                        Text("Previews are paused while memory is under pressure.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 0)
                 Text("You can hide this window and keep editing. Rendering continues in the background.")

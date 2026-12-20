@@ -207,7 +207,7 @@ enum VideoGenerationLocation: String, CaseIterable, Codable, Identifiable, Senda
     var displayName: LocalizedStringKey {
         switch self {
         case .cloud: return "Cloud"
-        case .local: return "This Mac (MLX)"
+        case .local: return "This Mac"
         }
     }
 }

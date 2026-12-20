@@ -29,7 +29,7 @@ struct LocalModelImportSheet: View {
                             .font(.title2).foregroundStyle(.secondary).frame(width: 28)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(source.name).font(.headline).lineLimit(1).truncationMode(.middle)
-                            Text(source.provider + " · " + (source.video?.displayName ?? String(localized: "Library only")))
+                            Text(source.provider + " · " + (source.video?.displayName ?? (source.videoTask == nil ? String(localized: "Library only") : String(localized: "Check Diffusers compatibility after import"))))
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()

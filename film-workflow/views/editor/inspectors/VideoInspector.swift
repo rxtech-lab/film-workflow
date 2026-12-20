@@ -31,7 +31,11 @@ struct VideoInspectorFooter: View {
         guard !project.prompt.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
         if isLocal {
             let model = LocalVideoModelCatalog.resolved(id: project.localModelID)
-            return !queue.isBusy && manager.readyInstallation(for: model) != nil && MLXVideoRenderer.isWorkerBundled
+            if !project.localModelID.isEmpty && project.localModelID != model.id { return false }
+            if model.pythonRuntime?.requiresImage == true && project.localImagePath == nil { return false }
+            if model.pythonRuntime?.needsMotion == true && project.localMotionPath == nil { return false }
+            return !queue.isBusy && manager.configuringID == nil && manager.readyInstallation(for: model) != nil
+                && (model.pythonRuntime != nil || MLXVideoRenderer.isWorkerBundled)
         }
         return !project.googleModel.trimmingCharacters(in: .whitespaces).isEmpty
     }

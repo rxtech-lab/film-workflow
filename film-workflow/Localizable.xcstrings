@@ -514,6 +514,9 @@
         }
       }
     },
+    "%@ deleted" : {
+
+    },
     "%@ disconnected — recording paused" : {
 
     },
@@ -542,6 +545,9 @@
 
     },
     "%@ fps" : {
+
+    },
+    "%@ imported" : {
 
     },
     "%@ installed." : {
@@ -626,6 +632,16 @@
         }
       }
     },
+    "%@ left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余 %@"
+          }
+        }
+      }
+    },
     "%@ license" : {
 
     },
@@ -639,8 +655,15 @@
         }
       }
     },
-    "%@ removed" : {
-
+    "%@ of %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，共 %@"
+          }
+        }
+      }
     },
     "%@ reserved for work in progress" : {
       "extractionState" : "stale",
@@ -732,6 +755,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%@/s" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/秒"
           }
         }
       }
@@ -1132,6 +1165,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld%%"
+          }
+        }
+      }
+    },
+    "%lld%% · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld%% · %2$@"
           }
         }
       }
@@ -4095,6 +4138,9 @@
         }
       }
     },
+    "Choose a folder containing model weights and configuration files." : {
+
+    },
     "Choose a language and translation engine. Translations belong to the current transcript version; Update fills missing or outdated lines." : {
 
     },
@@ -4354,6 +4400,9 @@
           }
         }
       }
+    },
+    "Choose Folder…" : {
+
     },
     "Choose footage version" : {
       "localizations" : {
@@ -5103,6 +5152,16 @@
         }
       }
     },
+    "Couldn’t Add Model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法添加模型"
+          }
+        }
+      }
+    },
     "Couldn’t Add to Film" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5157,6 +5216,9 @@
         }
       }
     },
+    "Couldn't Delete Model" : {
+
+    },
     "Couldn’t edit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5184,6 +5246,9 @@
 
     },
     "Couldn’t import media" : {
+
+    },
+    "Couldn’t Import Model" : {
 
     },
     "Couldn’t load the marketplace" : {
@@ -5290,9 +5355,6 @@
     "Couldn’t Remove Lyrics" : {
 
     },
-    "Couldn't Remove Model" : {
-
-    },
     "Couldn’t Remove Take" : {
 
     },
@@ -5317,6 +5379,9 @@
           }
         }
       }
+    },
+    "Couldn’t verify %@. Check that the download is complete." : {
+
     },
     "Couldn’t verify your subscription. You can keep working." : {
 
@@ -5730,6 +5795,22 @@
         }
       }
     },
+    "Delete %@ from Lyric Studio?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 Lyric Studio 删除 %@？"
+          }
+        }
+      }
+    },
+    "Delete %@?" : {
+
+    },
+    "Delete and reimport to repair." : {
+
+    },
     "Delete Caption" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5789,6 +5870,9 @@
           }
         }
       }
+    },
+    "Delete Model" : {
+
     },
     "Delete Narrative" : {
       "localizations" : {
@@ -6188,6 +6272,16 @@
         }
       }
     },
+    "Deleting model…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在删除模型…"
+          }
+        }
+      }
+    },
     "Denoise Audio" : {
 
     },
@@ -6469,6 +6563,16 @@
     "Download Blender…" : {
 
     },
+    "Download failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载失败"
+          }
+        }
+      }
+    },
     "Download only. Film Studio has no renderer for this revision." : {
 
     },
@@ -6503,6 +6607,16 @@
     },
     "Downloaded" : {
 
+    },
+    "Downloaded by Lyric Studio" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyric Studio 下载的模型"
+          }
+        }
+      }
     },
     "Downloaded data will be deleted. An installed version stays available." : {
 
@@ -7305,6 +7419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "估算"
+          }
+        }
+      }
+    },
+    "Estimating time remaining…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在估算剩余时间…"
           }
         }
       }
@@ -9172,6 +9296,12 @@
         }
       }
     },
+    "Imported from %@ · Library only" : {
+
+    },
+    "Importing and verifying files" : {
+
+    },
     "Importing footage…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9978,6 +10108,9 @@
         }
       }
     },
+    "Library only" : {
+
+    },
     "License" : {
 
     },
@@ -10108,6 +10241,16 @@
     "Loading models…" : {
 
     },
+    "Loading README…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在载入 README…"
+          }
+        }
+      }
+    },
     "Loading registry…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10222,6 +10365,9 @@
     "Looking for files…" : {
 
     },
+    "Looking for models…" : {
+
+    },
     "Lossless" : {
 
     },
@@ -10241,6 +10387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低"
+          }
+        }
+      }
+    },
+    "Lyric Studio will need to download this model again to use it. Files shared with other models and copies imported into Film Studio are kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyric Studio 需要重新下载此模型才能再次使用。其他模型共用的文件以及已导入 Film Studio 的副本都会保留。"
           }
         }
       }
@@ -10649,12 +10805,32 @@
         }
       }
     },
+    "Model Card" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型卡片"
+          }
+        }
+      }
+    },
     "Model default" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型默认值"
+          }
+        }
+      }
+    },
+    "Model details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型详情"
           }
         }
       }
@@ -10695,6 +10871,9 @@
           }
         }
       }
+    },
+    "Models on This Mac" : {
+
     },
     "Modifier flags" : {
 
@@ -11562,6 +11741,9 @@
         }
       }
     },
+    "No models found" : {
+
+    },
     "No models reported" : {
 
     },
@@ -11632,6 +11814,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有参考图像。"
+          }
+        }
+      }
+    },
+    "No README" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无 README"
           }
         }
       }
@@ -13534,6 +13726,16 @@
     "Quick Webcam Recording…" : {
 
     },
+    "Quit Lyric Studio before deleting its model, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先退出 Lyric Studio，再尝试删除模型。"
+          }
+        }
+      }
+    },
     "R&B" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14194,9 +14396,6 @@
     "Remove %@ and its queued work?" : {
 
     },
-    "Remove %@?" : {
-
-    },
     "Remove ACP client?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14258,9 +14457,6 @@
 
     },
     "Remove Microphone" : {
-
-    },
-    "Remove Model" : {
 
     },
     "Remove punctuation" : {
@@ -17707,9 +17903,6 @@
         }
       }
     },
-    "Test Download" : {
-
-    },
     "Testing Blender %@" : {
 
     },
@@ -17776,6 +17969,26 @@
     },
     "The %@ variant and its cached renders will be deleted. The original composition stays untouched." : {
 
+    },
+    "The Lyric Studio library changed. Review the model and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyric Studio 模型库已更改。请检查模型后重试。"
+          }
+        }
+      }
+    },
+    "The Lyric Studio library contains an invalid file reference." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyric Studio 模型库中存在无效的文件引用。"
+          }
+        }
+      }
     },
     "The agent checks your film's footage, asks for anything missing and creates a new sequence using this template." : {
 
@@ -18465,6 +18678,9 @@
         }
       }
     },
+    "This deletes the model and any partial download from Film Studio. Other apps’ files and generated videos are kept." : {
+
+    },
     "This effect cannot be loaded: %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18534,7 +18750,13 @@
         }
       }
     },
+    "This model is already in the library or has a download in progress." : {
+
+    },
     "This model is rendering a video. Wait for it to finish or cancel it first." : {
+
+    },
+    "This model needs a matching copy of %@. Choose the complete model folder." : {
 
     },
     "This music already has lyrics. Edit them in the caption view." : {
@@ -18585,9 +18807,6 @@
           }
         }
       }
-    },
-    "This removes the Film Studio download. Other apps’ models and generated videos are kept." : {
-
     },
     "This removes the item and everything uploaded for it from the marketplace." : {
       "localizations" : {
@@ -19784,6 +20003,9 @@
     "Use 4–16,384 px, 1–240 fps and 1–1,048,574 frames." : {
 
     },
+    "Use a download from another app or choose a model folder. Film Studio keeps an independent copy and shares disk space on APFS." : {
+
+    },
     "Use a fixed seed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -20064,6 +20286,9 @@
           }
         }
       }
+    },
+    "Verify" : {
+
     },
     "Verify the size and checksum of every model file" : {
 
