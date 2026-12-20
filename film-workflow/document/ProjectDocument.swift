@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftData
 
@@ -74,6 +75,9 @@ final class ProjectDocument: Identifiable {
         packageURL.deletingPathExtension().lastPathComponent
     }
 
+    @ObservationIgnored let storyboardWindows = NSHashTable<NSWindow>.weakObjects()
+    var storyboardIntent: StoryboardIntent?
+    var storyboardLink: StoryboardLink?
     /// The moment a view showing this film should move to next; see
     /// ``TimelineFocus``. Set by whatever changed the timeline, consumed by the
     /// editor window.
@@ -84,6 +88,8 @@ final class ProjectDocument: Identifiable {
     static let schema = Schema([
         ScreenRecordingProject.self,
         RecordingTake.self,
+        AudioRecordingProject.self,
+        AudioRecordingTake.self,
         MusicProject.self,
         GeneratedMusic.self,
         NarrativeProject.self,
@@ -97,6 +103,7 @@ final class ProjectDocument: Identifiable {
         CaptionSegment.self,
         ProjectGroup.self,
         RemotionRender.self,
+        StoryboardProject.self,
         SequenceProject.self,
         SequenceRender.self,
         ImportedAsset.self,
@@ -232,9 +239,22 @@ final class ProjectDocument: Identifiable {
     /// Flushes changes and releases per-document registrations. Stops the
     /// native Remotion preview if it is serving a project inside this package.
     func close() async {
+        // Tear down children before unregistering their shared media storage.
+        // A SwiftUI dismiss action can target an active sheet instead.
+        for window in storyboardWindows.allObjects where window.isVisible || window.isMiniaturized {
+            if let sheet = window.attachedSheet { window.endSheet(sheet, returnCode: .cancel) }
+            window.close()
+        }
+        storyboardWindows.removeAllObjects()
         await broadcastDesk?.close()
         blender.cancel()
+        // Stops this film's local render; its restart settings stay saved.
+        LocalVideoGenerationQueue.shared.cancelRenders(documentID: id)
         if RecordingSession.shared.document?.id == id { await RecordingSession.shared.stop() }
+        if AudioRecordingSession.shared.document?.id == id {
+            await AudioRecordingSession.shared.stopRecording()
+            AudioRecordingWindowController.shared.close()
+        }
         save()
         #if os(macOS)
         RemotionProjectWatcher.stopAll(in: packageURL)

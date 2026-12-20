@@ -12,6 +12,8 @@ enum VideoGenError: LocalizedError {
     case noVideoInResponse
     /// A pending job from a build that called Google directly.
     case legacyJob
+    /// A pending job whose stored provider this build does not know.
+    case unsupportedPendingProvider(String)
 
     var errorDescription: String? {
         switch self {
@@ -36,6 +38,8 @@ enum VideoGenError: LocalizedError {
             return "The job finished but returned no video."
         case .legacyJob:
             return "This job was started with your own Google key and can't be resumed. Generate the video again."
+        case .unsupportedPendingProvider(let provider):
+            return "This job was submitted to an unsupported provider (\(provider)) and can't be resumed by this version of Film Studio."
         }
     }
 }

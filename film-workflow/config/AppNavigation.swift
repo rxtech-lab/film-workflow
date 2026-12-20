@@ -17,6 +17,7 @@ final class AppNavigation {
     enum SettingsSection: String, Hashable, CaseIterable, Identifiable {
         case account
         case aiProvider
+        case models
         case agent
         case captions
         case remotion

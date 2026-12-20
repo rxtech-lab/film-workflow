@@ -19,6 +19,7 @@ enum MCPToolRegistry {
         tools.append(contentsOf: MCPModelHandlers.descriptors)
         tools.append(contentsOf: MCPMarketplaceHandlers.descriptors.filter { !MCPMarketplaceHandlers.adminNames.contains($0.name) || MarketplaceAuthoringService.shared.canAuthor })
         tools.append(contentsOf: MCPLibraryHandlers.descriptors)
+        tools.append(contentsOf: MCPStoryboardHandlers.descriptors)
         tools.append(contentsOf: MCPSequenceHandlers.descriptors)
         tools.append(contentsOf: MCPRecordingHandlers.descriptors)
         tools.append(contentsOf: MCPGenerateHandlers.descriptors)
@@ -170,6 +171,9 @@ enum MCPToolRegistry {
         }
         if MCPRecordingHandlers.canHandle(name) {
             return try await MCPRecordingHandlers.handle(name: name, arguments: arguments, context: context)
+        }
+        if name.hasPrefix("storyboard_") {
+            return try await MCPStoryboardHandlers.handle(name, arguments, container: container)
         }
         if MCPSequenceHandlers.canHandle(name) {
             return try await MCPSequenceHandlers.handle(name: name, arguments: arguments, context: context)

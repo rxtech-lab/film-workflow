@@ -16,6 +16,16 @@ extension GeneratedMusic: TimelineDurationChangeable, TimelineCuttable, Timeline
     private var versionNumber: Int? { project.flatMap { takeNumber(of: id, in: $0.generatedFiles.map { ($0.id, $0.createdAt) }) } }
 }
 
+extension AudioRecordingTake: TimelineDurationChangeable, TimelineCuttable, TimelineReversible, TimelineSpeedChangeable {
+    var clipSource: ClipSource {
+        ClipSource(id: DocumentMediaResolver.sourceID(.audioRecording, id), kind: .audio,
+                   displayName: versionedName(project?.name ?? name, version: versionNumber))
+    }
+    var mediaURL: URL? { audioURL }
+    var storedDuration: TimeInterval? { durationSeconds > 0 ? durationSeconds : nil }
+    private var versionNumber: Int? { project.flatMap { takeNumber(of: id, in: $0.takes.map { ($0.id, $0.createdAt) }) } }
+}
+
 extension GeneratedNarrative: TimelineDurationChangeable, TimelineCuttable, TimelineReversible, TimelineSpeedChangeable {
     var clipSource: ClipSource {
         ClipSource(id: DocumentMediaResolver.sourceID(.narration, id), kind: .audio,

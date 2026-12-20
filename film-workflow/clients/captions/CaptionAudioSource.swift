@@ -73,6 +73,11 @@ enum CaptionAudioSource {
         case .screenRecording:
             guard let (take, component) = try? RecordingTimelineService.resolve(id: id, context: context), component.sourceKind == .audio else { return nil }
             return Resolved(url: ProjectStorage.forContainer(context.container).absoluteURL(for: component.filePath), title: component.name, knownDuration: component.duration, groupID: take.project?.groupID)
+        case .audioRecording:
+            guard let take = try? context.fetch(
+                FetchDescriptor<AudioRecordingTake>(predicate: #Predicate { $0.id == id })
+            ).first else { return nil }
+            return Resolved(url: take.audioURL, title: take.name, knownDuration: take.durationSeconds, groupID: take.project?.groupID)
         case .narration, .image, .video, .remotion, .caption, .recordingZoom:
             return nil
         }

@@ -12,6 +12,10 @@ struct SettingsView: View {
                 }
                 .tag(AppNavigation.SettingsSection.aiProvider)
 
+            LocalModelManagerView()
+                .tabItem { Label("Models", systemImage: "shippingbox") }
+                .tag(AppNavigation.SettingsSection.models)
+
             AgentSettingsView()
                 .tabItem {
                     Label("Agent", systemImage: "bubble.left.and.bubble.right")

@@ -307,6 +307,13 @@ final class FootagePlayer {
         let generation = loadGeneration
         loadedCellID = cell.id
         nativeDuration = cell.duration ?? 0
+        if let document, let cut = cell.storyboard {
+            let resolver = FootageStageResolver(document: document, timeline: cut.timeline,
+                                                overrides: cut.slates.mapValues(ResolvedMedia.captions))
+            loadStage(cut.timeline, resolver: resolver)
+            applyRequestedPosition(for: cell.id)
+            return
+        }
         if let document, let (prefix, id) = DocumentMediaResolver.parse(cell.drag.source.id), prefix == .screenRecording,
            let take = try? RecordingTimelineService.take(id: id, context: document.container.mainContext), let timeline = try? RecordingTimelineService.previewTimeline(take) {
             loadStage(timeline, resolver: FootageStageResolver(document: document, timeline: timeline))

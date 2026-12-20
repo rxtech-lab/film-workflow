@@ -16,6 +16,7 @@ nonisolated final class ProjectStorage: Sendable {
         case videos = "Media/Videos"
         case captions = "Media/Captions"
         case imported = "Media/Imported"
+        case audioRecordings = "Media/AudioRecordings"
     }
 
     static let storeFilename = "Library.store"

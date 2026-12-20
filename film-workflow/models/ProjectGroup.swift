@@ -98,6 +98,7 @@ enum ProjectGroupService {
             "image": try context.fetch(FetchDescriptor<ImageGenProject>()).count { $0.groupID == groupID },
             "video": try context.fetch(FetchDescriptor<VideoGenProject>()).count { $0.groupID == groupID },
             "remotion": try context.fetch(FetchDescriptor<RemotionProject>()).count { $0.groupID == groupID },
+            "storyboard": try context.fetch(FetchDescriptor<StoryboardProject>()).count { $0.groupID == groupID },
             "sequence": try context.fetch(FetchDescriptor<SequenceProject>()).count { $0.groupID == groupID },
             "imported": try context.fetch(FetchDescriptor<ImportedAsset>()).count { $0.groupID == groupID }
         ]
@@ -134,6 +135,9 @@ enum ProjectGroupService {
             project.groupID = nil
         }
         for project in try context.fetch(FetchDescriptor<RemotionProject>()) where project.groupID == groupID {
+            project.groupID = nil
+        }
+        for project in try context.fetch(FetchDescriptor<StoryboardProject>()) where project.groupID == groupID {
             project.groupID = nil
         }
         for project in try context.fetch(FetchDescriptor<SequenceProject>()) where project.groupID == groupID {

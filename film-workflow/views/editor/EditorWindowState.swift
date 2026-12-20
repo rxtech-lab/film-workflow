@@ -5,10 +5,10 @@ import Observation
 import SwiftUI
 import VideoEditorCore
 
-/// The footage kinds the library shows. Six generators, imported files, and
-/// the sequences that assemble them.
+/// The footage and editable projects shown in the library.
 enum FootageKind: String, CaseIterable, Codable, Identifiable {
     case sequence
+    case storyboard
     case music
     case narration
     case caption
@@ -17,12 +17,14 @@ enum FootageKind: String, CaseIterable, Codable, Identifiable {
     case remotion
     case imported
     case screenRecording
+    case audioRecording
 
     var id: String { rawValue }
 
     var displayName: LocalizedStringKey {
         switch self {
         case .sequence: return "Sequence"
+        case .storyboard: return "Storyboard"
         case .music: return "Music"
         case .narration: return "Narration"
         case .caption: return "Captions"
@@ -30,6 +32,7 @@ enum FootageKind: String, CaseIterable, Codable, Identifiable {
         case .video: return "Video"
         case .remotion: return "Remotion"
         case .screenRecording: return "Screen Recording"
+        case .audioRecording: return "Audio Recording"
         case .imported: return "Imported"
         }
     }
@@ -37,6 +40,7 @@ enum FootageKind: String, CaseIterable, Codable, Identifiable {
     var systemImage: String {
         switch self {
         case .sequence: return "film.stack"
+        case .storyboard: return "rectangle.split.3x1"
         case .music: return "music.note"
         case .narration: return "text.book.closed"
         case .caption: return "captions.bubble"
@@ -44,6 +48,7 @@ enum FootageKind: String, CaseIterable, Codable, Identifiable {
         case .video: return "video.badge.waveform"
         case .remotion: return "atom"
         case .screenRecording: return "record.circle"
+        case .audioRecording: return "mic.circle"
         case .imported: return "paperclip"
         }
     }
@@ -51,11 +56,11 @@ enum FootageKind: String, CaseIterable, Codable, Identifiable {
     /// The agent target for a selection of this kind. Imported files have no
     /// parameters to talk about, so selecting one targets the whole film.
     var agentKind: AgentTargetKind? {
-        self == .imported ? nil : AgentTargetKind(footageKind: self)
+        self == .imported || self == .storyboard ? nil : AgentTargetKind(footageKind: self)
     }
 
     /// Kinds offered by the New menu.
-    static var creatable: [FootageKind] { [.sequence, .music, .narration, .caption, .image, .video, .screenRecording, .remotion] }
+    static var creatable: [FootageKind] { [.sequence, .music, .narration, .caption, .image, .video, .screenRecording, .audioRecording, .remotion] }
 }
 
 struct LibraryItemID: Hashable, Codable {
@@ -88,6 +93,7 @@ struct MarketplacePreview: Equatable {
 @MainActor
 @Observable
 final class EditorWindowState {
+    var boardSheet: BoardSheet?
     var selection: LibraryItemID?
     var viewerSelection: LibraryItemID?
     /// The version of each item the viewer previews and the library drags.
@@ -233,7 +239,7 @@ final class EditorWindowState {
 
     /// Browser skimming is independent of the timeline Skim switch.
     func skimFootage(_ item: LibraryItemID, cell: FootageCell, fraction: Double) {
-        guard item.kind == .sequence || cell.isBlenderDraft else {
+        guard item.kind == .sequence || item.kind == .storyboard || cell.isBlenderDraft else {
             skimFootage(item, cellID: cell.id, fraction: fraction)
             return
         }

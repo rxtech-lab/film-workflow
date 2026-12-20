@@ -9,6 +9,11 @@
 /* Begin PBXBuildFile section */
 		AAC100000000000000000001 /* RxAgentManagement in Frameworks */ = {isa = PBXBuildFile; productRef = AAC100000000000000000002 /* RxAgentManagement */; };
 		ABCA00010000000000000001 /* RxPet in Frameworks */ = {isa = PBXBuildFile; productRef = ABCA00020000000000000002 /* RxPet */; };
+		C0DE5A000000000000000003 /* MLXVideoProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE5A000000000000000002 /* MLXVideoProtocol */; };
+		C0DE5A000000000000000006 /* WanMLX in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE5A000000000000000004 /* WanMLX */; };
+		C0DE5A000000000000000007 /* MLXVideoProtocol in Frameworks */ = {isa = PBXBuildFile; productRef = C0DE5A000000000000000005 /* MLXVideoProtocol */; };
+		C0DE5A000000000000000013 /* MLXVideoWorker in Embed MLX Worker */ = {isa = PBXBuildFile; fileRef = C0DE5A000000000000000008 /* MLXVideoWorker */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C0DE5A000000000000000015 /* mlx-swift_Cmlx.bundle in Embed MLX Metal Library */ = {isa = PBXBuildFile; fileRef = C0DE5A000000000000000014 /* mlx-swift_Cmlx.bundle */; };
 		D1A5000100000000000000A1 /* MotionSwift in Frameworks */ = {isa = PBXBuildFile; productRef = D1A5000200000000000000A1 /* MotionSwift */; };
 		D1A5000100000000000000A2 /* MotionCompiler in Frameworks */ = {isa = PBXBuildFile; productRef = D1A5000200000000000000A2 /* MotionCompiler */; };
 		DF63A1A1305706A20021FF67 /* FilmTemplateKit in Frameworks */ = {isa = PBXBuildFile; productRef = DFFT0002000000000000E001 /* FilmTemplateKit */; };
@@ -32,6 +37,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		C0DE5A000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DF4F80F22F9120D300DE82DA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0DE5A00000000000000000A;
+			remoteInfo = MLXVideoWorker;
+		};
 		DF4F810A2F9120D400DE82DA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DF4F80F22F9120D300DE82DA /* Project object */;
@@ -48,7 +60,34 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		C0DE5A000000000000000012 /* Embed MLX Worker */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				C0DE5A000000000000000013 /* MLXVideoWorker in Embed MLX Worker */,
+			);
+			name = "Embed MLX Worker";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0DE5A000000000000000016 /* Embed MLX Metal Library */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 7;
+			files = (
+				C0DE5A000000000000000015 /* mlx-swift_Cmlx.bundle in Embed MLX Metal Library */,
+			);
+			name = "Embed MLX Metal Library";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		C0DE5A000000000000000008 /* MLXVideoWorker */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = MLXVideoWorker; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0DE5A000000000000000014 /* mlx-swift_Cmlx.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "mlx-swift_Cmlx.bundle"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF4F80FA2F9120D300DE82DA /* film-workflow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "film-workflow.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF4F81092F9120D400DE82DA /* film-workflowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "film-workflowTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF4F81132F9120D400DE82DA /* film-workflowUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "film-workflowUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -57,6 +96,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		C0DE5A000000000000000009 /* MLXVideoWorker */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MLXVideoWorker;
+			sourceTree = "<group>";
+		};
 		DF4F80FC2F9120D300DE82DA /* film-workflow */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = "film-workflow";
@@ -80,6 +124,15 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		C0DE5A00000000000000000C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0DE5A000000000000000006 /* WanMLX in Frameworks */,
+				C0DE5A000000000000000007 /* MLXVideoProtocol in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DF4F80F72F9120D300DE82DA /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -104,6 +157,7 @@
 				DFVE0004000000000000D004 /* VideoEditorUI in Frameworks */,
 				ABCA00010000000000000001 /* RxPet in Frameworks */,
 				DF63AC8630585A0F0021FF67 /* RxSubscriptionIOS in Frameworks */,
+				C0DE5A000000000000000003 /* MLXVideoProtocol in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -132,15 +186,25 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		DF42E7D730D70930005AFC37 /* Recovered References */ = {
+			isa = PBXGroup;
+			children = (
+				C0DE5A000000000000000014 /* mlx-swift_Cmlx.bundle */,
+			);
+			name = "Recovered References";
+			sourceTree = "<group>";
+		};
 		DF4F80F12F9120D300DE82DA = {
 			isa = PBXGroup;
 			children = (
 				DF8C30BF3054213400302857 /* appicon.icon */,
 				DF4F80FC2F9120D300DE82DA /* film-workflow */,
 				FCA100000000000000000006 /* FilmStudioFinalCutExtension/Sources */,
+				C0DE5A000000000000000009 /* MLXVideoWorker */,
 				DF4F810C2F9120D400DE82DA /* film-workflowTests */,
 				DF4F81162F9120D400DE82DA /* film-workflowUITests */,
 				DF4F80FB2F9120D300DE82DA /* Products */,
+				DF42E7D730D70930005AFC37 /* Recovered References */,
 			);
 			sourceTree = "<group>";
 		};
@@ -149,6 +213,7 @@
 			children = (
 				DF4F80FA2F9120D300DE82DA /* film-workflow.app */,
 				FCA100000000000000000005 /* FilmStudioFinalCutExtension.appex */,
+				C0DE5A000000000000000008 /* MLXVideoWorker */,
 				DF4F81092F9120D400DE82DA /* film-workflowTests.xctest */,
 				DF4F81132F9120D400DE82DA /* film-workflowUITests.xctest */,
 			);
@@ -158,6 +223,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		C0DE5A00000000000000000A /* MLXVideoWorker */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0DE5A00000000000000000D /* Build configuration list for PBXNativeTarget "MLXVideoWorker" */;
+			buildPhases = (
+				C0DE5A00000000000000000B /* Sources */,
+				C0DE5A00000000000000000C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0DE5A000000000000000009 /* MLXVideoWorker */,
+			);
+			name = MLXVideoWorker;
+			packageProductDependencies = (
+				C0DE5A000000000000000004 /* WanMLX */,
+				C0DE5A000000000000000005 /* MLXVideoProtocol */,
+			);
+			productName = MLXVideoWorker;
+			productReference = C0DE5A000000000000000008 /* MLXVideoWorker */;
+			productType = "com.apple.product-type.tool";
+		};
 		DF4F80F92F9120D300DE82DA /* film-workflow */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = DF4F811D2F9120D400DE82DA /* Build configuration list for PBXNativeTarget "film-workflow" */;
@@ -165,10 +253,13 @@
 				DF4F80F62F9120D300DE82DA /* Sources */,
 				DF4F80F72F9120D300DE82DA /* Frameworks */,
 				DF4F80F82F9120D300DE82DA /* Resources */,
+				C0DE5A000000000000000012 /* Embed MLX Worker */,
+				C0DE5A000000000000000016 /* Embed MLX Metal Library */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C0DE5A000000000000000011 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				DF4F80FC2F9120D300DE82DA /* film-workflow */,
@@ -194,6 +285,7 @@
 				DF63B41E305861EC0021FF67 /* RxAgentSDK */,
 				AAC100000000000000000002 /* RxAgentManagement */,
 				DF63B4213058621A0021FF67 /* RxAgentSDK */,
+				C0DE5A000000000000000002 /* MLXVideoProtocol */,
 			);
 			productName = "film-workflow";
 			productReference = DF4F80FA2F9120D300DE82DA /* film-workflow.app */;
@@ -277,6 +369,9 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					C0DE5A00000000000000000A = {
+						CreatedOnToolsVersion = 26.3;
+					};
 					DF4F80F92F9120D300DE82DA = {
 						CreatedOnToolsVersion = 26.3;
 					};
@@ -314,6 +409,7 @@
 				DF63AC8430585A0F0021FF67 /* XCRemoteSwiftPackageReference "RxSubscriptionIOS" */,
 				DF63B4203058621A0021FF67 /* XCRemoteSwiftPackageReference "RxAgentSDK" */,
 				AAC100000000000000000003 /* XCLocalSwiftPackageReference "Packages/RxAgentManagement" */,
+				C0DE5A000000000000000001 /* XCLocalSwiftPackageReference "Packages/RxMLXVideo" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DF4F80FB2F9120D300DE82DA /* Products */;
@@ -322,6 +418,7 @@
 			targets = (
 				FCA100000000000000000008 /* FilmStudioFinalCutExtension */,
 				DF4F80F92F9120D300DE82DA /* film-workflow */,
+				C0DE5A00000000000000000A /* MLXVideoWorker */,
 				DF4F81082F9120D400DE82DA /* film-workflowTests */,
 				DF4F81122F9120D400DE82DA /* film-workflowUITests */,
 			);
@@ -354,6 +451,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		C0DE5A00000000000000000B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		DF4F80F62F9120D300DE82DA /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -385,6 +489,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		C0DE5A000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0DE5A00000000000000000A /* MLXVideoWorker */;
+			targetProxy = C0DE5A000000000000000010 /* PBXContainerItemProxy */;
+		};
 		DF4F810B2F9120D400DE82DA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = DF4F80F92F9120D300DE82DA /* film-workflow */;
@@ -398,6 +507,47 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		C0DE5A00000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P9KK452K8P;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MARKETING_VERSION = 1.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "rxlab.film-workflow.mlx-video-worker";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C0DE5A00000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P9KK452K8P;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MARKETING_VERSION = 1.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "rxlab.film-workflow.mlx-video-worker";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 		DF4F811B2F9120D400DE82DA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -764,6 +914,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		C0DE5A00000000000000000D /* Build configuration list for PBXNativeTarget "MLXVideoWorker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0DE5A00000000000000000E /* Debug */,
+				C0DE5A00000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		DF4F80F52F9120D300DE82DA /* Build configuration list for PBXProject "film-workflow" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -819,6 +978,10 @@
 		ABCA00030000000000000003 /* XCLocalSwiftPackageReference "Packages/RxPet" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/RxPet;
+		};
+		C0DE5A000000000000000001 /* XCLocalSwiftPackageReference "Packages/RxMLXVideo" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/RxMLXVideo;
 		};
 		DFFT0003000000000000E003 /* XCLocalSwiftPackageReference "Packages/RxFilmTemplates" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -905,6 +1068,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = ABCA00030000000000000003 /* XCLocalSwiftPackageReference "Packages/RxPet" */;
 			productName = RxPet;
+		};
+		C0DE5A000000000000000002 /* MLXVideoProtocol */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0DE5A000000000000000001 /* XCLocalSwiftPackageReference "Packages/RxMLXVideo" */;
+			productName = MLXVideoProtocol;
+		};
+		C0DE5A000000000000000004 /* WanMLX */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0DE5A000000000000000001 /* XCLocalSwiftPackageReference "Packages/RxMLXVideo" */;
+			productName = WanMLX;
+		};
+		C0DE5A000000000000000005 /* MLXVideoProtocol */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0DE5A000000000000000001 /* XCLocalSwiftPackageReference "Packages/RxMLXVideo" */;
+			productName = MLXVideoProtocol;
 		};
 		D1A5000200000000000000A1 /* MotionSwift */ = {
 			isa = XCSwiftPackageProductDependency;

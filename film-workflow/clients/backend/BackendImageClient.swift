@@ -138,6 +138,19 @@ enum BackendImageClient {
         }
     }
 
+    /// The storyboard production sheet approves one specific model and rate.
+    /// A catalog change requires another review before changing providers.
+    static func storyboard(prompt: String, model: String, width: Int, height: Int) async throws -> ImageGenResult {
+        try AIRoute.requireSubscription()
+        let google = await isGoogleStyle(model)
+        let aspect = width == height ? "1:1" : width > height ? "16:9" : "9:16"
+        let size = width == height ? "1024x1024" : width > height ? "1536x1024" : "1024x1536"
+        return try await send(Request(model: model, prompt: prompt, n: 1,
+            aspectRatio: google ? aspect : nil, resolution: google ? "1K" : nil,
+            size: google ? nil : size, quality: nil, format: google ? nil : "png",
+            compression: nil, background: nil))
+    }
+
     private static func send(_ request: Request) async throws -> ImageGenResult {
         let response: Response = try await BackendClient.flowcy.post(
             "api/v1/ai/images",

@@ -35,6 +35,26 @@ final class VideoGenProject: GroupableProject {
     var googleLastFrameImagePath: String?
     var googleReferenceImagePaths: [String] = []
 
+    // MARK: - Generation location
+    //
+    // Local (MLX) settings are kept apart from the cloud ones above so that
+    // switching back and forth never loses either configuration, and so the
+    // cloud clamp (`VeoModelFamily.clamp`) never touches a local setting.
+
+    /// `VideoGenerationLocation` raw value. Existing films decode `cloud`.
+    var generationLocation: String = VideoGenerationLocation.cloud.rawValue
+    /// `LocalVideoModelCatalog` id. Empty picks the catalog default.
+    var localModelID: String = ""
+    var localPresetID: String = ""
+    var localSampleSteps: Int = 30
+    var localUseSeed: Bool = false
+    var localSeed: Int = 0
+    /// JSON-encoded `LocalRenderRecord` for a local render that started and
+    /// has not finished. Survives a quit or a closed film so the inspector can
+    /// offer Restart with the same settings. Never shares fields with the
+    /// cloud `pendingJob*` handle.
+    var localRenderRecordData: Data?
+
     // MARK: - In-flight job
     //
     // Veo runs for minutes and bills on submission, so the operation handle is
@@ -111,6 +131,16 @@ final class VideoGenProject: GroupableProject {
         return Date().timeIntervalSince(startedAt) > 24 * 60 * 60
     }
 
+    var generationLocationEnum: VideoGenerationLocation {
+        get { VideoGenerationLocation(rawValue: generationLocation) ?? .cloud }
+        set { generationLocation = newValue.rawValue }
+    }
+
+    var localRenderRecord: LocalRenderRecord? {
+        get { localRenderRecordData.flatMap { try? JSONDecoder().decode(LocalRenderRecord.self, from: $0) } }
+        set { localRenderRecordData = newValue.flatMap { try? JSONEncoder().encode($0) } }
+    }
+
     func clearPendingJob() {
         pendingJobID = nil
         pendingJobProvider = nil
@@ -118,4 +148,26 @@ final class VideoGenProject: GroupableProject {
         pendingJobPrompt = nil
         pendingJobStartedAt = nil
     }
+}
+
+/// The settings a local render was started with. Written before the worker
+/// launches and cleared only once the take is saved, so an interrupted render
+/// (quit, closed film, crash) can be restarted exactly.
+nonisolated struct LocalRenderRecord: Codable, Equatable, Sendable {
+    /// Unique per attempt. Also stamped on the resulting `GeneratedVideo`, so
+    /// a retried save can never create a second take for the same render.
+    var jobID: String
+    var prompt: String
+    var modelID: String
+    var modelRevision: String
+    var presetID: String
+    var steps: Int
+    var seed: Int
+    var startedAt: Date
+    /// Relative path of a video already imported into the film whose take
+    /// record failed to save. Removed (or adopted) on the next attempt.
+    var importedVideoPath: String?
+    var importedThumbnailPath: String?
+    /// Last failure, shown next to Retry.
+    var failureMessage: String?
 }

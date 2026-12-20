@@ -136,9 +136,11 @@ struct TimelinePanel: View {
                 StudioEmptyState(title: "Build your first sequence", symbol: "film.stack",
                                  message: "Arrange footage, sound and captions on your timeline.")
                     .frame(maxHeight: 130)
-                Button("New Sequence", action: onCreateSequence)
-                    .buttonStyle(.glassProminent)
-                    .controlSize(.large)
+                HStack {
+                    Button("New Sequence", action: onCreateSequence).buttonStyle(.glassProminent)
+                    Button("New Storyboard", systemImage: "rectangle.split.3x1") { state.boardSheet = BoardSheet() }
+                }
+                .controlSize(.large)
             }
             .padding(20)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -242,7 +244,7 @@ struct TimelinePanel: View {
             return (try? modelContext.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })))?.first?.marketplaceItemId != nil
         case .remotion:
             return (try? modelContext.fetch(FetchDescriptor<RemotionProject>(predicate: #Predicate { $0.id == id })))?.first?.marketplaceItemId != nil
-        case .music, .narration, .image, .video, .caption, .screenRecording, .recordingZoom:
+        case .music, .narration, .image, .video, .caption, .screenRecording, .audioRecording, .recordingZoom:
             return false
         }
     }

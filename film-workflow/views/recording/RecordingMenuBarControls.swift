@@ -1,4 +1,5 @@
 import AppKit
+import SwiftData
 import SwiftUI
 
 struct RecordingMenuBarControls: View {
@@ -30,6 +31,11 @@ struct RecordingMenuBarControls: View {
             }
             .disabled(choosingFilm)
             .accessibilityIdentifier("recording.quickWebcam")
+            Button("Quick Audio Recording…", systemImage: "mic.circle") {
+                Task { await quickAudioRecord() }
+            }
+            .disabled(choosingFilm)
+            .accessibilityIdentifier("recording.quickAudio")
             if let document = documents.activeFilm {
                 Button("Show Film", systemImage: "film") {
                     openWindow(id: EditorWindowID.value, value: document.packageURL)
@@ -56,6 +62,30 @@ struct RecordingMenuBarControls: View {
                 openWindow(id: EditorWindowID.value, value: url)
             }
             try setup.openQuickRecording(in: document, initialKind: initialKind)
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func quickAudioRecord() async {
+        guard !choosingFilm else { return }
+        choosingFilm = true; error = nil
+        defer { choosingFilm = false }
+        do {
+            let document: ProjectDocument
+            if let active = documents.activeFilm {
+                document = active
+            } else {
+                NSApp.activate()
+                guard let url = await documents.presentNewPanel(name: String(localized: "Audio Recordings")) else { return }
+                document = try documents.createDocument(at: url)
+                openWindow(id: EditorWindowID.value, value: url)
+            }
+            let context = document.container.mainContext
+            let project = AudioRecordingProject(name: String(localized: "Audio Recording"))
+            context.insert(project)
+            try context.save()
+            AudioRecordingWindowController.shared.open(project: project, document: document)
         } catch {
             self.error = error.localizedDescription
         }

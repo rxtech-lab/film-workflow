@@ -375,7 +375,7 @@ enum MCPSequenceHandlers {
     private static func sourceInfo(prefix: DocumentMediaResolver.SourceKindPrefix, uuid: UUID, sourceID: String,
                                    context: ModelContext) throws -> (SourceKind, ImportedAsset?) {
         switch prefix {
-        case .music, .narration: return (.audio, nil)
+        case .music, .narration, .audioRecording: return (.audio, nil)
         case .image: return (.image, nil)
         case .video: return (.video, nil)
         case .screenRecording: return (try RecordingTimelineService.resolve(id: uuid, context: context).1.sourceKind, nil)
@@ -491,6 +491,7 @@ enum MCPSequenceHandlers {
     private static func footageName(prefix: DocumentMediaResolver.SourceKindPrefix, uuid: UUID, fallback: String, context: ModelContext) throws -> String {
         switch prefix {
         case .music: return try context.fetch(FetchDescriptor<GeneratedMusic>(predicate: #Predicate { $0.id == uuid })).first?.project?.name ?? fallback
+        case .audioRecording: return try context.fetch(FetchDescriptor<AudioRecordingTake>(predicate: #Predicate { $0.id == uuid })).first?.name ?? fallback
         case .narration: return try context.fetch(FetchDescriptor<GeneratedNarrative>(predicate: #Predicate { $0.id == uuid })).first?.project?.name ?? fallback
         case .image: return try context.fetch(FetchDescriptor<GeneratedImage>(predicate: #Predicate { $0.id == uuid })).first?.project?.name ?? fallback
         case .video: return try context.fetch(FetchDescriptor<GeneratedVideo>(predicate: #Predicate { $0.id == uuid })).first?.project?.name ?? fallback

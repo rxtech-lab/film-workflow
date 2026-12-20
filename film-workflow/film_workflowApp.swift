@@ -165,6 +165,16 @@ struct film_workflowApp: App {
             AccountCommands()
         }
 
+        WindowGroup("Storyboard", id: StoryboardWindowKey.window, for: StoryboardWindowKey.self) { $key in
+            StoryboardWindow(key: key)
+                .subscriptionGate()
+                .signInSheetPresenter()
+                .topUpSheetPresenter()
+                .task { await Self.bootstrapServices() }
+        }
+        .defaultLaunchBehavior(.suppressed)
+        .defaultSize(width: 1320, height: 860)
+
         Window("Welcome to RxFilmStudio", id: WelcomeWindowID.value) {
             WelcomeWindowView()
                 #if FINAL_CUT_VALIDATION

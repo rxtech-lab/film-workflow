@@ -116,3 +116,10 @@ extension ScreenRecordingProject: InspectorProtocol {
     func makeSettingsTab(_ context: InspectorContext) -> AnyView { AnyView(ScreenRecordingInspector(project: self, context: context)) }
     func makeInspectorFooter(_ context: InspectorContext) -> AnyView? { AnyView(RecordingInspectorFooter(project: self, context: context)) }
 }
+
+extension AudioRecordingProject: InspectorProtocol {
+    var libraryItemID: LibraryItemID { .init(kind: .audioRecording, id: id) }
+    var footageName: String { name }
+    func makeSettingsTab(_ context: InspectorContext) -> AnyView { AnyView(AudioRecordingInspector(project: self, context: context)) }
+    func makeInspectorFooter(_ context: InspectorContext) -> AnyView? { AnyView(AudioRecordingInspectorFooter(project: self, context: context)) }
+}

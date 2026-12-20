@@ -81,9 +81,14 @@ struct FootageFilmstrip: View {
     private func strip(row: Int, layout: FilmstripLayout) -> some View {
         Group {
             if let source = cell.previewSource {
+                // Fit complete, roughly square samples across a storyboard row.
+                // A partially visible last tile can otherwise show only letterboxing.
+                let width = layout.rowWidth(row)
+                let samples = max(1, (width / FilmstripLayout.height).rounded())
                 LibPreviewFrameStrip(source: source.refreshed(String(previewRevision)), startTime: layout.fraction(row: row, x: 0) * (duration ?? 0),
                                      endTime: layout.fraction(row: row, x: layout.rowWidth(row)) * (duration ?? 0),
-                                     width: layout.rowWidth(row), height: FilmstripLayout.height, symbol: cell.kind.symbolName)
+                                     width: width, height: FilmstripLayout.height, symbol: cell.kind.symbolName,
+                                     tileWidth: cell.storyboard == nil ? nil : width / samples)
             } else {
                 FootageThumbnail(thumbnailURL: cell.thumbnailURL, videoURL: cell.kind == .video ? cell.mediaURL : nil,
                                  icon: cell.kind.symbolName, duration: nil, cornerRadius: 0)
@@ -197,8 +202,10 @@ private struct FilmstripSwipeSurface: NSViewRepresentable {
             detach()
             guard window != nil else { return }
             monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                // SwiftUI may leave the backing view unclipped, so visibleRect
+                // can span the whole scroll pane, including neighboring cards.
                 guard let self, event.window === self.window,
-                      self.visibleRect.contains(self.convert(event.locationInWindow, from: nil)),
+                      self.bounds.intersection(self.visibleRect).contains(self.convert(event.locationInWindow, from: nil)),
                       abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else { return event }
                 self.onSwipe(event.scrollingDeltaX)
                 return nil

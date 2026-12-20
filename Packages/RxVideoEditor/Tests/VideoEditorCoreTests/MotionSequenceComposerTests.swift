@@ -38,7 +38,7 @@ struct MotionSequenceComposerTests {
         let tsx = try #require(film.files[MotionSequenceComposition.entry])
         #expect(film.durationInFrames == 150)
         #expect(tsx.contains(#"<Sequence from={60} durationInFrames={90} layout="none"><Layer fx={[]} opacity={1.0}>"#))
-        #expect(tsx.contains(#"<OffthreadVideo src="/media/shot.mov" trimBefore={30.0} playbackRate={2.0} volume={0.5}"#))
+        #expect(tsx.contains(#"<OffthreadVideo src="/media/shot.mov" trimBefore={sampleStart(30.0)} playbackRate={2.0} volume={0.5}"#))
         #expect(tsx.contains("place(1280.0, 720.0, [\"fit\", 1.0, 0.0, 0.0])"))
         #expect(film.processor.isEmpty)
     }
@@ -58,7 +58,7 @@ struct MotionSequenceComposerTests {
         let clip = Clip(source: source("video:1", .video), start: 0, duration: 2, inPoint: 1, isReversed: true)
         let film = try MotionSequenceComposer.compose(timeline([Track(kind: .video, name: "V1", clips: [clip])]), sources: sources)
         let tsx = try #require(film.files[MotionSequenceComposition.entry])
-        #expect(tsx.contains("trimBefore={30.0} durationInFrames={60.0} playbackRate={1.0} reverse muted"))
+        #expect(tsx.contains("trimBefore={sampleStart(30.0)} durationInFrames={60.0} playbackRate={1.0} reverse muted"))
         // Reversed copy of a 10 s file: the clip's source range 1…3 s mirrors to 7…9 s.
         #expect(tsx.contains(#"<Audio src="/cache/shot-reversed.m4a" trimBefore={210.0}"#))
     }

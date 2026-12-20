@@ -39,6 +39,7 @@ struct LibraryVersion: Identifiable, Hashable {
 /// in `EditorWindowView` and passed down as plain values.
 struct LibraryIndex {
     var recordings: [ScreenRecordingProject] = []
+    var audioRecordings: [AudioRecordingProject] = []
     var music: [MusicProject] = []
     var narrations: [NarrativeProject] = []
     var captions: [CaptionProject] = []
@@ -47,6 +48,7 @@ struct LibraryIndex {
     var remotions: [RemotionProject] = []
     var imported: [ImportedAsset] = []
     var sequences: [SequenceProject] = []
+    var storyboards: [StoryboardProject] = []
     var sequenceRenders: [SequenceRender] = []
     var remotionRenders: [RemotionRender] = []
 
@@ -59,6 +61,13 @@ struct LibraryIndex {
             return LibraryRow(id: LibraryItemID(kind: .sequence, id: seq.id), name: seq.name, subtitle: sub, updatedAt: seq.updatedAt, groupID: seq.groupID,
                               dragItem: nil, versions: sequenceVersions(seq),
                               supportsTranslation: true, sourceLanguage: seq.sourceLanguage, activeLanguage: seq.activeLanguage, supportedLanguages: langs)
+        }
+        rows += storyboards.map { project in
+            let board = project.board
+            let sub = [durationLabel(board.seconds), "\(board.width)×\(board.height)", "\(board.fps) fps"]
+                .compactMap { $0 }.joined(separator: " · ")
+            return LibraryRow(id: project.libraryItemID, name: project.name, subtitle: sub, updatedAt: project.updatedAt,
+                              groupID: project.groupID, dragItem: nil, versions: [])
         }
         rows += music.map { p in
             let newest = p.generatedFiles.max { $0.createdAt < $1.createdAt }
@@ -107,10 +116,24 @@ struct LibraryIndex {
             let newest = p.visibleTakes.max { $0.createdAt < $1.createdAt }
             return LibraryRow(id: .init(kind: .screenRecording, id: p.id), name: p.name, subtitle: newest.map { "\(Int($0.duration))s · \(p.visibleTakes.count) takes" } ?? "Ready to record", updatedAt: p.updatedAt, groupID: p.groupID, dragItem: newest?.dragItem, versions: versions(for: .init(kind: .screenRecording, id: p.id)))
         }
+        rows += audioRecordings.map { p in
+            let newest = p.visibleTakes.max { $0.createdAt < $1.createdAt }
+            let sub: String
+            if let newest {
+                let dur = durationLabel(newest.durationSeconds) ?? "0s"
+                sub = "\(dur) · \(newest.formatEnum.shortLabel)\(newest.isDenoiseApplied ? " · Denoised" : "")"
+            } else {
+                sub = String(localized: "Ready to record")
+            }
+            return LibraryRow(id: .init(kind: .audioRecording, id: p.id), name: p.name, subtitle: sub, updatedAt: p.updatedAt, groupID: p.groupID,
+                              dragItem: newest?.dragItem, versions: versions(for: .init(kind: .audioRecording, id: p.id)))
+        }
         return rows.sorted { $0.updatedAt > $1.updatedAt }
     }
 
     func recording(_ id: UUID) -> ScreenRecordingProject? { recordings.first { $0.id == id } }
+    func audioRecording(_ id: UUID) -> AudioRecordingProject? { audioRecordings.first { $0.id == id } }
+    func storyboard(_ id: UUID) -> StoryboardProject? { storyboards.first { $0.id == id } }
     func sequence(_ id: UUID) -> SequenceProject? { sequences.first { $0.id == id } }
     func music(_ id: UUID) -> MusicProject? { music.first { $0.id == id } }
     func narration(_ id: UUID) -> NarrativeProject? { narrations.first { $0.id == id } }
@@ -123,6 +146,8 @@ struct LibraryIndex {
     func name(of item: LibraryItemID) -> String? {
         switch item.kind {
         case .screenRecording: recording(item.id)?.name
+        case .audioRecording: audioRecording(item.id)?.name
+        case .storyboard: storyboard(item.id)?.name
         case .sequence: sequence(item.id)?.name
         case .music: music(item.id)?.name
         case .narration: narration(item.id)?.name
@@ -140,7 +165,7 @@ struct LibraryIndex {
         switch item.kind {
         case .imported: return imported(item.id)?.marketplaceItemId != nil
         case .remotion: return remotion(item.id)?.marketplaceItemId != nil
-        case .screenRecording, .sequence, .music, .narration, .caption, .image, .video: return false
+        case .screenRecording, .audioRecording, .sequence, .storyboard, .music, .narration, .caption, .image, .video: return false
         }
     }
 
@@ -149,6 +174,8 @@ struct LibraryIndex {
     func model(for item: LibraryItemID) -> (any FootageProtocol)? {
         switch item.kind {
         case .screenRecording: return recording(item.id)
+        case .audioRecording: return audioRecording(item.id)
+        case .storyboard: return storyboard(item.id)
         case .sequence: return sequence(item.id)
         case .music: return music(item.id)
         case .narration: return narration(item.id)
@@ -169,6 +196,13 @@ struct LibraryIndex {
             guard let project = recording(item.id) else { return [] }
             let visible = Set(project.visibleTakes.map(\.id))
             return generatedVersions(project.takes, id: \.id, createdAt: \.createdAt, detail: { durationLabel($0.duration) }).filter { visible.contains($0.id) }
+        case .audioRecording:
+            guard let project = audioRecording(item.id) else { return [] }
+            let visible = Set(project.visibleTakes.map(\.id))
+            return generatedVersions(project.takes, id: \.id, createdAt: \.createdAt, detail: { take in
+                let parts = [durationLabel(take.durationSeconds), take.formatSummary].compactMap { $0 }
+                return parts.isEmpty ? nil : parts.joined(separator: " · ")
+            }).filter { visible.contains($0.id) }
         case .sequence: return sequence(item.id).map(sequenceVersions) ?? []
         case .music: return music(item.id).map { generatedVersions($0.generatedFiles, id: \.id, createdAt: \.createdAt, detail: { durationLabel($0.durationSeconds) }) } ?? []
         case .narration: return narration(item.id).map { generatedVersions($0.generatedFiles, id: \.id, createdAt: \.createdAt, detail: { durationLabel($0.durationSeconds) }) } ?? []
@@ -176,7 +210,7 @@ struct LibraryIndex {
         case .image: return image(item.id).map { generatedVersions($0.generatedFiles, id: \.id, createdAt: \.createdAt) } ?? []
         case .video: return video(item.id).map { generatedVersions($0.generatedFiles, id: \.id, createdAt: \.createdAt, detail: { $0.dimensionsLabel }) } ?? []
         case .remotion: return remotion(item.id).map(remotionVersions) ?? []
-        case .imported: return []
+        case .imported, .storyboard: return []
         }
     }
 
@@ -258,6 +292,14 @@ struct LibraryIndex {
                 guard !f.isRemovedFromLibrary else { return nil }
                 return FootageCell(id: f.id, title: "v\(p.takes.count - i)", subtitle: "\(Int(f.duration))s", footage: f)
             }
+        case .audioRecording:
+            guard let p = audioRecording(item.id) else { return [] }
+            return p.takes.sorted { $0.createdAt > $1.createdAt }.enumerated().compactMap { i, f in
+                guard !f.isRemovedFromLibrary else { return nil }
+                let dur = durationLabel(f.durationSeconds)
+                let sub = [dur, f.formatSummary].compactMap { $0 }.joined(separator: " · ")
+                return FootageCell(id: f.id, title: "v\(p.takes.count - i)", subtitle: sub, footage: f)
+            }
         case .music:
             guard let p = music(item.id) else { return [] }
             return p.generatedFiles.sorted { $0.createdAt > $1.createdAt }.enumerated().map { i, f in
@@ -307,7 +349,12 @@ struct LibraryIndex {
         case .sequence:
             guard let seq = sequence(item.id),
                   let preview = SequenceLibraryPreview.build(for: seq, index: self) else { return [] }
-            return [FootageCell(sequence: seq, preview: preview)]
+            return [FootageCell(id: seq.id, title: seq.name, width: seq.width, height: seq.height, fps: seq.fps, preview: preview)]
+        case .storyboard:
+            guard let project = storyboard(item.id), let cut = StoryboardLibraryPreview(project, index: self),
+                  let preview = SequenceLibraryPreview.build(for: cut, index: self) else { return [] }
+            return [FootageCell(id: project.id, title: project.name, width: cut.timeline.width, height: cut.timeline.height,
+                                fps: cut.timeline.fps, preview: preview, storyboard: cut)]
         }
     }
 }
@@ -325,11 +372,12 @@ struct FootageCell: Identifiable, Hashable {
     /// Known length; nil when only the file knows (generated audio).
     let duration: TimeInterval?
     let drag: FootageDragItem
-    /// Sequences preview as filmstrips in the library but are not dropped onto
+    /// Sequences and storyboards preview as filmstrips in the library but are not dropped onto
     /// a timeline as clips; only folder moves apply to them.
     let isTimelineDraggable: Bool
     private(set) var isBlender = false
     var isBlenderDraft: Bool { isBlender && mediaURL == nil }
+    private(set) var storyboard: StoryboardLibraryPreview?
     let previewSource: LibPreviewSource?
     let captionStyle: TextStyle?
     let captionAudioURL: URL?
@@ -367,28 +415,27 @@ struct FootageCell: Identifiable, Hashable {
         self.previewDirectories = []
     }
 
-    /// A live sequence preview sized to the length of the clips on its timeline.
-    @MainActor
-    init(sequence: SequenceProject, preview: SequenceLibraryPreview.Built) {
+    /// A live cut sized to the length of its clips.
+    init(id: UUID, title: String, width: Int, height: Int, fps: Int, preview: SequenceLibraryPreview.Built,
+         storyboard: StoryboardLibraryPreview? = nil) {
         let dur = preview.duration
-        self.id = sequence.id
-        self.title = sequence.name
-        self.subtitle = "\(Int(dur.rounded()))s · \(sequence.width)×\(sequence.height) · \(sequence.fps) fps"
+        self.id = id
+        self.title = title
+        self.subtitle = "\(Int(dur.rounded()))s · \(width)×\(height) · \(fps) fps"
         self.kind = .video
         self.thumbnailURL = nil
         self.mediaURL = nil
         self.duration = dur
         self.drag = FootageDragItem(
-            source: ClipSource(id: "sequence:\(sequence.id.uuidString)", kind: .video, displayName: sequence.name),
-            duration: dur,
-            naturalWidth: sequence.width,
-            naturalHeight: sequence.height
+            source: ClipSource(id: preview.source.id, kind: .video, displayName: title),
+            duration: dur, naturalWidth: width, naturalHeight: height
         )
         self.isTimelineDraggable = false
+        self.storyboard = storyboard
         self.previewSource = preview.source
         self.captionStyle = nil
         self.captionAudioURL = nil
-        self.previewFPS = sequence.fps
+        self.previewFPS = fps
         self.previewDirectory = nil
         self.previewDirectories = preview.remotionDirectories
     }

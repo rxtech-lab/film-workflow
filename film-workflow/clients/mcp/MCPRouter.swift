@@ -151,7 +151,7 @@ enum MCPToolError: LocalizedError {
         case .invalidArguments(let m): return "invalid arguments: \(m)"
         case .unknownKind(let k):
             return "unknown footage kind: \(k) (must be one of: "
-                + FootageKind.allCases.map(\.rawValue).joined(separator: ", ") + ")"
+                + FootageKind.mcpFootageKinds.map(\.rawValue).joined(separator: ", ") + ")"
         case .notFound(let id): return "nothing in the film has the id \(id); call footage_list"
         case .macOSOnly: return "this tool is only available on macOS"
         case .underlying(let e): return e.localizedDescription

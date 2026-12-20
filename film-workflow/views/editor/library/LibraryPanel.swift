@@ -34,7 +34,9 @@ struct LibraryPanel: View {
     @State private var filter: FootageKind?
     @State private var searchText = ""
     @State private var marketplaceError: String?
+    @State private var storyboardError: String?
     @State private var takeRemovalError: String?
+    @State private var denoiseTarget: AudioRecordingTake?
     @FocusState private var filterFocused: Bool
     /// Set once the user toggles the pane; until then the document's saved state applies.
     @State private var footageToggled: Bool?
@@ -180,6 +182,12 @@ struct LibraryPanel: View {
         .alert("Couldn’t Remove Take", isPresented: Binding(get: { takeRemovalError != nil }, set: { if !$0 { takeRemovalError = nil } })) {
             Button("OK") { takeRemovalError = nil }
         } message: { Text(takeRemovalError ?? "") }
+        .boardError($storyboardError)
+        .sheet(item: $denoiseTarget) { take in
+            AudioDenoiseSheet(take: take, document: document) {
+                denoiseTarget = nil
+            }
+        }
     }
 
     /// Hands back the caret when the user clicks in the library.
@@ -224,6 +232,8 @@ struct LibraryPanel: View {
             onDelete: onDelete,
             onExport: onExport,
             onShowVersions: onShowVersions,
+            onDuplicateStoryboard: duplicateStoryboard,
+            onNewStoryboard: { state.boardSheet = BoardSheet(group: $0) },
             onCreateCaptions: onCreateCaptions,
             onGenerateCaptions: onGenerateCaptions,
             hasCaptions: hasCaptions,
@@ -283,10 +293,33 @@ struct LibraryPanel: View {
         state.openTranslationSheet(for: target)
     }
 
+    private func duplicateStoryboard(_ row: LibraryRow) {
+        guard let project = index.storyboard(row.id.id) else { return }
+        do {
+            var data = try project.read()
+            data.jobs = []
+            data.revision = UUID()
+            let copy = try StoryboardProject(name: project.name + " Copy", board: data, group: project.groupID)
+            libraryContext.insert(copy)
+            do { try libraryContext.save() }
+            catch { libraryContext.delete(copy); throw error }
+            state.select(copy.libraryItemID)
+        } catch { storyboardError = error.localizedDescription }
+    }
+
     /// Drill into the editable source from the library, even before the first render.
     private func openComposition(_ item: LibraryItemID) {
+        if item.kind == .storyboard, let project = index.storyboard(item.id) {
+            state.select(item)
+            openWindow(id: StoryboardWindowKey.window, value: StoryboardWindowKey(document, project))
+            return
+        }
         if item.kind == .imported, let asset = index.imported(item.id), asset.isBlender {
             state.blenderEditing.open(asset, in: state)
+            return
+        }
+        if item.kind == .audioRecording, let project = index.audioRecording(item.id) {
+            AudioRecordingWindowController.shared.open(project: project, document: document)
             return
         }
         guard item.kind == .remotion else { return }
@@ -330,6 +363,9 @@ struct LibraryPanel: View {
         onGenerateCaptions: onGenerateCaptions,
         hasCaptions: hasCaptions,
         onRemoveTake: recordingTakeRemovalAction,
+        onDenoiseTake: audioRecordingDenoiseAction,
+        onRevertDenoiseTake: audioRecordingRevertDenoiseAction,
+        isTakeDenoised: isAudioTakeDenoised,
         languageInfo: langInfo,
         onSelectLanguage: selectedRow.map { row in { code in selectLanguage(row, code) } },
         onAddLanguage: selectedRow.map { row in { addLanguage(row) } }
@@ -387,6 +423,15 @@ struct LibraryPanel: View {
     }
 
     private func removeTake(_ cell: FootageCell) {
+        if state.selection?.kind == .audioRecording,
+           let project = index.audioRecording(state.selection!.id),
+           let take = project.takes.first(where: { $0.id == cell.id }) {
+            take.isRemovedFromLibrary = true
+            project.updatedAt = Date()
+            try? document.container.mainContext.save()
+            state.endFootageSkim()
+            return
+        }
         do {
             let context = document.container.mainContext
             let take = try RecordingTimelineService.take(id: cell.id, context: context)
@@ -396,8 +441,37 @@ struct LibraryPanel: View {
     }
 
     private var recordingTakeRemovalAction: ((FootageCell) -> Void)? {
-        guard state.selection?.kind == .screenRecording else { return nil }
+        guard state.selection?.kind == .screenRecording || state.selection?.kind == .audioRecording else { return nil }
         return { cell in removeTake(cell) }
+    }
+
+    private var audioRecordingDenoiseAction: ((FootageCell) -> Void)? {
+        guard let sel = state.selection, sel.kind == .audioRecording, let project = index.audioRecording(sel.id) else { return nil }
+        return { cell in
+            if let take = project.takes.first(where: { $0.id == cell.id }) {
+                denoiseTarget = take
+            }
+        }
+    }
+
+    private var audioRecordingRevertDenoiseAction: ((FootageCell) -> Void)? {
+        guard let sel = state.selection, sel.kind == .audioRecording, let project = index.audioRecording(sel.id) else { return nil }
+        return { cell in
+            if let take = project.takes.first(where: { $0.id == cell.id }) {
+                do {
+                    try AudioRecordingSession.shared.revertDenoise(for: take, document: document)
+                } catch {
+                    takeRemovalError = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    private func isAudioTakeDenoised(_ cell: FootageCell) -> Bool {
+        guard let sel = state.selection, sel.kind == .audioRecording,
+              let project = index.audioRecording(sel.id),
+              let take = project.takes.first(where: { $0.id == cell.id }) else { return false }
+        return take.isDenoiseApplied
     }
 
     /// Versions that are footage become the preview and drag payload; a
@@ -405,11 +479,11 @@ struct LibraryPanel: View {
     /// the footage strip does not list, open the sheet.
     private func selectVersion(_ row: LibraryRow, _ versionID: UUID) {
         switch row.id.kind {
-        case .music, .narration, .image, .video, .remotion, .screenRecording:
+        case .music, .narration, .image, .video, .remotion, .screenRecording, .audioRecording:
             state.setCurrentVersion(versionID, for: row.id)
         case .caption:
             if let p = index.caption(row.id.id) { _ = CaptionTranscriptionService.activateVersion(versionID, in: p) }
-        case .sequence, .imported:
+        case .sequence, .imported, .storyboard:
             onShowVersions(row, versionID)
         }
     }
@@ -432,7 +506,7 @@ struct LibraryPanel: View {
     /// Reads the length of every generated audio take once, so a row dragged
     /// straight from the grid already knows how long it is.
     private func warmDurations() async {
-        for row in rows where row.id.kind == .music || row.id.kind == .narration {
+        for row in rows where row.id.kind == .music || row.id.kind == .narration || row.id.kind == .audioRecording {
             for cell in index.footage(for: row.id) where cell.duration == nil {
                 guard !Task.isCancelled, let url = cell.mediaURL else { return }
                 _ = await MediaDurationCache.duration(of: url)

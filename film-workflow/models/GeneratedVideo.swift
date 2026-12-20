@@ -21,6 +21,10 @@ final class GeneratedVideo {
     var height: Int
     var createdAt: Date
     var project: VideoGenProject?
+    /// `VideoGenerationLocation` raw value; takes from earlier builds are cloud.
+    var generationLocation: String = VideoGenerationLocation.cloud.rawValue
+    /// `LocalRenderRecord.jobID` for a take rendered on this Mac.
+    var localJobID: String?
 
     init(
         videoFilePath: String,
@@ -44,6 +48,8 @@ final class GeneratedVideo {
         self.createdAt = Date()
         self.project = project
     }
+
+    var isLocal: Bool { generationLocation == VideoGenerationLocation.local.rawValue }
 
     var videoURL: URL {
         ProjectStorage.for(model: self).absoluteURL(for: videoFilePath)

@@ -72,7 +72,7 @@ struct DocumentMediaResolver: MediaResolver {
     }
 
     enum SourceKindPrefix: String {
-        case music, narration, image, video, remotion, imported, caption, screenRecording
+        case music, narration, image, video, remotion, imported, caption, screenRecording, audioRecording
         /// A recording's zoom lane. Carries no media; the prefix exists only so
         /// the preview loader has something to resolve for its clips.
         case recordingZoom
@@ -111,6 +111,15 @@ struct DocumentMediaResolver: MediaResolver {
             // may never reach the screen.
             guard FileManager.default.fileExists(atPath: url.path) else { throw MediaResolverError.missing(source) }
             return .file(url, naturalDuration: component.duration, naturalSize: CGSize(width: component.width, height: component.height))
+        case .audioRecording:
+            let rows = try context.fetch(FetchDescriptor<AudioRecordingTake>(predicate: #Predicate { $0.id == uuid }))
+            guard let row = rows.first else { throw MediaResolverError.missing(source) }
+            let url = storage.absoluteURL(for: row.audioFilePath)
+            guard FileManager.default.fileExists(atPath: url.path) else { throw MediaResolverError.missing(source) }
+            if row.durationSeconds > 0 {
+                return .file(url, naturalDuration: row.durationSeconds, naturalSize: nil)
+            }
+            return try fileMedia(url, source: source)
         case .music:
             let rows = try context.fetch(FetchDescriptor<GeneratedMusic>(predicate: #Predicate { $0.id == uuid }))
             guard let row = rows.first else { throw MediaResolverError.missing(source) }
@@ -223,6 +232,8 @@ struct DocumentMediaResolver: MediaResolver {
             // composite; a clip asks with its component's and wants only that.
             if take.id == uuid { return take.makeLibPreviewSource() }
             return component.makeLibPreviewSource(take: take, storage: storage)
+        case .audioRecording:
+            model = try? context.fetch(FetchDescriptor<AudioRecordingTake>(predicate: #Predicate { $0.id == uuid })).first
         case .music: model = try? context.fetch(FetchDescriptor<GeneratedMusic>(predicate: #Predicate { $0.id == uuid })).first
         case .narration: model = try? context.fetch(FetchDescriptor<GeneratedNarrative>(predicate: #Predicate { $0.id == uuid })).first
         case .image: model = try? context.fetch(FetchDescriptor<GeneratedImage>(predicate: #Predicate { $0.id == uuid })).first

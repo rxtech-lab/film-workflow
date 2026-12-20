@@ -24,6 +24,8 @@ struct LibraryGrid: View {
     let onExport: (LibraryRow) -> Void
     /// Opens the versions sheet for a row, on one version or the whole list.
     let onShowVersions: (LibraryRow, UUID?) -> Void
+    var onDuplicateStoryboard: (LibraryRow) -> Void = { _ in }
+    var onNewStoryboard: (UUID?) -> Void = { _ in }
     /// Creates the captions for a narration row and puts them on the timeline.
     var onCreateCaptions: (LibraryRow) -> Void = { _ in }
     /// Same, for a row that is plain audio — a music take or an imported file —
@@ -56,6 +58,8 @@ struct LibraryGrid: View {
     @State private var authoring = MarketplaceAuthoringService.shared
     @State private var seedRequest: MarketplaceSeedRequest?
     @State private var lyricsRequest: MusicLyricsRequest?
+    @State private var customAudioExport: AudioExportRequest?
+    @State private var quickAudioExport: AudioExportRequest?
 
     var body: some View {
         // The gap past the last card is the library's own background: clicking
@@ -86,6 +90,7 @@ struct LibraryGrid: View {
         }
         .marketplaceSeedHost($seedRequest)
         .musicLyricsHost($lyricsRequest)
+        .audioExportHost(customRequest: $customAudioExport, quickExport: $quickAudioExport)
     }
 
     @ViewBuilder
@@ -147,6 +152,10 @@ struct LibraryGrid: View {
                     .help("Edit the composition's elements on the timeline and canvas")
                 Divider()
             }
+            if row.id.kind == .audioRecording {
+                Button { onOpen(row) } label: { Label("Open Audio Recorder", systemImage: "mic.circle") }
+                Divider()
+            }
             languageMenu(row)
             versionsMenu(row)
             MusicLyricsContextMenu(sourceID: row.id.kind == .caption
@@ -166,11 +175,26 @@ struct LibraryGrid: View {
                 .help("Add captions for this audio to the timeline, ready to transcribe")
                 Divider()
             }
-            Button("Rename…") { onRename(row) }
+            if row.id.kind == .storyboard {
+                Button("Open Storyboard", systemImage: "rectangle.split.3x1") { onOpen(row) }
+                Button("Rename & Edit Brief…") { onRename(row) }
+                Button("Duplicate") { onDuplicateStoryboard(row) }
+            } else {
+                Button("Rename…") { onRename(row) }
+            }
             MoveToProjectGroupMenu(groups: groups, currentGroupID: row.groupID) { onMove(row.id, $0) }
             if row.id.kind == .remotion {
                 Divider()
                 Button { onExport(row) } label: { Label("Export…", systemImage: "square.and.arrow.down") }
+            }
+            if let cell, cell.kind == .audio, let mediaURL = cell.mediaURL {
+                Divider()
+                AudioExportContextMenu(
+                    sourceURL: mediaURL,
+                    title: row.name,
+                    onQuickExport: { quickAudioExport = $0 },
+                    onCustomExport: { customAudioExport = $0 }
+                )
             }
             if row.id.kind == .sequence, authoring.canAuthor {
                 Divider()
@@ -182,7 +206,7 @@ struct LibraryGrid: View {
             // shows. A composition publishes its project rather than that
             // version's file, so it asks for the project instead. An item that
             // came from the marketplace is never offered back to it.
-            if authoring.canAuthor, !row.isFromMarketplace, row.id.kind != .sequence, let cell, MarketplaceKind.canBeFootage(cell.kind) {
+            if authoring.canAuthor, !row.isFromMarketplace, let cell, cell.isTimelineDraggable, MarketplaceKind.canBeFootage(cell.kind) {
                 Divider()
                 Button {
                     seedRequest = row.id.kind == .remotion
@@ -201,7 +225,7 @@ struct LibraryGrid: View {
     /// no audio to caption. Narrations are excluded deliberately: they have
     /// their own item, which brings the script across as well.
     private func captionableAudio(_ row: LibraryRow) -> String? {
-        guard row.id.kind == .music || row.id.kind == .imported,
+        guard row.id.kind == .music || row.id.kind == .imported || row.id.kind == .audioRecording,
               let cell = footage(row.id), cell.kind == .audio
         else { return nil }
         return cell.drag.source.id
@@ -342,6 +366,9 @@ struct LibraryGrid: View {
         Menu("New") {
             ForEach(FootageKind.creatable) { kind in
                 Button { onCreate(kind, groupID) } label: { Label(kind.displayName, systemImage: kind.systemImage) }
+                if kind == .sequence {
+                    Button("New Storyboard…", systemImage: "rectangle.split.3x1") { onNewStoryboard(groupID) }
+                }
             }
             if let blenderEditing {
                 Button("3D", systemImage: "cube") { blenderEditing.newScene(groupID: groupID) }
