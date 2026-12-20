@@ -7,11 +7,36 @@ items** in **folders**, every generation is kept as a **take** (version), and
 a **sequence** is a timeline of clips cut from those takes. There is no
 separate "project" concept — the film is the project.
 
+## Choosing a project
+
+With **Settings → MCP Server → Enable MCP server** on, MCP starts at app launch
+and stays available with all film windows closed.
+
+- `film_list` returns open films, recent films and automatic session projects.
+  Each entry includes `id`, `name`, `path`, `isOpen`, `isActive`, `isSelected` and
+  `isSession`. The active editor can differ from the current client's selection.
+- `film_create` accepts `{"name":"Trailer"}` to create a film in Movies or
+  `{"path":"/absolute/path/Trailer.rxfilmstudio"}` for a specific location.
+  It opens and selects the new film and refuses to overwrite an existing path.
+- `film_select` accepts `{"film":"Trailer"}`, a film ID or an absolute package
+  path. It opens the editor or brings the matching window forward. Use the path
+  when two films share a name.
+- Creating or importing footage without a selection or active film automatically
+  opens a session project. Find it under **Settings → MCP Server → Session
+  projects → Manage** to reopen it, reveal it in Finder or move it to Trash
+  after closing the editor. Named projects remain outside this cleanup list.
+
+Send the `Mcp-Session-Id` returned by `initialize` on subsequent HTTP requests.
+Each client keeps its selection across window changes. Clients without a
+session ID follow the active window. An explicit `film` argument on a footage
+tool overrides the selection for one call. HTTP `DELETE /mcp` with the session
+header releases the selection and keeps the project files.
+
 ## Ids
 
 | Argument | What it names | Where it comes from |
 |---|---|---|
-| `film` | An open document (id, path or name). Optional on film tools; defaults to the active window. `footage_list` accepts `"*"`. | `film_list` |
+| `film` | An open document (id, path or name). Defaults to the selected or active film. `footage_list` accepts `"*"`. | `film_list` |
 | `footage_id` | A library item of any kind. Same id the inspector and the agent target use. | `footage_list`, `footage_get`, `footage_create` |
 | `sequence_id` | A sequence (also a library item; `footage_get` works on it too). | `sequence_list`, `footage_list` |
 | `folder_id` | A library folder. `null` means "no folder". | `folder_list` |
@@ -27,7 +52,7 @@ Kinds are the library's own names: `music`, `narration`, `caption`, `image`,
 | Family | Tools |
 |---|---|
 | Account | `show_sign_in_dialog` |
-| Film | `film_list` |
+| Film | `film_list`, `film_create`, `film_select` |
 | Marketplace | `marketplace_list`, `marketplace_get`, `show_marketplace_item`, `marketplace_install` |
 | Marketplace authoring (admin) | `marketplace_create`, `marketplace_update`, `marketplace_upload`, `marketplace_generate`, `marketplace_render_preview`, `marketplace_job_status`, `marketplace_retry`, `marketplace_publish`, `marketplace_workspace` |
 | Templates | `project_template_from_film` (admin), `project_template_apply` |

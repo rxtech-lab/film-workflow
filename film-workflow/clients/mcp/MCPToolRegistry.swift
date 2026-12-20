@@ -15,7 +15,7 @@ enum MCPToolRegistry {
     static func allDescriptors() -> [MCPToolDescriptor] {
         var tools: [MCPToolDescriptor] = []
         tools.append(showSignInDialogDescriptor)
-        tools.append(filmListDescriptor)
+        tools.append(contentsOf: MCPFilmProjects.descriptors)
         tools.append(contentsOf: MCPModelHandlers.descriptors)
         tools.append(contentsOf: MCPMarketplaceHandlers.descriptors.filter { !MCPMarketplaceHandlers.adminNames.contains($0.name) || MarketplaceAuthoringService.shared.canAuthor })
         tools.append(contentsOf: MCPLibraryHandlers.descriptors)
@@ -41,7 +41,7 @@ enum MCPToolRegistry {
     /// no `film` argument: offering one would promise a routing that does not
     /// exist.
     static var filmlessTools: Set<String> {
-        MCPModelHandlers.toolNames.union([filmListDescriptor.name, showSignInDialogDescriptor.name])
+        MCPModelHandlers.toolNames.union(MCPFilmProjects.descriptors.map(\.name)).union([showSignInDialogDescriptor.name])
     }
 
     private static func withFilmArgument(_ tool: MCPToolDescriptor) -> MCPToolDescriptor {
@@ -50,7 +50,7 @@ enum MCPToolRegistry {
         var properties = (schema["properties"] as? [String: Any]) ?? [:]
         properties[filmArgument] = [
             "type": "string",
-            "description": "Which open film to act on: its id, package path, or name from film_list. Defaults to the film whose window is active. `footage_list` also accepts \"*\" for every open film."
+            "description": "Which open film to act on: its id, package path, or name from film_list. Defaults to the session selection or active film. Creating footage without a film opens a session project. `footage_list` also accepts \"*\" for every open film."
         ] as [String: Any]
         schema["properties"] = properties
         return MCPToolDescriptor(name: tool.name, description: tool.description, inputSchema: schema)
@@ -62,18 +62,13 @@ enum MCPToolRegistry {
         inputSchema: ["type": "object", "properties": [String: Any](), "additionalProperties": false]
     )
 
-    private static let filmListDescriptor = MCPToolDescriptor(
-        name: "film_list",
-        description: "The films (.rxfilmstudio documents) open in the app, with the active one flagged. Film tools act on the active film unless you pass one of these ids, paths or names as `film`.",
-        inputSchema: ["type": "object", "properties": [String: Any](), "additionalProperties": false]
-    )
-
     /// Resolves the `film` argument to an open document, or throws when it
     /// names nothing that is open.
     static func resolveFilm(_ value: Any?) throws -> ProjectDocument? {
-        guard let raw = value as? String else { return nil }
+        guard let value else { return nil }
+        guard let raw = value as? String else { throw MCPToolError.invalidArguments("film must be a string") }
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty, key != "*" else { return nil }
+        guard !key.isEmpty, key != "*" else { throw MCPToolError.invalidArguments("specify one open film") }
         let controller = ProjectDocumentController.shared
         if let uuid = UUID(uuidString: key),
            let doc = controller.document(id: uuid) ?? MarketplaceAuthoringService.shared.document(id: uuid),
@@ -85,22 +80,16 @@ enum MCPToolRegistry {
         throw MCPToolError.invalidArguments("no open film matches \"\(key)\"; call film_list")
     }
 
-    static func filmSummary(_ doc: ProjectDocument) -> [String: Any] {
-        [
-            "id": doc.id.uuidString,
-            "name": doc.displayName,
-            "path": doc.packageURL.path,
-            "isActive": ProjectDocumentController.shared.activeFilm === doc
-        ]
-    }
-
     /// Dispatch a tool call. Returns the MCP `tools/call` result envelope (with
     /// `content: [...]`, optionally `isError`).
     static func invoke(
         name: String,
         arguments rawArguments: [String: Any],
         container defaultContainer: ModelContainer?,
-        auth: AuthManager = .shared
+        auth: AuthManager = .shared,
+        session: UUID? = nil,
+        pinned: Bool = false,
+        projects: MCPFilmProjects? = nil
     ) async throws -> [String: Any] {
         if name == showSignInDialogDescriptor.name {
             if auth.isAuthenticated {
@@ -117,20 +106,25 @@ enum MCPToolRegistry {
                 "message": "Sign-in dialog requested. Wait for the user to finish signing in before retrying the operation that requires an account."
             ] as [String: Any])
         }
+        let projects = projects ?? .shared
+        if MCPFilmProjects.descriptors.contains(where: { $0.name == name }) {
+            return try projects.handle(name, arguments: rawArguments, session: session, current: defaultContainer)
+        }
         if let defaultContainer,
            ProjectDocumentController.shared.document(forContainer: defaultContainer)?.metadata.mode == .streaming {
             throw MCPToolError.invalidArguments("Film tools require a video project.")
         }
+        var target = defaultContainer
+        if target == nil, rawArguments[filmArgument] == nil {
+            target = try projects.containerForCreation(name, arguments: rawArguments, session: session, pinned: pinned)
+        }
         if MCPMarketplaceHandlers.isMarketplaceTool(name) {
-            return try await MCPMarketplaceHandlers.handle(name: name, arguments: rawArguments, container: defaultContainer)
+            return try await MCPMarketplaceHandlers.handle(name: name, arguments: rawArguments, container: target)
         }
         if MCPWebHandlers.canHandle(name) {
             var arguments = rawArguments
             arguments.removeValue(forKey: filmArgument)
             return try await MCPWebHandlers.handle(name: name, arguments: arguments)
-        }
-        if name == filmListDescriptor.name {
-            return jsonResult(ProjectDocumentController.shared.openFilms.map(filmSummary))
         }
         if MCPModelHandlers.canHandle(name) {
             var arguments = rawArguments
@@ -159,10 +153,10 @@ enum MCPToolRegistry {
         let container: ModelContainer
         if let doc = try resolveFilm(filmValue) {
             container = doc.container
-        } else if let defaultContainer {
-            container = defaultContainer
+        } else if let target {
+            container = target
         } else {
-            throw MCPToolError.invalidArguments("no film is open; open one in the app or pass `film`")
+            throw MCPToolError.invalidArguments("no film selected. Call film_select or film_create, or pass an open film as `film`")
         }
         let context = ModelContext(container)
 

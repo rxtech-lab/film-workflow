@@ -502,12 +502,18 @@ enum MCPLibraryHandlers {
 
     // MARK: - Create
 
-    private static func create(_ arguments: [String: Any], context: ModelContext) async throws -> [String: Any] {
+    static func creationKind(_ arguments: [String: Any]) throws -> FootageKind {
         guard let raw = arguments["kind"] as? String else { throw MCPToolError.invalidArguments("missing kind") }
         guard let kind = FootageKind(rawValue: raw) else { throw MCPToolError.unknownKind(raw) }
         guard FootageKind.creatable.contains(kind) else {
             throw MCPToolError.invalidArguments("\(raw) items are added with footage_import")
         }
+        return kind
+    }
+
+    private static func create(_ arguments: [String: Any], context: ModelContext) async throws -> [String: Any] {
+        let kind = try creationKind(arguments)
+        let raw = kind.rawValue
         let folderID = try optionalFolderID(arguments["folder_id"], context: context)
         guard let libraryID = ProjectLifecycleService.create(kind: kind, groupID: folderID, context: context) else {
             throw MCPToolError.unknownKind(raw)
@@ -546,11 +552,16 @@ enum MCPLibraryHandlers {
 
     // MARK: - Import
 
-    private static func importFile(_ arguments: [String: Any], context: ModelContext) async throws -> [String: Any] {
+    static func importSource(_ arguments: [String: Any]) throws -> (URL, ImportedAssetKind) {
         guard let path = arguments["path"] as? String else { throw MCPToolError.invalidArguments("missing path") }
         let url = URL(fileURLWithPath: path)
         guard FileManager.default.fileExists(atPath: url.path) else { throw MCPToolError.invalidArguments("no file at \(path)") }
         guard let kind = MediaImportSheet.kind(of: url) else { throw MCPToolError.invalidArguments("not a video, audio, image or Blender file") }
+        return (url, kind)
+    }
+
+    private static func importFile(_ arguments: [String: Any], context: ModelContext) async throws -> [String: Any] {
+        let (url, kind) = try importSource(arguments)
         let folderID = try optionalFolderID(arguments["folder_id"], context: context)
         let copy = (arguments["copy"] as? Bool) ?? true
         let storage = ProjectStorage.forContainer(context.container)

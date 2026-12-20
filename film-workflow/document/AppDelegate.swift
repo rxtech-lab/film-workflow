@@ -2,8 +2,12 @@ import AppKit
 
 /// Finder integration and shutdown. Everything else stays in SwiftUI.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    #if DEBUG
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // The listener belongs to the application, even when no scene is open.
+        if NSClassFromString("XCTestCase") == nil {
+            MCPServer.shared.bootstrap()
+        }
+        #if DEBUG
         Task { @MainActor in await RemotionFootageUITestFixture.openIfRequested() }
         BroadcastUITestFixture.openIfRequested()
         TimelineTrackUITestFixture.openIfRequested()
@@ -11,8 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CaptionPerformanceUITestFixture.openIfRequested()
         StillPreviewUITestFixture.openIfRequested()
         LibrarySelectionUITestFixture.openIfRequested()
+        #endif
     }
-    #endif
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {

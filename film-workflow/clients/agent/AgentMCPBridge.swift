@@ -50,7 +50,7 @@ enum AgentMCPBridge {
     /// A user who has never enabled the MCP server still expects the agent to
     /// work, so this starts one on demand rather than telling them to go turn a
     /// setting on — and `release` puts it back the way it was.
-    static func acquire(documentID: UUID? = nil) async throws -> MCPServerSpec {
+    static func acquire(documentID: UUID? = nil, threadID: UUID? = nil) async throws -> MCPServerSpec {
         let settings = MCPSettings.shared
         let server = MCPServer.shared
 
@@ -77,6 +77,9 @@ enum AgentMCPBridge {
             // The SDK routes this to Claude's config headers and to Codex's
             // `bearer_token_env_var`, which keeps it out of `ps` output.
             headers["Authorization"] = "Bearer \(token)"
+        }
+        if let threadID {
+            headers["X-RxFilm-Thread"] = threadID.uuidString
         }
         if let documentID {
             // Pins every tool call from this session to one film.

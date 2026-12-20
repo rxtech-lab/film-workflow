@@ -46,6 +46,15 @@ struct EditorWindowRoot: View {
         } message: {
             Text(openError ?? "")
         }
+        .onAppear {
+            // Restoration can skip Welcome entirely. MCP still needs an
+            // editor window action to create or switch projects.
+            if controller.openWindowRequest == nil {
+                controller.openWindowRequest = { [openWindow] url in
+                    openWindow(id: EditorWindowID.value, value: url)
+                }
+            }
+        }
         .task(id: documentURL) {
             guard let documentURL else {
                 // Launch/restoration can create a value-less editor window.
