@@ -123,7 +123,7 @@ enum AgentPrompts {
                     "The open film is \(doc.displayName), film id \(doc.id.uuidString)."
                 }
             } else {
-                "No film is open. Marketplace browsing and admin authoring tools work without a film. Project extraction and template application need an open film."
+                "No film is open. Creating footage automatically opens a project for this session. Marketplace browsing and admin authoring also work without a film."
             }
 
             if !toolNames.isEmpty {
@@ -155,6 +155,7 @@ enum AgentPrompts {
 
             if has("show_sign_in_dialog") {
                 """
+                Use \(tool("film_list")) to find projects, \(tool("film_select")) to open or switch to one, and \(tool("film_create")) to create a named film. Check isSelected for the current session.
                 If the user asks to sign in or a tool reports that sign-in is required, call \(tool("show_sign_in_dialog")) to open the app's native sign-in dialog. It works without an open film and does nothing if the user is already signed in.
                 A sign_in_requested result means the user still needs to finish signing in. Pause until they confirm completion before retrying the operation that requires an account. Never ask for passwords, verification codes or tokens in chat.
                 """

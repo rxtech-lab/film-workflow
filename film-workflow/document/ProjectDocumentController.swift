@@ -66,6 +66,7 @@ final class ProjectDocumentController {
     /// active one. A thread that outlives its film keeps working on whatever
     /// the user has in front of them.
     func document(for thread: AgentThread) -> ProjectDocument? {
+        if let selected = MCPFilmProjects.shared.selectedDocument(for: thread.id) { return selected }
         if let id = thread.documentID, let doc = document(id: id) { return doc.metadata.mode == .video ? doc : nil }
         if let path = thread.documentPath, let doc = document(for: URL(fileURLWithPath: path)) {
             return doc.metadata.mode == .video ? doc : nil
@@ -87,8 +88,8 @@ final class ProjectDocumentController {
     }
 
     @discardableResult
-    func createDocument(at url: URL, mode: ProjectMode = .video) throws -> ProjectDocument {
-        let doc = try ProjectDocument.create(at: url, mode: mode)
+    func createDocument(at url: URL, mode: ProjectMode = .video, id: UUID = UUID()) throws -> ProjectDocument {
+        let doc = try ProjectDocument.create(at: url, mode: mode, id: id)
         openDocuments.append(doc)
         keyDocument = doc
         NSDocumentController.shared.noteNewRecentDocumentURL(url)

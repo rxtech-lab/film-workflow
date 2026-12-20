@@ -4,23 +4,11 @@ import SwiftData
 /// HTTP-level routing + auth + JSON-RPC dispatch.
 @MainActor
 enum MCPRouter {
-    /// The film a request acts on: `X-RxFilm-Document` (a document id) when a
-    /// client pins one, otherwise whichever window is active. Nil when no film
-    /// is open — `initialize` and `tools/list` still work, tool calls fail.
-    static func requestContainer(_ request: MCPHTTP.Request) -> ModelContainer? {
-        let controller = ProjectDocumentController.shared
-        if let raw = request.headers["x-rxfilm-document"], let id = UUID(uuidString: raw),
-           let doc = controller.document(id: id) {
-            return doc.metadata.mode == .video ? doc.container : nil
-        }
-        return controller.activeFilm?.container
-    }
-
     static func handle(
         request: MCPHTTP.Request,
-        settings: MCPSettings
+        settings: MCPSettings,
+        projects: MCPFilmProjects? = nil
     ) async -> Data {
-        let container = requestContainer(request)
         // Health/info GETs are always public.
         if request.method == "GET" && (request.path == "/" || request.path == "/health") {
             let body = #"{"name":"\#(MCPProtocol.serverName)","version":"\#(MCPProtocol.serverVersion)","mcp":"\#(MCPProtocol.mcpProtocolVersion)"}"#
@@ -36,7 +24,7 @@ enum MCPRouter {
             // SSE not supported in v1; signal that.
             return MCPHTTP.makeResponse(status: 405, contentType: "text/plain", body: Data("Method Not Allowed".utf8))
         }
-        guard request.method == "POST" else {
+        guard request.method == "POST" || request.method == "DELETE" else {
             return MCPHTTP.makeResponse(status: 405, contentType: "text/plain", body: Data("Method Not Allowed".utf8))
         }
 
@@ -46,7 +34,8 @@ enum MCPRouter {
             let provided = header.lowercased().hasPrefix("bearer ")
                 ? String(header.dropFirst("bearer ".count)).trimmingCharacters(in: .whitespaces)
                 : ""
-            let expected = settings.token ?? ""
+            // Missing credentials can be rejected without prompting for Keychain access.
+            let expected = provided.isEmpty ? "" : (settings.token ?? "")
             if expected.isEmpty || provided != expected {
                 return MCPHTTP.makeResponse(
                     status: 401,
@@ -55,6 +44,17 @@ enum MCPRouter {
                     extraHeaders: [("WWW-Authenticate", "Bearer")]
                 )
             }
+        }
+
+        let sessionHeader = request.headers["x-rxfilm-thread"] ?? request.headers["mcp-session-id"]
+        let session = sessionHeader.flatMap(UUID.init(uuidString:))
+        if sessionHeader != nil && session == nil {
+            return MCPHTTP.makeResponse(status: 400, contentType: "text/plain", body: Data("Invalid session ID".utf8))
+        }
+        if request.method == "DELETE" {
+            // Built-in threads span multiple transport connections.
+            if let session, request.headers["x-rxfilm-thread"] == nil { (projects ?? .shared).endSession(session) }
+            return MCPHTTP.makeResponse(status: 204)
         }
 
         let body = request.body
@@ -71,8 +71,13 @@ enum MCPRouter {
             return MCPHTTP.makeResponse(status: 204)
         }
 
-        let payload = await dispatch(method: parsed.method, idLiteral: parsed.idLiteral, params: parsed.params, container: container)
-        return MCPHTTP.makeResponse(status: 200, contentType: "application/json", body: payload)
+        let projects = projects ?? .shared
+        let pin = request.headers["x-rxfilm-document"]
+        let container = projects.selectedContainer(session: session, pin: pin)
+        let payload = await dispatch(method: parsed.method, idLiteral: parsed.idLiteral, params: parsed.params,
+                                     container: container, session: session, pinned: pin != nil, projects: projects)
+        let headers = parsed.method == "initialize" ? [("Mcp-Session-Id", UUID().uuidString)] : []
+        return MCPHTTP.makeResponse(status: 200, contentType: "application/json", body: payload, extraHeaders: headers)
     }
 
     // MARK: - JSON-RPC dispatch
@@ -81,7 +86,10 @@ enum MCPRouter {
         method: String,
         idLiteral: String,
         params: Any?,
-        container: ModelContainer?
+        container: ModelContainer?,
+        session: UUID? = nil,
+        pinned: Bool = false,
+        projects: MCPFilmProjects? = nil
     ) async -> Data {
         switch method {
         case "initialize":
@@ -113,7 +121,7 @@ enum MCPRouter {
             let args = (p["arguments"] as? [String: Any]) ?? [:]
             do {
                 let toolResult = try await MCPToolRegistry.invoke(
-                    name: name, arguments: args, container: container
+                    name: name, arguments: args, container: container, session: session, pinned: pinned, projects: projects
                 )
                 return mcpSuccessJSON(idLiteral: idLiteral, result: toolResult)
             } catch let e as MCPToolError {

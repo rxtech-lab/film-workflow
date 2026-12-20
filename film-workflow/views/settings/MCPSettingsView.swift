@@ -7,6 +7,7 @@ struct MCPSettingsView: View {
     @State private var portText: String = ""
     @State private var revealToken: Bool = false
     @State private var copiedKey: String?
+    @State private var showingSessions = false
 
     var body: some View {
         Form {
@@ -16,10 +17,13 @@ struct MCPSettingsView: View {
                     set: { settings.enabled = $0 }
                 ))
                 .popoverTip(FilmWorkflowTips.MCPServerTip(), arrowEdge: .top)
+                LabeledContent("Session projects") {
+                    Button("Manage…") { showingSessions = true }
+                }
             } header: {
                 Text("MCP Server")
             } footer: {
-                Text("Exposes project tools (narrative, music, image, remotion) over an HTTP MCP endpoint. Auto-starts when this app launches.")
+                Text("When enabled, MCP runs even with no film open. Creating footage without a selected film starts a session project.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -141,6 +145,9 @@ struct MCPSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $showingSessions) {
+            MCPSessionsSheet(projects: .shared)
+        }
         // The port has no Save button either: a valid number commits on a
         // delay long enough that typing "7712" doesn't restart the server on
         // "7", "77" and "771" along the way. An out-of-range number is left as

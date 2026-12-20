@@ -59,7 +59,6 @@ struct film_workflowApp: App {
     private static func bootstrapServices() async {
         guard NSClassFromString("XCTestCase") == nil else { return }
         await serviceBootstrap.run {
-            MCPServer.shared.bootstrap()
             // Provider keys from the bring-your-own-key era: nothing reads
             // them any more, so they should not sit in the Keychain.
             AppConfig.purgeLegacyKeys()

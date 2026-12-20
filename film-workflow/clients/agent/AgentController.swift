@@ -212,6 +212,7 @@ final class AgentController {
 
     /// Tears a thread's agent down, releasing its MCP hold and any child process.
     func clear(threadID: UUID) {
+        MCPFilmProjects.shared.endSession(threadID)
         transcriptTasks.removeValue(forKey: threadID)?.cancel()
         agentACPConfigurations.removeValue(forKey: threadID)
         agentRuntimeRevisions.removeValue(forKey: threadID)
@@ -483,7 +484,7 @@ final class AgentController {
         var mcpServers: [MCPServerSpec] = []
         #if os(macOS)
             let document = container.flatMap { ProjectDocumentController.shared.document(forContainer: $0) }
-            mcpServers.append(try await AgentMCPBridge.acquire(documentID: document?.id))
+            mcpServers.append(try await AgentMCPBridge.acquire(documentID: document?.id, threadID: threadID))
             mcpHolds.insert(thread.id)
         #endif
 

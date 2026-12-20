@@ -129,12 +129,12 @@ final class ProjectDocument: Identifiable {
     }
 
     /// Creates a new, empty film at `url` (which must end in `.rxfilmstudio`).
-    static func create(at url: URL, mode: ProjectMode = .video) throws -> ProjectDocument {
+    static func create(at url: URL, mode: ProjectMode = .video, id: UUID = UUID()) throws -> ProjectDocument {
         let fm = FileManager.default
         guard !fm.fileExists(atPath: url.path) else { throw ProjectDocumentError.alreadyExists(url) }
         try fm.createDirectory(at: url, withIntermediateDirectories: true)
         let metadata = DocumentMetadata(
-            id: UUID(),
+            id: id,
             formatVersion: DocumentMetadata.currentFormatVersion,
             createdAt: Date(),
             appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
@@ -147,20 +147,22 @@ final class ProjectDocument: Identifiable {
         return try ProjectDocument(packageURL: url, metadata: metadata)
     }
 
-    /// Opens an existing film, validating its metadata and store.
-    static func open(_ url: URL) throws -> ProjectDocument {
-        let fm = FileManager.default
-        var isDir: ObjCBool = false
-        guard fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else {
-            throw ProjectDocumentError.notAPackage(url)
-        }
+    /// Inspect a package without opening SwiftData or running migrations.
+    static func readMetadata(at url: URL) throws -> DocumentMetadata {
         let metadataURL = url.appendingPathComponent(ProjectStorage.metadataFilename)
         guard let data = try? Data(contentsOf: metadataURL) else {
             throw ProjectDocumentError.notAPackage(url)
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        var metadata = try decoder.decode(DocumentMetadata.self, from: data)
+        return try decoder.decode(DocumentMetadata.self, from: data)
+    }
+
+    /// Opens an existing film, validating its metadata and store.
+    static func open(_ url: URL) throws -> ProjectDocument {
+        let fm = FileManager.default
+        let metadataURL = url.appendingPathComponent(ProjectStorage.metadataFilename)
+        var metadata = try readMetadata(at: url)
         guard metadata.formatVersion <= DocumentMetadata.currentFormatVersion else {
             throw ProjectDocumentError.unsupportedFormat(metadata.formatVersion)
         }
