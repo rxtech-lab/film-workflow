@@ -68,6 +68,9 @@ public struct SequenceTimelineView: View {
     let previewRevision: String
     /// Called with the dropped item, the track and the snapped drop time.
     let onDrop: (FootageDragItem, UUID, TimeInterval) -> Void
+    /// Hosts with concurrent writers need both the mouse-down state and the
+    /// final draft to reconcile an edit that arrived while dragging.
+    private let onCommitClipDrag: ((Timeline, Timeline) -> Void)?
     /// Called with every clip to delete in one edit; nil removes them directly.
     let onDeleteClips: ((Set<UUID>) -> Void)?
     let onDeselect: (() -> Void)?
@@ -93,6 +96,7 @@ public struct SequenceTimelineView: View {
     /// once the pointer leaves the lanes so the host can restore its playhead.
     let onSkim: ((TimeInterval?) -> Void)?
     @State private var dragState = ClipDragState()
+    @GestureState private var clipDragActive = false
     @State private var hoveredHandle: TrimHandleID?
     @State private var hoveredRetimeHandle: TrimHandleID?
     /// The clip whose waveform strip is under the pointer; dragging it
@@ -163,6 +167,7 @@ public struct SequenceTimelineView: View {
         resolver: (any MediaResolver)? = nil,
         previewRevision: String = "",
         onDrop: @escaping (FootageDragItem, UUID, TimeInterval) -> Void,
+        onCommitClipDrag: ((Timeline, Timeline) -> Void)? = nil,
         onDeleteClips: ((Set<UUID>) -> Void)? = nil,
         onDeselect: (() -> Void)? = nil,
         alignment: ((Clip, Timeline) -> ClipAlignment?)? = nil,
@@ -185,6 +190,7 @@ public struct SequenceTimelineView: View {
         self.resolver = resolver
         self.previewRevision = previewRevision
         self.onDrop = onDrop
+        self.onCommitClipDrag = onCommitClipDrag
         self.onDeleteClips = onDeleteClips
         self.onDeselect = onDeselect
         self.alignment = alignment
@@ -215,9 +221,11 @@ public struct SequenceTimelineView: View {
         return includedTrackTypes.contains(.kind(track.kind))
     }
 
+    private var canvasTimeline: Timeline { dragState.canvasTimeline(current: timeline) }
+
     private var visibleTracks: [Track] {
-        guard includedTrackTypes != nil else { return timeline.tracks }
-        return timeline.tracks.filter(includesTrack)
+        let tracks = canvasTimeline.tracks
+        return includedTrackTypes == nil ? tracks : tracks.filter(includesTrack)
     }
 
     private func visibleClipIDs(from ids: Set<UUID>) -> Set<UUID> {
@@ -228,7 +236,7 @@ public struct SequenceTimelineView: View {
     private var visibleSelection: Set<UUID> { visibleClipIDs(from: selectedClipIDs) }
 
     private var contentDuration: TimeInterval {
-        var extent = max(timeline.duration, playhead)
+        var extent = max(canvasTimeline.duration, playhead)
         if let dropTarget, let dragPreviewItem {
             extent = max(extent, dropTarget.time + dragPreviewItem.defaultClipDuration)
         }
@@ -244,7 +252,7 @@ public struct SequenceTimelineView: View {
                 let selection = visibleSelection
                 // A clip moving between lanes does not change global membership.
                 // Share this animation value across the rows instead of rebuilding it per lane.
-                let clipIDs = timeline.tracks.reduce(into: Set<UUID>()) { $0.formUnion($1.clips.lazy.map(\.id)) }
+                let clipIDs = canvasTimeline.tracks.reduce(into: Set<UUID>()) { $0.formUnion($1.clips.lazy.map(\.id)) }
                 let tracksEnd = rulerHeight + CGFloat(tracks.count) * rowHeight
                 let canvasHeight = max(geometry.size.height, tracksEnd)
                 let duration = contentDuration
@@ -376,7 +384,15 @@ public struct SequenceTimelineView: View {
             toggleSelectionEnabled()
             return .handled
         }
-        .onKeyPress(.escape) { tool = .select; return .handled }
+        .onKeyPress(.escape) {
+            if dragState.clipID != nil { dragState.cancel() }
+            tool = .select
+            return .handled
+        }
+        .onChange(of: clipDragActive) { _, active in
+            // SwiftUI skips onEnded if the system cancels a gesture.
+            if !active { dragState = ClipDragState() }
+        }
         .sheet(isPresented: $showsFilterSheet) {
             TimelineTrackFilterSheet(types: trackTypes, selection: includedTrackTypes) { selection in
                 includedTrackTypes = selection
@@ -1558,7 +1574,9 @@ public struct SequenceTimelineView: View {
     /// coordinate space keeps the trailing edge from drifting as its width changes.
     private func clipGesture(_ clip: Clip, on track: Track, width: CGFloat, waveformTop: CGFloat?) -> some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .named("timelineCanvas"))
+            .updating($clipDragActive) { _, active, _ in active = true }
             .onChanged { value in
+                guard !dragState.cancelled else { return }
                 if dragState.clipID == nil {
                     let tracks = visibleTracks
                     guard let trackIndex = tracks.firstIndex(where: { $0.id == track.id }) else { return }
@@ -1567,7 +1585,7 @@ public struct SequenceTimelineView: View {
                         - pinnedOffset(track, in: tracks) - 3
                     guard let mode = TimelineClipInteraction.mode(at: localX, y: localY, width: width, capabilities: clip.source.capabilities, tool: tool,
                                                                   showsSpeedOverlay: TimelineClipInteraction.showsSpeedOverlay(for: clip), waveformTop: waveformTop) else { return }
-                    dragState = ClipDragState(clipID: clip.id, trackID: track.id, mode: mode, originalStart: clip.start, originalDuration: clip.duration)
+                    dragState = ClipDragState(clip: clip, trackID: track.id, mode: mode, base: timeline)
                     timelineFocused = true
                     if mode == .move {
                         // Grabbing a selected clip drags the whole selection along;
@@ -1579,8 +1597,8 @@ public struct SequenceTimelineView: View {
                         dragState.movedStarts = Dictionary(uniqueKeysWithValues: moving.map { ($0.id, $0.start) })
                     }
                 }
-                guard dragState.clipID == clip.id else { return }
-                var preview = timeline
+                guard dragState.clipID == clip.id, var preview = dragState.base,
+                      let clip = preview.clip(id: clip.id) else { return }
                 let delta = value.translation.width / pixelsPerSecond
                 let natural = naturalDuration(of: clip)
                 do {
@@ -1590,10 +1608,10 @@ public struct SequenceTimelineView: View {
                     case .trimTrailing:
                         try TimelineEditor.trimTrailing(&preview, clipID: clip.id, by: snap(clip.end + delta, excluding: clip.id) - clip.end, sourceDuration: natural)
                     case .retimeLeading:
-                        let start = min(clip.end - timeline.frameDuration, max(0, snap(clip.start + delta, excluding: clip.id)))
+                        let start = min(clip.end - preview.frameDuration, max(0, snap(clip.start + delta, excluding: clip.id)))
                         try TimelineEditor.retime(&preview, clipID: clip.id, duration: clip.end - start, anchor: .end)
                     case .retimeTrailing:
-                        let end = max(clip.start + timeline.frameDuration, snap(clip.end + delta, excluding: clip.id))
+                        let end = max(clip.start + preview.frameDuration, snap(clip.end + delta, excluding: clip.id))
                         try TimelineEditor.retime(&preview, clipID: clip.id, duration: end - clip.start)
                     case .move:
                         // The group changes lane only when every clip fits its new lane.
@@ -1601,9 +1619,7 @@ public struct SequenceTimelineView: View {
                         let laneOffset = moveLaneOffset(for: dragState.groupIDs, from: track.id, by: rowOffset)
                         let moveDelta = snap(clip.start + delta, excluding: dragState.groupIDs) - clip.start
                         try TimelineEditor.move(&preview, clipIDs: dragState.groupIDs, by: moveDelta, laneOffset: laneOffset)
-                        dragState.laneOffset = laneOffset
                         dragState.rowOffset = laneOffset == 0 ? 0 : rowOffset
-                        dragState.moveDelta = moveDelta
                         for id in dragState.groupIDs {
                             if let moved = preview.clip(id: id) { dragState.movedStarts[id] = moved.start }
                         }
@@ -1614,6 +1630,7 @@ public struct SequenceTimelineView: View {
                     }
                     dragState.rejection = nil
                     if let updated = preview.clip(id: clip.id) {
+                        dragState.draft = preview
                         dragState.previewClip = updated
                         dragState.previewStart = updated.start
                         dragState.previewDuration = updated.duration
@@ -1623,27 +1640,14 @@ public struct SequenceTimelineView: View {
                 } catch { /* Keep the last valid preview at source bounds or neighbours. */ }
             }
             .onEnded { _ in
-                defer { dragState = ClipDragState() }
-                guard dragState.clipID == clip.id else { return }
-                if let rejection = dragState.rejection { editError = rejection; return }
-                guard let preview = dragState.previewClip else { return }
-                let natural = naturalDuration(of: clip)
-                performEdit {
-                    switch dragState.mode {
-                    case .trimLeading:
-                        try TimelineEditor.trimLeading(&timeline, clipID: clip.id, by: preview.start - clip.start, sourceDuration: natural)
-                    case .trimTrailing:
-                        try TimelineEditor.trimTrailing(&timeline, clipID: clip.id, by: preview.duration - clip.duration, sourceDuration: natural)
-                    case .retimeLeading:
-                        try TimelineEditor.retime(&timeline, clipID: clip.id, duration: preview.duration, anchor: .end)
-                    case .retimeTrailing:
-                        try TimelineEditor.retime(&timeline, clipID: clip.id, duration: preview.duration)
-                    case .move:
-                        try TimelineEditor.move(&timeline, clipIDs: dragState.groupIDs, by: dragState.moveDelta, laneOffset: dragState.laneOffset)
-                    case .volume:
-                        guard preview.volume != clip.volume else { return }
-                        try TimelineEditor.update(&timeline, clipID: clip.id) { $0.volume = preview.volume }
-                    }
+                if let rejection = dragState.rejection { editError = rejection }
+                guard let (base, draft) = dragState.finish(clipID: clip.id), base.id == timeline.id else { return }
+                if let onCommitClipDrag {
+                    onCommitClipDrag(base, draft)
+                } else if base == timeline {
+                    timeline = draft
+                } else {
+                    editError = String(localized: "The timeline changed while dragging. Try the edit again.")
                 }
             }
     }
@@ -1651,6 +1655,7 @@ public struct SequenceTimelineView: View {
     /// Converts a drag across visible rows to the same shift across the full track list.
     private func moveLaneOffset(for clipIDs: Set<UUID>, from trackID: UUID, by rows: Int) -> Int {
         guard rows != 0 else { return 0 }
+        let timeline = canvasTimeline
         var offset = rows
         if includedTrackTypes != nil {
             let tracks = timeline.tracks
@@ -1687,6 +1692,7 @@ public struct SequenceTimelineView: View {
     }
 
     private func snap(_ time: TimeInterval, excluding clipIDs: Set<UUID>) -> TimeInterval {
+        let timeline = canvasTimeline
         var points = TimelineEditor.snapPoints(timeline, excluding: clipIDs)
         points.append(playhead)
         return timeline.quantized(TimelineEditor.snapped(time, to: points, tolerance: snapTolerancePixels / pixelsPerSecond))
@@ -1969,14 +1975,15 @@ private struct TrimHandleID: Hashable {
     let leading: Bool
 }
 
-private struct ClipDragState {
+struct ClipDragState {
     typealias Mode = TimelineClipInteraction.Mode
     /// The clip under the pointer.
     var clipID: UUID?
     var trackID: UUID?
     var mode: Mode = .move
-    var originalStart: TimeInterval = 0
-    var originalDuration: TimeInterval = 0
+    private(set) var base: Timeline?
+    var draft: Timeline?
+    private(set) var cancelled = false
     var previewStart: TimeInterval = 0
     var previewDuration: TimeInterval = 0
     var previewClip: Clip?
@@ -1987,22 +1994,37 @@ private struct ClipDragState {
     var groupIDs: Set<UUID> = []
     /// Where each moving clip currently previews.
     var movedStarts: [UUID: TimeInterval] = [:]
-    /// The last valid time shift and lane shift of the group.
-    var moveDelta: TimeInterval = 0
-    var laneOffset: Int = 0
     /// The shift on screen, where hidden lanes take up no space.
     var rowOffset: Int = 0
 
     init() {}
 
-    init(clipID: UUID, trackID: UUID, mode: Mode, originalStart: TimeInterval, originalDuration: TimeInterval) {
-        self.clipID = clipID
+    init(clip: Clip, trackID: UUID, mode: Mode, base: Timeline) {
+        self.clipID = clip.id
         self.trackID = trackID
         self.mode = mode
-        self.originalStart = originalStart
-        self.originalDuration = originalDuration
-        self.previewStart = originalStart
-        self.previewDuration = originalDuration
+        self.base = base
+        self.previewStart = clip.start
+        self.previewDuration = clip.duration
+    }
+
+    /// A remote reorder must not move the lane under the pointer while the
+    /// draft still targets the original lane. Release reveals the live rows.
+    func canvasTimeline(current: Timeline) -> Timeline {
+        guard let base, base.id == current.id else { return current }
+        return base
+    }
+
+    mutating func cancel() {
+        self = ClipDragState()
+        // Do not begin a new drag if the mouse moves before it is released.
+        cancelled = true
+    }
+
+    mutating func finish(clipID: UUID) -> (Timeline, Timeline)? {
+        defer { self = ClipDragState() }
+        guard self.clipID == clipID, rejection == nil, let base, let draft, base != draft else { return nil }
+        return (base, draft)
     }
 }
 

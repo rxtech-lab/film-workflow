@@ -1,4 +1,5 @@
 import AppKit
+import Testing
 
 /// SwiftUI's virtual accessibility nodes expose accessibility selectors without
 /// declaring NSAccessibilityProtocol conformance. Traverse both kinds of node.
@@ -59,4 +60,34 @@ func hostedAccessibilityDescendants(_ value: Any) -> [HostedAccessibilityElement
         return [HostedAccessibilityElement(object: object)] + children.flatMap { walk($0, depth: depth + 1) }
     }
     return walk(value, depth: 0)
+}
+
+/// A SwiftUI menu picker can be a virtual accessibility node with no
+/// NSPopUpButton in the hosting view. Open that specific control and use
+/// its actual menu actions, including the picker’s SwiftUI binding.
+@MainActor
+@discardableResult
+func chooseHostedMenuItem(_ title: String, picker identifier: String, in view: NSView) async throws -> NSMenu {
+    let picker = try #require(hostedAccessibilityDescendants(view).first {
+        $0.accessibilityIdentifier() == identifier
+    }, "Expected picker \(identifier)")
+    @MainActor final class MenuCapture { var menu: NSMenu? }
+    let opened = MenuCapture()
+    let observer = NotificationCenter.default.addObserver(
+        forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main
+    ) { notification in
+        guard let menu = notification.object as? NSMenu else { return }
+        MainActor.assumeIsolated {
+            opened.menu = menu
+            menu.cancelTrackingWithoutAnimation()
+        }
+    }
+    defer { NotificationCenter.default.removeObserver(observer) }
+    try #require(picker.accessibilityPerformPress())
+    for _ in 0..<60 where opened.menu == nil { try await Task.sleep(for: .milliseconds(25)) }
+    let menu = try #require(opened.menu, "No menu opened for \(identifier)")
+    let index = try #require(menu.items.firstIndex { $0.title == title && $0.isEnabled && !$0.isHidden },
+                             "Expected \(title) in \(identifier), found \(menu.items.map(\.title))")
+    menu.performActionForItem(at: index)
+    return menu
 }

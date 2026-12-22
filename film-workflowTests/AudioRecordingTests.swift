@@ -191,7 +191,7 @@ struct AudioRecordingTests {
         defer { try? FileManager.default.removeItem(at: docURL) }
 
         let document = try ProjectDocument.create(at: docURL)
-        defer { Task { @MainActor in await document.close() } }
+
         let context = document.container.mainContext
 
         let project = AudioRecordingProject(name: "Podcast Interview")
@@ -248,5 +248,6 @@ struct AudioRecordingTests {
         try AudioRecordingSession.shared.revertDenoise(for: take, document: document)
         #expect(!take.isDenoiseApplied)
         #expect(take.audioFilePath == take.originalAudioFilePath)
+        await document.close()
     }
 }

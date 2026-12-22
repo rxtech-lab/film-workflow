@@ -38,9 +38,9 @@ final class AudioRecordingSession {
     private(set) var isApplyingDenoise = false
     private(set) var denoiseProgress: Double = 0
 
-    var isActive: Bool { phase != .idle }
+    var isActive: Bool { isStarting || phase != .idle }
     var canStart: Bool {
-        phase == .idle && settings.hasAnyInput && hasRequiredMicrophoneAccess
+        !isActive && settings.hasAnyInput && hasRequiredMicrophoneAccess
     }
 
     var hasRequiredMicrophoneAccess: Bool {
@@ -53,7 +53,8 @@ final class AudioRecordingSession {
     private var micCaptures: [String: AudioMicCaptureNode] = [:]
     private var systemTap: RecordingAudioTap?
     private var activeRecorders: [(id: String, name: String, recorder: AudioPCMStreamRecorder)] = []
-    private var tempDirectory: URL?
+    private var capture: RecordingCapture?
+    private var isStarting = false
     private var waveTimerTask: Task<Void, Never>?
     private var isMonitoring = false
     private let meterState = AudioLiveMeterState()
@@ -61,9 +62,9 @@ final class AudioRecordingSession {
     // MARK: - Session Binding & Monitoring
 
     func bind(project: AudioRecordingProject, document: ProjectDocument) {
-        if isActive, self.project?.id != project.id {
-            return
-        }
+        // Keep the original document and settings through startup and mixdown.
+        // Duplicated films can contain projects with identical UUIDs.
+        guard !isActive else { return }
         self.project = project
         self.document = document
         var loaded = project.settings
@@ -155,7 +156,9 @@ final class AudioRecordingSession {
     // MARK: - Recording Lifecycle
 
     func startRecording() async {
-        guard phase == .idle, project != nil, document != nil else { return }
+        guard phase == .idle, !isStarting, let project, let document else { return }
+        isStarting = true
+        defer { isStarting = false }
         guard settings.hasAnyInput else {
             error = "Select at least one microphone or enable Laptop Audio."
             return
@@ -178,12 +181,12 @@ final class AudioRecordingSession {
         }
 
         do {
-            let takeTempDir = FileStorage.tempDir.appendingPathComponent("audio-rec-\(UUID().uuidString)", isDirectory: true)
-            try FileManager.default.createDirectory(at: takeTempDir, withIntermediateDirectories: true)
-            self.tempDirectory = takeTempDir
-
-            // Ensure capture nodes are live for all selected inputs.
-            try await setupCaptureInputsForRecording(tempDir: takeTempDir)
+            let spool = try await RecordingCapture.begin(document)
+            capture = spool
+            let checkpoint = AudioRecordingCheckpoint(projectID: project.id, settings: settings,
+                                                       inputSummary: buildInputSummary(for: settings))
+            try JSONEncoder().encode(checkpoint).write(to: spool.directory.appending(path: "Audio.json"), options: .atomic)
+            try await setupCaptureInputsForRecording(tempDir: spool.directory)
 
             clock.reset()
             elapsed = 0
@@ -212,6 +215,12 @@ final class AudioRecordingSession {
     }
 
     func stopRecording() async {
+        // Closing the window can race with an explicit Stop. Keep the film
+        // session alive through the mix and the daemon's import response.
+        while isStarting || phase == .finalizing {
+            try? await Task.sleep(for: .milliseconds(20))
+            await Task.yield()
+        }
         guard phase == .recording || phase == .paused else { return }
         let capturedSettings = settings
         let targetProject = project
@@ -245,57 +254,20 @@ final class AudioRecordingSession {
             guard !streams.isEmpty else {
                 throw AudioExportError.noAudioInput
             }
-            guard let project = targetProject, let document = targetDocument else {
+            guard let project = targetProject, let document = targetDocument, let capture else {
                 throw RecordingError.message("No open film document to save recording.")
             }
-
-            let takeID = UUID()
-            let ext = capturedSettings.format.fileExtension
-            let relativeDir = "\(ProjectStorage.MediaKind.audioRecordings.rawValue)/\(project.id.uuidString)"
-            let relativePath = "\(relativeDir)/\(takeID.uuidString).\(ext)"
-            let destinationURL = document.storage.absoluteURL(for: relativePath)
-
-            let duration = try await AudioRecordingExporter.mixAndExport(
-                streams: streams,
-                to: destinationURL,
-                format: capturedSettings.format,
-                quality: capturedSettings.quality,
-                channelMode: capturedSettings.channelMode
-            )
-
-            let takeNumber = project.takes.count + 1
-            let takeName = "\(project.name) \(takeNumber)"
-            let inputSummary = buildInputSummary(for: capturedSettings)
-
-            let take = AudioRecordingTake(
-                name: takeName,
-                audioFilePath: relativePath,
-                durationSeconds: max(0.01, duration),
-                format: capturedSettings.format,
-                quality: capturedSettings.quality,
-                channelMode: capturedSettings.channelMode,
-                inputSummary: inputSummary,
-                project: project
-            )
-            take.id = takeID
-            take.sampleRate = AudioRecordingExporter.effectiveSampleRate(
-                for: capturedSettings.format,
-                quality: capturedSettings.quality
-            )
-            take.denoiseStrength = capturedSettings.denoiseStrength
-
-            document.container.mainContext.insert(take)
-            project.updatedAt = Date()
-            try document.container.mainContext.save()
-
-            lastRecordedTake = take
-            statusMessage = nil
+            let checkpoint = AudioRecordingCheckpoint(projectID: project.id, settings: capturedSettings,
+                                                       inputSummary: buildInputSummary(for: capturedSettings))
+            lastRecordedTake = try await checkpoint.publish(streams, from: capture, to: document,
+                                                             project: project, recovered: false)
+            try capture.remove()
         } catch {
             self.error = error.localizedDescription
-            statusMessage = nil
         }
-
-        cleanupTempDirectory()
+        // On failure the operation is still available at the next film open.
+        capture = nil
+        statusMessage = nil
         phase = .idle
         elapsed = 0
         if isMonitoring {
@@ -586,10 +558,8 @@ final class AudioRecordingSession {
     }
 
     private func cleanupTempDirectory() {
-        if let dir = tempDirectory {
-            try? FileManager.default.removeItem(at: dir)
-            tempDirectory = nil
-        }
+        try? capture?.remove()
+        capture = nil
     }
 }
 
@@ -787,6 +757,8 @@ private nonisolated final class AudioPCMStreamRecorder: @unchecked Sendable {
             guard !isFinished, let outputFile else { return }
             if firstOffset == nil {
                 firstOffset = offset
+                // Preserve stream alignment if the process exits before finish().
+                try? JSONEncoder().encode(offset).write(to: url.appendingPathExtension("offset"), options: .atomic)
             }
             do {
                 let toWrite: AVAudioPCMBuffer

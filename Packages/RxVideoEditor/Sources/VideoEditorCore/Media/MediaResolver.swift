@@ -55,12 +55,18 @@ public enum MediaResolverError: Error, Sendable, Equatable {
 /// Implemented by the host app: maps source ids to files and cues.
 public protocol MediaResolver: Sendable {
     func resolve(_ source: ClipSource) async throws -> ResolvedMedia
+    /// A remote host can return the reversed file already prepared by its
+    /// media service. Local hosts use the process cache by default.
+    func reversedAudio(for url: URL) async throws -> URL
     func thumbnail(for source: ClipSource, at time: TimeInterval) async -> CGImage?
     func libraryPreview(for source: ClipSource) async -> LibPreviewSource?
 }
 
 public extension MediaResolver {
     func libraryPreview(for source: ClipSource) async -> LibPreviewSource? { nil }
+    func reversedAudio(for url: URL) async throws -> URL {
+        try await ReversedAudioCache.shared.file(for: url)
+    }
 }
 
 extension UTType {

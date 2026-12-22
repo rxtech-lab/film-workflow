@@ -114,11 +114,45 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
         (\.subscriptionVideoModel, subscriptionVideoModelAccount),
     ]
 
+    // Cache only public model identifiers. An editor settings read migrates
+    // existing selections. Agent requests can fetch defaults without loading
+    // the credentials for chat engines, even on a newly installed machine.
+    private static let modelFields: [(name: String, path: WritableKeyPath<AppConfig, String>)] = [
+        ("translation", \.subscriptionChatModel), ("image", \.subscriptionImageModel),
+        ("music", \.subscriptionMusicModel), ("transcription", \.subscriptionTranscriptionModel),
+        ("video", \.subscriptionVideoModel)
+    ]
+
+    static var modelPreferences: AppConfig {
+        var result = AppConfig()
+        for field in modelFields {
+            result[keyPath: field.path] = UserDefaults.standard.string(forKey: "\(keychainService).models.\(field.name)") ?? ""
+        }
+        return result
+    }
+
+    var coreModels: [String: String] {
+        Dictionary(uniqueKeysWithValues: Self.modelFields.map { ($0.name, self[keyPath: $0.path]) })
+            .filter { !$0.value.isEmpty }
+    }
+
+    private func cacheModelDefaults(since old: AppConfig? = nil) {
+        for field in Self.modelFields {
+            let value = self[keyPath: field.path]
+            guard old?[keyPath: field.path] != value else { continue }
+            let key = "\(Self.keychainService).models.\(field.name)"
+            if UserDefaults.standard.string(forKey: key) != value {
+                UserDefaults.standard.set(value, forKey: key)
+            }
+        }
+    }
+
     static func loadFromKeychain() throws -> AppConfig {
         var config = AppConfig()
         for field in fields {
             config[keyPath: field.keyPath] = (try? loadString(account: field.account)) ?? ""
         }
+        config.cacheModelDefaults()
         return config
     }
 
@@ -126,6 +160,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
         for field in Self.fields {
             try Self.saveString(self[keyPath: field.keyPath], account: field.account)
         }
+        cacheModelDefaults()
     }
 
     /// Writes only the fields that differ from `old`.
@@ -138,6 +173,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
         for field in Self.fields where self[keyPath: field.keyPath] != old[keyPath: field.keyPath] {
             try Self.saveString(self[keyPath: field.keyPath], account: field.account)
         }
+        cacheModelDefaults(since: old)
     }
 
     /// Removes provider keys saved by versions that supported bring-your-own-key.

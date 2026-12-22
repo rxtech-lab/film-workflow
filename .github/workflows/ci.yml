@@ -32,6 +32,9 @@ jobs:
       - name: Run package tests
         run: swift test --package-path Packages/RxVideoEditor --no-parallel
 
+      - name: Test film core package
+        run: swift test --package-path Packages/RxFilmCore --no-parallel
+
       - name: Test effects package
         run: swift test --package-path Packages/RxVideoEffects --no-parallel
 
@@ -82,11 +85,23 @@ jobs:
         env:
           SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
 
+      - name: Package and test standalone CLI
+        env:
+          SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
+        run: |
+          ./scripts/ci/package-cli.sh
+          core="$PWD/output/cli/FilmStudioCore.app/Contents/MacOS/filmstudio-core"
+          python3 scripts/test-filmstudio-core.py "$core" --render
+          python3 scripts/test-filmstudio-render.py "$core"
+          python3 scripts/test-filmstudio-flowcy.py "$core"
+          python3 scripts/test-filmstudio-desktop-mcp.py "$core"
+
       - name: Notarize and validate DMG
         run: |
           ./scripts/ci/notary.sh
           xcrun stapler validate RxFilmStudio.dmg
         env:
+          CLI_OUTPUT: output/cli
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PWD: ${{ secrets.APPLE_ID_PWD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

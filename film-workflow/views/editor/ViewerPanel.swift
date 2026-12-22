@@ -1,3 +1,4 @@
+import FilmCoreProtocol
 import AVKit
 import SwiftData
 import SwiftUI
@@ -159,7 +160,7 @@ struct ViewerPanel: View {
             case .sequence:
                 if let sequence {
                     SequenceViewerView(controller: state.player, fps: sequence.fps, stage: MotionSequenceEngine.previews(sequence.timeline) ? AnyView(
-                        MotionSequenceStage(timeline: sequence.timeline, document: document, controller: state.player, language: sequence.activeLanguage)
+                        MotionSequenceStage(timeline: sequence.timeline, document: document, controller: state.player, language: sequence.activeLanguage, sequenceID: sequence.id)
                             .id(sequence.id)
                     ) : nil)
                 } else {

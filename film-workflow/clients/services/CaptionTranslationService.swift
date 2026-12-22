@@ -1,4 +1,5 @@
 import Foundation
+import FilmCoreProtocol
 import SwiftData
 
 /// The single entry point for translating captions, shared by the UI and MCP.
@@ -56,6 +57,24 @@ enum CaptionTranslationService {
 
         let languageName = CaptionTranslationAvailability.displayName(language)
         onProgress?(.translating(done: 0, total: candidates.count, language: languageName))
+
+        if let ai = runner as? AICaptionTranslationRunner, ai.engine.backend == .subscription,
+           let session = ProjectStorage.forContainer(context.container).session {
+            let stop = session.observeJob(footageID: project.projectUUID) { fraction in
+                onProgress?(.translating(done: Int(Double(candidates.count) * fraction),
+                                         total: candidates.count, language: languageName))
+            }
+            defer { stop() }
+            let overwrite: Bool
+            if case .all = scope { overwrite = true } else { overwrite = false }
+            let result = try await session.call("caption.translate", params: [
+                "idempotencyKey": .string(UUID().uuidString),
+                "footageID": .string(project.projectUUID.uuidString), "model": .string(runner.modelLabel),
+                "language": .string(language), "overwrite": .bool(overwrite), "respectGlossary": .bool(!ai.terms.isEmpty),
+                "segmentIDs": .array(candidates.map { .string($0.uuid.uuidString) })
+            ])
+            return Outcome(written: result["translated"]?.int ?? 0, failed: 0)
+        }
 
         let requests = candidates.map {
             CaptionTranslationRequest(segmentID: $0.uuid, text: $0.text)

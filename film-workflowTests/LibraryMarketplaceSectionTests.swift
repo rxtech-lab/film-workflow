@@ -137,7 +137,7 @@ struct LibraryMarketplaceSectionTests {
         try Data("x".utf8).write(to: m.contentURL(in: dir))
         let store = MarketplaceStore(client: MarketplaceClient(transport: FakeMarketplaceTransport(page: .init(items: [], total: 0, page: 1, pageCount: 1, pageSize: 24, categories: []), downloadFile: root)), root: root)
         let document = try ProjectDocument.create(at: package)
-        defer { Task { await document.close() } }
+
 
         let panel = LibraryPanel(index: LibraryIndex(), groups: [], state: EditorWindowState(), document: document,
                                  onCreate: { _, _ in }, onMove: { _, _ in }, onImport: {}, onCreateGroup: {},
@@ -167,5 +167,6 @@ struct LibraryMarketplaceSectionTests {
         #expect(!elements.contains { $0.accessibilityIdentifier() == "library.grid" })
         #expect(elements.contains { $0.accessibilityIdentifier() == "library.marketplace.grid" })
         #expect(elements.contains { $0.accessibilityIdentifier() == "library.marketplace.harbor" })
+        await document.close()
     }
 }

@@ -1,3 +1,5 @@
+import FilmCoreProtocol
+import FilmMotionRuntime
 import AVFoundation
 import AppKit
 import Foundation
@@ -101,9 +103,22 @@ struct BlenderFrameMappingTests {
         return frames
     }
 
-    private func checkPreview(_ timeline: Timeline, document: ProjectDocument, expected: [Int], greenBackground: Bool) async throws {
+    private func checkPreview(_ sequence: SequenceProject, document: ProjectDocument, expected: [Int], greenBackground: Bool) async throws {
+        try await document.session?.flush()
+        let timeline = sequence.timeline
         let resolver = DocumentMediaResolver(document: document, width: timeline.width, height: timeline.height, fps: timeline.fps)
-        let compiled = try await MotionSequenceEngine.compile(timeline, document: document, resolver: resolver, options: .preview)
+        let local = await MotionSequenceEngine.sources(for: timeline, document: document, resolver: resolver)
+        let remote = try await document.previewInputs.snapshot(for: sequence.id, language: "", document: document)
+        #expect(try remote.decodedTimeline() == timeline)
+        let sourceID = try #require(timeline.renderedClips.first?.source.id)
+        let localSource = try #require(local.manifest(for: timeline)[sourceID])
+        let remoteSource = try #require(remote.sources[sourceID])
+        #expect(remoteSource.frameDuration == localSource.frameDuration)
+        #expect(remoteSource.frameDuration != nil)
+        #expect(remoteSource.duration == localSource.duration)
+        #expect(remoteSource.width == localSource.width)
+        #expect(remoteSource.height == localSource.height)
+        let compiled = try await remote.compilePreview()
         compiled.film.processor.register()
         let player = MotionPlayer(configuration: .init(scale: 1, backend: .gpu))
         defer {
@@ -197,7 +212,7 @@ struct BlenderFrameMappingTests {
                 try context.save()
             }
             for (sequence, expected) in edits {
-                try await checkPreview(sequence.timeline, document: document, expected: expected, greenBackground: link.transparent)
+                try await checkPreview(sequence, document: document, expected: expected, greenBackground: link.transparent)
                 let output = try await SequenceRenderService.render(sequence: sequence, document: document,
                                                                      options: .init(video: .h264, audio: nil),
                                                                      destination: .folder(root)) { _ in }

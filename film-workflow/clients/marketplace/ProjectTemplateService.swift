@@ -142,7 +142,7 @@ nonisolated struct ProjectTemplateApplication: Codable, Identifiable, Sendable {
         return ClipSource(id: sourceId, kind: kind, displayName: "Template footage")
     }
     static func applicationsDirectory(_ document: ProjectDocument) throws -> URL {
-        let directory = document.packageURL.appendingPathComponent("TemplateApplications", isDirectory: true)
+        let directory = document.storage.packageURL.appendingPathComponent("TemplateApplications", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }

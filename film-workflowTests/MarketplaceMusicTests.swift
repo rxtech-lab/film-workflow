@@ -33,12 +33,8 @@ struct MarketplaceMusicTests {
         window.orderBack(nil)
         defer { window.close() }
         try await Task.sleep(for: .milliseconds(200))
-        func popups(_ view: NSView) -> [NSPopUpButton] {
-            view.subviews.flatMap { ($0 as? NSPopUpButton).map { [$0] } ?? popups($0) }
-        }
-        let menu = try #require(popups(host).first?.menu)
-        let english = try #require(menu.items.firstIndex { $0.title == CaptionTranslationAvailability.displayName("en") })
-        menu.performActionForItem(at: english)
+        try await chooseHostedMenuItem(CaptionTranslationAvailability.displayName("en"),
+                                       picker: "marketplace-lyrics-track-language-und", in: host)
         for _ in 0..<40 where draft.tracks[0].language != "en" { try await Task.sleep(for: .milliseconds(50)) }
         #expect(draft.tracks.map(\.language) == ["en", "zh-Hans"])
         #expect(draft.tracks[0].cues == originalCues)
@@ -115,19 +111,15 @@ struct MarketplaceMusicTests {
         #expect(abs(playback.currentTime - 2) < 0.1)
         let secondCaption = try #require(hostedAccessibilityDescendants(host).first { $0.accessibilityIdentifier() == "marketplace-music-caption" })
         #expect(secondCaption.accessibilityValue() as? String == "Second line" || secondCaption.accessibilityLabel() == "Second line")
-        func popups(_ view: NSView) -> [NSPopUpButton] {
-            view.subviews.flatMap { ($0 as? NSPopUpButton).map { [$0] } ?? popups($0) }
-        }
-        let language = try #require(popups(host).first)
-        #expect(language.numberOfItems == 3)
-        let menu = try #require(language.menu)
-        menu.performActionForItem(at: 2)
+        let translation = try #require(metadata.lyricTracks?.first { $0.language == "zh-Hans" })
+        let menu = try await chooseHostedMenuItem(translation.displayName, picker: "marketplace-music-language", in: host)
+        #expect(menu.numberOfItems == 3)
         try await Task.sleep(for: .milliseconds(100))
         let translatedCaption = try #require(hostedAccessibilityDescendants(host).first { $0.accessibilityIdentifier() == "marketplace-music-caption" })
         #expect(translatedCaption.accessibilityValue() as? String == "第二行" || translatedCaption.accessibilityLabel() == "第二行")
         if let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
             host.cacheDisplay(in: host.bounds, to: bitmap)
-            try bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "/tmp/marketplace-music-preview.png"))
+            Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: "marketplace-music-preview.png")
         }
         playback.seek(to: playback.duration)
         playback.toggle { (url, 0) }

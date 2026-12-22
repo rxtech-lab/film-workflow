@@ -98,7 +98,7 @@ private struct SignInSheetPresenter: ViewModifier {
             _ = navigation.consumeSignInRequest()
             return
         }
-        guard windowReference.isReadyForSheet,
+        guard windowReference.canPresentRequestedSheet,
               navigation.consumeSignInRequest(), !auth.isAuthenticated else { return }
         isPresented = true
     }

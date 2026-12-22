@@ -65,7 +65,7 @@ struct ImageGenProjectParametersView: View {
         .formStyle(.grouped)
         .onAppear {
             if project.subscriptionModel.isEmpty {
-                project.subscriptionModel = (try? AppConfig.loadFromKeychain())?.subscriptionImageModel ?? ""
+                project.subscriptionModel = AppConfig.modelPreferences.subscriptionImageModel
             }
             Task { await loadSubscriptionModels(forceRefresh: false) }
         }

@@ -322,7 +322,8 @@ public struct TimelineCompositionBuilder {
         var asset = asset
         var sourceStart = clip.inPoint
         if clip.isReversed {
-            let url = try await ReversedAudioCache.shared.file(for: asset.url)
+            guard try await !asset.loadTracks(withMediaType: .audio).isEmpty else { return }
+            let url = try await resolver.reversedAudio(for: asset.url)
             asset = AVURLAsset(url: url)
             let natural = CMTimeGetSeconds(try await asset.load(.duration))
             sourceStart = max(0, natural - clip.sourceEnd)

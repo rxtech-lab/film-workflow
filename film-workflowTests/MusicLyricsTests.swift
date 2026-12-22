@@ -175,7 +175,7 @@ struct MusicLyricsTests {
             if hostedAccessibilityDescendants(host).contains(where: { $0.accessibilityIdentifier() == "caption-original-language" }) { break }
             try await Task.sleep(for: .milliseconds(50))
         }
-        try choose(CaptionTranslationAvailability.displayName("en"), in: host)
+        try await chooseHostedMenuItem(CaptionTranslationAvailability.displayName("en"), picker: "caption-original-language", in: host)
         for _ in 0..<40 where lyrics.sourceLanguageCode != "en" { try await Task.sleep(for: .milliseconds(50)) }
         #expect(lyrics.sourceLanguageCode == "en")
         #expect(lyrics.languageHint == "ru")
@@ -218,15 +218,6 @@ struct MusicLyricsTests {
         }
         let button = try #require(find(), "Expected the visible button: \(label)")
         _ = button.accessibilityPerformPress()
-    }
-
-    private func choose(_ title: String, in view: NSView) throws {
-        func popups(_ view: NSView) -> [NSPopUpButton] {
-            view.subviews.flatMap { ($0 as? NSPopUpButton).map { [$0] } ?? popups($0) }
-        }
-        let menu = try #require(popups(view).first?.menu)
-        let index = try #require(menu.items.firstIndex { $0.title == title })
-        menu.performActionForItem(at: index)
     }
 
     @Observable final class Requests { var value: MusicLyricsRequest? }
@@ -333,7 +324,7 @@ struct MusicLyricsTests {
         #expect(try inspectorContext().footage === music)
         if let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
             host.cacheDisplay(in: host.bounds, to: bitmap)
-            try bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "/tmp/music-lyrics-inspector.png"))
+            Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: "music-lyrics-inspector.png")
         }
 
         // Clicking the library's already-current v2 must release the clip selection.
@@ -414,11 +405,11 @@ struct MusicLyricsTests {
         #expect(try MusicLyrics.project(for: sourceID, context: document.container.mainContext) == nil)
         #expect(hostedAccessibilityDescendants(view).contains { $0.accessibilityIdentifier() == "music-lyrics-target-picker" })
         let target = try #require(MusicLyrics.targets(music: [firstTake, take], imported: []).first { $0.id == sourceID })
-        try choose(target.title, in: view)
+        try await chooseHostedMenuItem(target.title, picker: "music-lyrics-target-picker", in: view)
         try await Task.sleep(for: .milliseconds(100))
         if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
             view.cacheDisplay(in: view.bounds, to: bitmap)
-            try bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "/tmp/music-lyrics-merge-picker.png"))
+            Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: "music-lyrics-merge-picker.png")
         }
         let mergeButton = try #require(hostedAccessibilityDescendants(view).first { $0.accessibilityIdentifier() == "music-lyrics-merge" })
         _ = mergeButton.accessibilityPerformPress()
@@ -436,7 +427,7 @@ struct MusicLyricsTests {
         }
         if let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
             view.cacheDisplay(in: view.bounds, to: bitmap)
-            try bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "/tmp/music-lyrics-editor.png"))
+            Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: "music-lyrics-editor.png")
         }
         #expect(hostedAccessibilityDescendants(view).contains { $0.accessibilityIdentifier() == "music-lyrics-editor" })
         #expect(hostedAccessibilityDescendants(view).contains { $0.accessibilityIdentifier() == "music-lyrics-translate" })
@@ -498,7 +489,7 @@ struct MusicLyricsTests {
         let sheet = try await waitForSheet(on: window)
         try await Task.sleep(for: .milliseconds(200))
         let view = try #require(sheet.contentView)
-        try choose(second.name, in: view)
+        try await chooseHostedMenuItem(second.name, picker: "music-lyrics-caption-picker", in: view)
         try await Task.sleep(for: .milliseconds(100))
         #expect(try MusicLyrics.project(for: sourceID, context: context) == nil)
         let merge = try #require(hostedAccessibilityDescendants(view).first { $0.accessibilityIdentifier() == "music-lyrics-merge" })
@@ -545,11 +536,8 @@ struct MusicLyricsTests {
         player.seek(to: 2)
         try await Task.sleep(for: .milliseconds(150))
         #expect(current() == "Second line")
-        func popups(_ view: NSView) -> [NSPopUpButton] {
-            view.subviews.flatMap { ($0 as? NSPopUpButton).map { [$0] } ?? popups($0) }
-        }
-        let languages = try #require(popups(host).first?.menu)
-        languages.performActionForItem(at: 2)
+        let translation = try #require(MusicLyrics.tracks(for: lyrics).first { $0.language == "zh-Hans" })
+        let languageMenu = try await chooseHostedMenuItem(translation.displayName, picker: "music-lyrics-preview-language", in: host)
         try await Task.sleep(for: .milliseconds(150))
         #expect(current() == "第二行")
         lyrics.orderedSegments[1].retime(toStartMs: 2200, endMs: 2900)
@@ -562,9 +550,14 @@ struct MusicLyricsTests {
         #expect(current() == "第二行")
         if let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
             host.cacheDisplay(in: host.bounds, to: bitmap)
-            try bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "/tmp/music-lyrics-preview.png"))
+            Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: "music-lyrics-preview.png")
         }
-        languages.performActionForItem(at: 0)
+        // Use the same native menu and binding. A second accessibility press
+        // can dismiss the first popup before AppKit posts a new tracking event.
+        let off = try #require(languageMenu.items.firstIndex {
+            $0.title == String(localized: "Off") && $0.isEnabled && !$0.isHidden
+        })
+        languageMenu.performActionForItem(at: off)
         try await Task.sleep(for: .milliseconds(150))
         #expect(current() == "")
     }

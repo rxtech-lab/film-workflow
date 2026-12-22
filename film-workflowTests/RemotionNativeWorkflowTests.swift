@@ -94,12 +94,19 @@ struct RemotionNativeWorkflowTests {
         #expect(render.videoURL.pathExtension == "mov")
         #expect(RemotionRenderService.cachedRender(project: project, width: 320, height: 180, fps: 30, context: context, preserveAlpha: true)?.id == render.id)
         let renderID = render.id
+        let projectID = project.id
         let sourceURL = project.projectDir.appendingPathComponent("src/Composition.tsx")
         #expect(try String(contentsOf: sourceURL, encoding: .utf8) == source)
-        await document.close()
+        #expect(await document.close())
+        #expect(!FileManager.default.fileExists(atPath: sourceURL.path))
+        let saved = url.appending(path: "Remotion/\(projectID)/src/Composition.tsx")
+        #expect(try String(contentsOf: saved, encoding: .utf8) == source)
         let reopened = try ProjectDocument.open(url)
         #expect(try reopened.container.mainContext.fetch(FetchDescriptor<RemotionRender>()).contains { $0.id == renderID })
-        #expect(try String(contentsOf: sourceURL, encoding: .utf8) == source)
+        let restored = try #require(reopened.container.mainContext.fetch(FetchDescriptor<RemotionProject>()).first { $0.id == projectID })
+        let restoredSource = restored.projectDir.appendingPathComponent("src/Composition.tsx")
+        #expect(restoredSource != sourceURL)
+        #expect(try String(contentsOf: restoredSource, encoding: .utf8) == source)
         await reopened.close()
     }
 }

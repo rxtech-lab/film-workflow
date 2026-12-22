@@ -88,12 +88,7 @@ enum MCPGenerateHandlers {
         guard let footageID = arguments["footage_id"] as? String else {
             throw MCPToolError.invalidArguments("missing footage_id")
         }
-        let config: AppConfig
-        do {
-            config = try AppConfig.loadFromKeychain()
-        } catch {
-            throw MCPToolError.underlying(error)
-        }
+        let config = AppConfig.modelPreferences
 
         switch name {
         case "narration_generate":

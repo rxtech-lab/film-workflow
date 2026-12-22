@@ -136,7 +136,7 @@ struct VideoInspectorFooter: View {
         guard generateTask == nil else { return }
         if isLocal {
             runLocal { try await VideoGenerationService.generate(project: project, context: modelContext,
-                                                                 config: (try? AppConfig.loadFromKeychain()) ?? AppConfig()) }
+                                                                 config: .modelPreferences) }
             return
         }
         if project.hasPendingJob, !force { showResumeChoice = true; return }
@@ -182,8 +182,7 @@ struct VideoInspectorFooter: View {
         generateTask = Task { @MainActor in
             defer { showProgressSheet = false; generateTask = nil }
             do {
-                let config = try AppConfig.loadFromKeychain()
-                _ = try await work(config) { update in progress = update }
+                _ = try await work(.modelPreferences) { update in progress = update }
             } catch is CancellationError {
             } catch {
                 // A stale saved model needs the picker, not a retry.

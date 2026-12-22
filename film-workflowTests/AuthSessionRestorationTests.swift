@@ -42,7 +42,7 @@ struct AuthSessionRestorationTests {
         let settings = URLSessionConfiguration.ephemeral
         settings.protocolClasses = [AuthSessionURLProtocol.self]
         return AuthManager(configuration: configuration, tokenStorage: storage,
-                           session: URLSession(configuration: settings), refreshUsage: {})
+                           session: URLSession(configuration: settings), refreshUsage: {}, refreshSubscription: {})
     }
 
     private func savedSession(expired: Bool = false) throws -> InMemoryTokenStorage {
@@ -226,7 +226,6 @@ struct AuthSessionRestorationTests {
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
         defer {
             if let sheet = window.attachedSheet { window.endSheet(sheet) }
             window.close()
@@ -234,8 +233,9 @@ struct AuthSessionRestorationTests {
         host.layoutSubtreeIfNeeded()
         try await Task.sleep(for: .milliseconds(300))
         window.makeKeyAndOrderFront(nil)
-        window.becomeKey()
-        #expect(window.isKeyWindow, "The sign-in test window must be key before invoking the tool")
+        // A background MCP host may have no key window. The request must
+        // still select the frontmost eligible window and attach a real sheet.
+        #expect(KeyWindowReference.requestedSheetHost === window)
 
         let result = try await MCPToolRegistry.invoke(
             name: "show_sign_in_dialog", arguments: [:], container: nil, auth: manager)

@@ -17,7 +17,7 @@ struct MusicInspectorFooter: View {
 
     var body: some View {
         GenerateButton(title: "Generate", isBusy: isGenerating, isEnabled: true, tip: FilmWorkflowTips.GenerateMusicTip()) {
-            previewConfig = (try? AppConfig.loadFromKeychain()) ?? AppConfig()
+            previewConfig = .modelPreferences
             showPromptSheet = true
         }
         .overlay {

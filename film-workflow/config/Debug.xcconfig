@@ -1,3 +1,4 @@
 #include "Base.xcconfig"
 APP_API_BASE_URL = http:/$()/localhost:3000
 APP_WEB_BASE_URL = http:/$()/localhost:3000
+APP_FLOWCY_BASE_URL = http:/$()/localhost:3000

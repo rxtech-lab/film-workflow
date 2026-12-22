@@ -21,6 +21,15 @@ final class AuthManager {
     private var restorationPending: Bool
     private var restoredUser: User?
 
+    private static func tokenStorage(for service: String) -> any TokenStorageProtocol {
+        // A sheet or subscription refresh can reach the shared manager even
+        // when the test host skips the normal startup restoration.
+        #if DEBUG
+        if NSClassFromString("XCTestCase") != nil { return InMemoryTokenStorage() }
+        #endif
+        return KeychainTokenStorage(serviceName: service)
+    }
+
     private convenience init() {
         let service = AppConfig.keychainService + ".auth"
         self.init(
@@ -48,7 +57,7 @@ final class AuthManager {
                 passkeyRelyingPartyIdentifier: "rxlab.app",
                 keychainServiceName: service
             ) : nil,
-            tokenStorage: KeychainTokenStorage(serviceName: service)
+            tokenStorage: Self.tokenStorage(for: service)
         )
     }
 

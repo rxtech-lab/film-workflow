@@ -1,4 +1,5 @@
 import Foundation
+import FilmCoreProtocol
 import SwiftData
 
 /// HTTP-level routing + auth + JSON-RPC dispatch.
@@ -124,6 +125,13 @@ enum MCPRouter {
                     name: name, arguments: args, container: container, session: session, pinned: pinned, projects: projects
                 )
                 return mcpSuccessJSON(idLiteral: idLiteral, result: toolResult)
+            } catch let failure as RPCError {
+                var payload = MCPToolRegistry.textResult(failure.message)
+                payload["isError"] = true
+                if let detail = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(failure)) {
+                    payload["structuredContent"] = ["error": detail]
+                }
+                return mcpSuccessJSON(idLiteral: idLiteral, result: payload)
             } catch let e as MCPToolError {
                 let payload: [String: Any] = [
                     "content": [["type": "text", "text": e.localizedDescription]],

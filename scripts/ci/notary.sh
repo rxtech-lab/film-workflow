@@ -32,23 +32,37 @@ fi
 
 echo "DMG created: $DMG_NAME"
 
-# notarytool can return zero after Apple marks a submission Invalid.
-submit_exit=0
-result="$(xcrun notarytool submit "./$DMG_NAME" "${NOTARY_AUTH[@]}" \
-  --wait --output-format json)" || submit_exit=$?
-printf '%s\n' "$result"
-status="$(/usr/bin/plutil -extract status raw -expect string -o - - <<< "$result" 2>/dev/null)" || status=Unknown
+notarize() {
+  # notarytool can return zero after Apple marks a submission Invalid.
+  submit_exit=0
+  result="$(xcrun notarytool submit "$1" "${NOTARY_AUTH[@]}" \
+    --wait --output-format json)" || submit_exit=$?
+  printf '%s\n' "$result"
+  status="$(/usr/bin/plutil -extract status raw -expect string -o - - <<< "$result" 2>/dev/null)" || status=Unknown
 
-if [ "$submit_exit" -ne 0 ] || [ "$status" != "Accepted" ]; then
-  echo "Error: DMG notarization ended with status $status (notarytool exit $submit_exit)" >&2
-  if submission_id="$(/usr/bin/plutil -extract id raw -expect string -o - - <<< "$result" 2>/dev/null)" &&
-      [ -n "$submission_id" ]; then
-    xcrun notarytool log "$submission_id" "${NOTARY_AUTH[@]}" ||
-      echo "Error: could not fetch Apple notarization log for $submission_id" >&2
+  if [ "$submit_exit" -ne 0 ] || [ "$status" != "Accepted" ]; then
+    echo "Error: $1 notarization ended with status $status (notarytool exit $submit_exit)" >&2
+    if submission_id="$(/usr/bin/plutil -extract id raw -expect string -o - - <<< "$result" 2>/dev/null)" &&
+        [ -n "$submission_id" ]; then
+      xcrun notarytool log "$submission_id" "${NOTARY_AUTH[@]}" ||
+        echo "Error: could not fetch Apple notarization log for $submission_id" >&2
+    fi
+    exit "$((submit_exit == 0 ? 1 : submit_exit))"
   fi
-  exit "$((submit_exit == 0 ? 1 : submit_exit))"
-fi
 
+}
+
+notarize "$DMG_NAME"
 xcrun stapler staple "$DMG_NAME"
+
+if [[ -n "${CLI_OUTPUT:-}" ]]; then
+  archive="$CLI_OUTPUT/filmstudio-core-macos-arm64.zip"
+  app="$CLI_OUTPUT/FilmStudioCore.app"
+  notarize "$archive"
+  xcrun stapler staple "$app"
+  xcrun stapler validate "$app"
+  ditto -c -k --keepParent "$app" "$CLI_OUTPUT/stapled.zip"
+  mv "$CLI_OUTPUT/stapled.zip" "$archive"
+fi
 
 echo "All operations completed successfully!"

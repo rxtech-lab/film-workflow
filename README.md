@@ -77,6 +77,9 @@ swift test --package-path Packages/RxVideoEditor
 
 ## Releases & Auto-Update
 
+The [filmstudio-core guide](docs/filmstudio-core.md) covers standalone installation,
+editing and rendering, both MCP stdio servers and opt-in CLI updates.
+
 The macOS app updates itself with [Sparkle](https://sparkle-project.org). The
 feed lives at `https://update.filmstudio.rxlab.app/appcast.xml`, published to GitHub
 Pages, and every update is verified against the EdDSA public key baked into
@@ -94,10 +97,20 @@ Cutting a release:
    - builds `RxFilmStudio.dmg`, notarizes and staples it
      (`scripts/ci/notary.sh`);
    - generates and signs `appcast.xml` (`scripts/ci/generate-appcast.sh`);
-   - uploads the DMG to the release and deploys the appcast to GitHub Pages.
+   - packages, tests and notarizes the standalone CLI, then signs the stapled ZIP
+     and verifies the signature against the bundled public key
+   - uploads the DMG, `filmstudio-core-macos-arm64.zip` and `filmstudio-core.json`
+     to the release and deploys the appcast to GitHub Pages.
 
 Users get the update on next launch, or via **RxFilmStudio → Check for
 Updates...**.
+
+Dispatch with `gh workflow run create-release.yaml --ref main`. Check both runs
+with `gh run list --limit 5` and `gh run watch RUN_ID --exit-status`. Check the
+tag and assets with `gh release view --json tagName,assets`, then run
+`filmstudio-core check-update` from the downloaded bundle. If a transient
+build or Pages failure occurs after tagging, use `gh run rerun RUN_ID --failed`
+on **Build & Release**. For a source fix, publish a new version.
 
 Required secrets (org- or repo-level):
 

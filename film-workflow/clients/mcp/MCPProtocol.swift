@@ -1,4 +1,5 @@
 import Foundation
+import FilmCoreProtocol
 
 /// Minimal JSON-RPC 2.0 + MCP envelope types. We accept a permissive request shape
 /// (id can be string, number, or null) and re-emit ids as JSON values rather than
@@ -6,7 +7,7 @@ import Foundation
 enum MCPProtocol {
     static let mcpProtocolVersion = "2025-03-26"
     static let serverName = "film-workflow"
-    static let serverVersion = "0.1.0"
+    static let serverVersion = FilmProtocol.coreVersion
 }
 
 /// JSON-RPC error codes.

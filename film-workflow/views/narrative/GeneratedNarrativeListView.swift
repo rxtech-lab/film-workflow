@@ -191,7 +191,7 @@ struct GeneratedNarrativeListView: View {
                 captionTask = nil
             }
             do {
-                let config = try AppConfig.loadFromKeychain()
+                let config = AppConfig.modelPreferences
                 let project = try await CaptionTranscriptionService.captionProject(
                     for: file,
                     narrative: narrative,

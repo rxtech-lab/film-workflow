@@ -91,12 +91,14 @@ struct BroadcastDeskTests {
     func invalidShow() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).rxfilmstudio")
         defer { try? FileManager.default.removeItem(at: url) }
-        let project = try ProjectDocument.create(at: url, mode: .streaming)
+        let created = try ProjectDocument.create(at: url, mode: .streaming)
+        await created.close()
         var bad = BroadcastShow()
         bad.staged = [BroadcastSource(name: "Outside", kind: .image, locator: "../file.png")]
         try bad.save(to: url)
         let file = url.appending(path: "Broadcast.json")
         let data = try Data(contentsOf: file)
+        let project = try ProjectDocument.open(url)
         let desk = BroadcastDesk(document: project)
         #expect(desk.loadFailure != nil)
         desk.start()

@@ -74,6 +74,7 @@ import VideoEditorCore
     let clock = RecordingClock()
     let actionClock = RecordingClock()
     private var directory: URL?
+    private var capture: RecordingCapture?
     private var screens: [String: RecordingScreenStream] = [:]
     private(set) var sourceFrames: [String: CGRect] = [:]
     private var pointersBySource: [String: [RecordingPointerSample]] = [:]
@@ -112,11 +113,36 @@ import VideoEditorCore
     private var isStarting = false
     private var isStartingMedia = false
 
+    private func beginCapture(in document: ProjectDocument) async throws {
+        let spool = try await RecordingCapture.begin(document, operationID: operationID)
+        guard phase == .preparing, !Task.isCancelled else {
+            try spool.remove()
+            throw CancellationError()
+        }
+        capture = spool
+        directory = spool.directory
+    }
+
+    private func relativePath(for url: URL) -> String? {
+        if let capture, let project {
+            return capture.screenPath(project.id) + "/" + url.lastPathComponent
+        }
+        return document?.storage.relativePath(for: url)
+    }
+
+    /// Save a recoverable checkpoint before exposing the finalized media to
+    /// the document projection. Its durable copy survives until the RPC ack.
+    private func stageCapture(_ project: ScreenRecordingProject, in document: ProjectDocument) throws {
+        guard let capture else { return }
+        checkpoint()
+        directory = try capture.stageScreen(project.id, in: document)
+    }
+
     func start(project: ScreenRecordingProject, document: ProjectDocument, replay: Bool = false) async throws {
         guard !isActive, !isStopping, !isStarting else { throw RecordingError.message("Another recording session is active.") }
         isStarting = true; defer { isStarting = false }
         self.project = project; self.document = document; settings = project.settings
-        directory = nil; notice = nil; sourceFrames = [:]; sampledFrames = [:]; pointersBySource = [:]; endingWindows = []
+        capture = nil; directory = nil; notice = nil; sourceFrames = [:]; sampledFrames = [:]; pointersBySource = [:]; endingWindows = []
         matchingVideoFrameReceived = false; selectedMicrophoneSampleReceived = false
         failedInputs = [:]
         isReconnectingInput = false
@@ -145,8 +171,7 @@ import VideoEditorCore
             guard phase == .preparing, !Task.isCancelled else { throw CancellationError() }
             guard CGPreflightScreenCaptureAccess(), CGPreflightListenEventAccess() else { throw RecordingError.message("Complete Screen Recording and Input Monitoring setup before recording.") }
             if replay, !AXIsProcessTrusted() { throw RecordingError.message("Enable Accessibility access for RxFilmStudio in System Settings before replaying.") }
-            let directory = document.packageURL.appendingPathComponent("Media/ScreenRecordings/\(project.id)/\(operationID)", isDirectory: true)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true); self.directory = directory
+            try await beginCapture(in: document)
             if replay, settings.sourceKind == .device { RecordingWindows.shared.showDevice(project: project) }
             try resolveSourceFrames()
             RecordingWindows.shared.prepareCapture(settings: settings)
@@ -163,6 +188,7 @@ import VideoEditorCore
             guard phase == .preparing, !Task.isCancelled else { throw CancellationError() }
             phase = replay ? .replaying : (settings.mode == .actions ? .recordingActions : .recording)
             hasStarted = true
+            checkpoint()
             RecordingSetup.shared.recordingStarted()
             // The controls now ride beside the pet; the wide toolbar would only
             // sit on top of what is being recorded.
@@ -242,9 +268,7 @@ import VideoEditorCore
                 micSource = nil
             }
 
-            let directory = document.packageURL.appendingPathComponent("Media/ScreenRecordings/\(project.id)/\(operationID)", isDirectory: true)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            self.directory = directory
+            try await beginCapture(in: document)
 
             // Reuse the exact same camera and microphone capture pipelines that preview is using.
             let preview = WebcamPreviewController.shared
@@ -343,6 +367,7 @@ import VideoEditorCore
 
             phase = .recording
             hasStarted = true
+            checkpoint()
             petMessage = nil
             let formatLabel = (activeCaptureFormat ?? targetFormat)?.displayLabel
             Task { await CameraMovementController.shared.updateCaptureContext(format: formatLabel, recordingActive: true) }
@@ -397,6 +422,7 @@ import VideoEditorCore
             try? FileManager.default.removeItem(at: dir)
             directory = nil
         }
+        capture = nil
         Task { await CameraMovementController.shared.updateCaptureContext(format: nil, recordingActive: false) }
     }
 
@@ -669,7 +695,7 @@ import VideoEditorCore
     }
 
     private func newOutput(role: RecordingComponent.Role, name: String, sourceID: String, video: Bool, captureFormat: CameraCaptureFormat? = nil) throws -> RecordingMediaWriter {
-        guard let directory, let document else { throw RecordingError.message("No recording destination.") }
+        guard let directory, document != nil else { throw RecordingError.message("No recording destination.") }
         let url = directory.appendingPathComponent(UUID().uuidString + ".mov")
         let writer = RecordingMediaWriter(url: url, video: video, clock: clock)
         let effectiveFPS = captureFormat?.effectiveFPS ?? Double(max(1, role == .camera ? settings.cameraFPS : settings.fps))
@@ -683,7 +709,7 @@ import VideoEditorCore
         let component = RecordingComponent(
             role: role,
             name: name,
-            filePath: document.storage.relativePath(for: url) ?? "",
+            filePath: relativePath(for: url) ?? "",
             fps: video ? effectiveFPS : nil,
             captureFormat: captureFormat,
             sourceID: sourceID,
@@ -873,7 +899,10 @@ import VideoEditorCore
         do {
             if let project, let document {
                 if settings.mode == .actions && !isReplaying {
-                    if hasStarted { try RecordingActionDocumentService.replace(actions, project: project, document: document, undoManager: nil, name: "Record Actions") }
+                    if hasStarted {
+                        try stageCapture(project, in: document)
+                        try RecordingActionDocumentService.replace(actions, project: project, document: document, undoManager: nil, name: "Record Actions")
+                    }
                 } else {
                     var components: [RecordingComponent] = []
                     for (var component, writer) in outputs {
@@ -909,6 +938,7 @@ import VideoEditorCore
                         } catch { self.error = error.localizedDescription }
                     }
                     if !components.isEmpty {
+                        try stageCapture(project, in: document)
                         let take = RecordingTake(name: "\(project.name) · Take \(project.takes.count + 1)")
                         take.operationID = operationID
                         take.duration = max(clock.elapsed, components.map { $0.start + $0.duration }.max() ?? 0)
@@ -927,15 +957,25 @@ import VideoEditorCore
         } catch { self.error = error.localizedDescription }
         let savedTake = lastTakeID != nil
         phase = (error == nil || savedTake) ? .idle : .failed
-        if wasWebcam && !hadStarted && !savedTake {
-            // Never leave an orphaned startup checkpoint for an unstarted webcam take.
+        if !hadStarted && !savedTake {
+            // Never leave an orphaned startup checkpoint for an unstarted take.
             if let dir = directory {
                 try? FileManager.default.removeItem(at: dir)
                 directory = nil
             }
-        } else {
+        } else if let capture, let document, directory != capture.directory {
+            checkpoint()
+            if savedTake || (settings.mode == .actions && !isReplaying && error == nil) {
+                do {
+                    try await document.session?.flush()
+                    try capture.remove()
+                } catch { self.error = error.localizedDescription }
+            }
+        } else if capture == nil {
             checkpoint()
         }
+        capture = nil
+        directory = nil
         outputs = []; isStopping = false
         failedInputs = [:]
         recoverableFootageAvailable = false; activeCaptureFormat = nil
@@ -987,9 +1027,10 @@ import VideoEditorCore
             if [.click, .focus].contains(action.kind), action.time - lastReferenceTime > 1, let directory {
                 lastReferenceTime = action.time
                 Task { [weak self] in
-                    guard let self, let data = try? await RecordingScreenshotService.capture(windowID: action.windowID).first?.png else { return }
+                    guard let self, let data = try? await RecordingScreenshotService.capture(windowID: action.windowID).first?.png,
+                          self.directory == directory, self.isActive, !self.isStopping else { return }
                     let url = directory.appendingPathComponent("reference-\(action.id).png")
-                    do { try data.write(to: url, options: .atomic); if let index = actions.firstIndex(where: { $0.id == action.id }) { actions[index].referenceImagePath = document?.storage.relativePath(for: url) } } catch { self.error = error.localizedDescription }
+                    do { try data.write(to: url, options: .atomic); if let index = actions.firstIndex(where: { $0.id == action.id }) { actions[index].referenceImagePath = relativePath(for: url) } } catch { self.error = error.localizedDescription }
                 }
             }
         }

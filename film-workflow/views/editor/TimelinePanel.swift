@@ -99,6 +99,9 @@ struct TimelinePanel: View {
                 onDrop: { item, trackID, time in
                     Task { await insert(item, on: trackID, at: time, into: sequence) }
                 },
+                onCommitClipDrag: { base, draft in
+                    sequence.editTimeline(draft, basedOn: base, undoManager: undoManager)
+                },
                 onDeleteClips: { ids in
                     var timeline = sequence.timeline
                     TimelineEditor.remove(&timeline, clipIDs: ids)

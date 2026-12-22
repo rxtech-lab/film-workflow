@@ -1,4 +1,4 @@
-import AVFoundation
+import FilmCoreProtocol
 import Foundation
 import SwiftData
 import VideoEditorCore
@@ -128,167 +128,50 @@ enum SequenceRenderService {
         if blenderSnapshot == nil, !snapshot.outdated.isEmpty {
             throw BlenderFailure("These 3D films are outdated: \(snapshot.outdated.joined(separator: ", ")). Review it in the render sheet before exporting.")
         }
-        var options = options.normalized
-        if !SequenceCaptionSources.hasCaptions(in: sequence) { options.captions = .none }
-        let captions = captions.narrowed(to: SequenceCaptionSources.availableLanguages(in: sequence, context: context))
-
-        let storage = document.storage
-        let version = (renders(for: sequence, context: context).map(\.versionNumber).max() ?? 0) + 1
-        let outputURL: URL
-        switch destination {
-        case .film:
-            outputURL = storage.sequenceRenderDir(sequenceID: sequence.id)
-                .appendingPathComponent(String(format: "v%03d.%@", version, options.fileExtension))
-        case .folder(let folder):
-            outputURL = Self.unusedFileURL(in: folder, name: sequence.name, ext: options.fileExtension)
+        guard let session = document.session else { throw RPCError.disconnected }
+        var params: [String: JSONValue] = [
+            "sequenceID": .string(sequence.id.uuidString),
+            "language": .string(sequence.activeLanguage),
+            "options": try .encode(options.normalized),
+            "captions": try .encode(captions),
+            "blenderMovies": try .encode(snapshot.reviewedMovies)
+        ]
+        if case .folder(let folder) = destination { params["outputDir"] = .string(folder.path) }
+        let stopObserving = session.observeRender(sequenceID: sequence.id) { fraction in
+            if fraction >= 0.99, SequenceCaptionSources.hasCaptions(in: sequence) {
+                if options.captions == .embedded { onProgress(.embeddingCaptions) }
+                if captions.writesFiles(for: options.captions) { onProgress(.writingCaptions) }
+            } else {
+                onProgress(.exporting(fraction))
+            }
         }
-        // Embedding rewrites the movie, so the exporter writes a hidden
-        // sibling that the muxer reads and then removes.
-        let exportURL = options.captions == .embedded
-            ? outputURL.deletingLastPathComponent()
-                .appendingPathComponent(".\(outputURL.deletingPathExtension().lastPathComponent).video.\(outputURL.pathExtension)")
-            : outputURL
-
-        let activeLanguage = sequence.activeLanguage
-        var resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps,
-                                             captionText: options.captions == .burnIn ? captions.burnInSelection : .original,
-                                             language: activeLanguage)
-        // Caption clips carry their own languages, which the inspector and the
-        // render sheet both edit. A request that names one — an agent render,
-        // say — overrides them for this export only.
-        let timeline: Timeline
-        if options.captions == .burnIn && captions.burnInLanguages != [""] {
-            timeline = SequenceCaptionSources.timeline(snapshot.timeline, burningIn: captions.burnInLanguages)
-        } else if options.captions == .burnIn && !activeLanguage.isEmpty {
-            timeline = SequenceCaptionSources.timeline(snapshot.timeline, applyingSequenceLanguage: activeLanguage)
-        } else {
-            timeline = snapshot.timeline
-        }
-        resolver.blenderMovies = snapshot.media
+        defer { stopObserving() }
         onProgress(.exporting(0))
-        var isExporting = true
-        defer { isExporting = false }
-        var captionFiles: [URL] = []
+        let result: JSONValue
         do {
-            let report: @Sendable (Double) -> Void = { fraction in
-                Task { @MainActor in
-                    // Export callbacks may already be queued when the exporter
-                    // returns. Do not let them replace finalizing or reopen a
-                    // completed render's progress sheet, including after failure.
-                    guard isExporting else { return }
-                    onProgress(.exporting(fraction))
-                }
-            }
-            try await MotionSequenceEngine.export(timeline, document: document, resolver: resolver, to: exportURL,
-                                                  options: options, language: activeLanguage, progress: report)
-            isExporting = false
-            if options.captions == .embedded {
-                onProgress(.embeddingCaptions)
-                try await embedCaptions(from: exportURL, to: outputURL, sequence: sequence, document: document, options: options, captions: captions)
-            }
-            if captions.writesFiles(for: options.captions) {
-                onProgress(.writingCaptions)
-                captionFiles = try await writeCaptionFiles(beside: outputURL, sequence: sequence, context: context, captions: captions,
-                                                           languages: captions.fileLanguages(for: options.captions))
-            }
-        } catch {
-            isExporting = false
-            try? FileManager.default.removeItem(at: exportURL)
-            try? FileManager.default.removeItem(at: outputURL)
-            for file in captionFiles { try? FileManager.default.removeItem(at: file) }
-            throw error
+            result = try await session.call("sequence.render", params: params)
+        } catch let error as RPCError where error.code == RPCError.cancelled.code {
+            throw CancellationError()
         }
         onProgress(.finalizing)
-        guard case .film = destination else { return .file(outputURL, captionFiles: captionFiles) }
-
-        let relative = storage.relativePath(for: outputURL) ?? "Renders/Sequences/\(sequence.id.uuidString)/\(outputURL.lastPathComponent)"
-        let captionPaths = captionFiles.map { storage.relativePath(for: $0) ?? "Renders/Sequences/\(sequence.id.uuidString)/\($0.lastPathComponent)" }
-        let thumbnail = options.isAudioOnly ? nil : await VideoThumbnailer.generate(for: outputURL, storage: storage)
-        let probed = options.isAudioOnly ? nil : await VideoThumbnailer.probe(url: outputURL)
-        let size = options.outputSize(for: timeline.size)
-        let duration: Double
-        if let probed { duration = probed.duration } else {
-            duration = (try? await CMTimeGetSeconds(AVURLAsset(url: outputURL).load(.duration))) ?? timeline.duration
+        if case .folder = destination, let path = result["path"]?.string {
+            let captions = result["captionFiles"]?.array?.compactMap(\.string) ?? []
+            return .file(URL(fileURLWithPath: path), captionFiles: captions.map { URL(fileURLWithPath: $0) })
         }
-        let render = SequenceRender(
-            sequenceID: sequence.id,
-            versionNumber: version,
-            filePath: relative,
-            thumbnailFilePath: thumbnail,
-            width: probed?.width ?? size.map { Int($0.width) } ?? 0,
-            height: probed?.height ?? size.map { Int($0.height) } ?? 0,
-            fps: options.isAudioOnly ? 0 : timeline.fps,
-            durationSeconds: duration,
-            preset: options.video?.rawValue ?? "audio",
-            captionFilePaths: captionPaths,
-            languageCode: activeLanguage
-        )
-        context.insert(render)
-        sequence.updatedAt = Date()
-        try context.save()
-        return .version(render)
-    }
-
-    /// Muxes one tx3g track per requested language into the exported movie.
-    /// With no cues to write the movie is simply moved into place.
-    private static func embedCaptions(
-        from exportURL: URL, to outputURL: URL, sequence: SequenceProject, document: ProjectDocument,
-        options: TimelineExporter.Options, captions: CaptionRenderRequest
-    ) async throws {
-        let tracks = try await SequenceCaptionSources.captionTracks(in: sequence, document: document, languages: captions.trackLanguages)
-            .filter { !$0.cues.isEmpty }
-        try? FileManager.default.removeItem(at: outputURL)
-        guard !tracks.isEmpty else {
-            try FileManager.default.moveItem(at: exportURL, to: outputURL)
-            return
+        guard let id = result["renderID"]?.string.flatMap(UUID.init(uuidString:)),
+              let row = try document.container.mainContext.fetch(
+                FetchDescriptor<SequenceRender>(predicate: #Predicate { $0.id == id })
+              ).first else {
+            throw MotionSwiftEngine.Failure("The exported version could not be loaded from the film.")
         }
-        defer { try? FileManager.default.removeItem(at: exportURL) }
-        try await SubtitleTrackMuxer.mux(
-            movie: exportURL,
-            tracks: tracks,
-            style: SequenceCaptionSources.effectiveStyle(in: sequence),
-            frameSize: options.outputSize(for: sequence.timeline.size) ?? sequence.timeline.size,
-            duration: CMTime(seconds: sequence.timeline.duration, preferredTimescale: 600),
-            fileType: options.container.fileType,
-            to: outputURL
-        )
-    }
-
-    /// One caption file per requested language beside the movie, named with
-    /// the movie's stem. A language with no translation is skipped rather
-    /// than failing the render.
-    private static func writeCaptionFiles(
-        beside movie: URL, sequence: SequenceProject, context: ModelContext, captions: CaptionRenderRequest, languages: [String]
-    ) async throws -> [URL] {
-        guard let snapshot = SequenceCaptionSources.sidecarSnapshot(in: sequence, context: context) else { return [] }
-        let stem = movie.deletingPathExtension().lastPathComponent
-        let folder = movie.deletingLastPathComponent()
-        var written: [URL] = []
-        for language in languages {
-            let options = CaptionExportOptions(
-                format: captions.sidecarFormat, granularity: .sentence, speakerStyle: .none,
-                translationMode: language.isEmpty ? .originalOnly : .translationOnly, translationLanguage: language
-            )
-            let data: Data
-            do {
-                data = try await CaptionExporter.render(snapshot, options: options)
-            } catch CaptionExportError.noTranslation {
-                continue
-            }
-            let url = folder.appendingPathComponent(
-                SequenceCaptionSources.sidecarFilename(movieStem: stem, languageCode: language, sourceLanguage: snapshot.sourceLanguage, format: captions.sidecarFormat)
-            )
-            try data.write(to: url, options: .atomic)
-            written.append(url)
-        }
-        return written
+        return .version(row)
     }
 
     /// `<name>.<ext>` in `folder`, or `<name> 2.<ext>`, `<name> 3.<ext>`… when taken.
     static func unusedFileURL(in folder: URL, name: String, ext: String) -> URL {
         let base = name.replacingOccurrences(of: "[/:]", with: "-", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let stem = base.isEmpty ? "Sequence" : base
+        let stem = base.isEmpty || base.hasPrefix(".") ? "Sequence" : base
         let fm = FileManager.default
         var candidate = folder.appendingPathComponent("\(stem).\(ext)")
         var counter = 2

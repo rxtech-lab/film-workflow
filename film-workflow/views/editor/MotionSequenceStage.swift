@@ -1,3 +1,5 @@
+import FilmCoreProtocol
+import FilmMotionRuntime
 import MotionCore
 import AVFoundation
 import MotionSwiftUI
@@ -18,18 +20,22 @@ struct MotionSequenceStage: View {
     var resolver: (any MediaResolver)? = nil
     /// Active sequence language (BCP-47). Empty means original.
     var language: String = ""
+    var sequenceID: UUID?
     @State private var player = MotionPlayer(configuration: .init(scale: 1, backend: .gpu))
     @State private var processor: MotionSequenceProcessor?
     @State private var loadError: String?
     @State private var compiling = false
     @State private var reloadToken = 0
+    @State private var generation = 0
 
     private var error: String? { loadError ?? player.renderError }
 
     private struct LoadKey: Hashable {
+        let sequenceID: UUID?
         let timeline: Timeline
         let language: String
         let token: Int
+        let sourceRevision: Int?
     }
 
     var body: some View {
@@ -64,7 +70,10 @@ struct MotionSequenceStage: View {
                 VStack(spacing: 8) {
                     Label("Couldn’t Preview Sequence", systemImage: "exclamationmark.triangle").font(.headline)
                     Text(error).font(.callout).multilineTextAlignment(.center).lineLimit(6)
-                    Button("Retry Preview") { reloadToken += 1 }
+                    Button("Retry Preview") {
+                        if let sequenceID { document.previewInputs.invalidate(sequenceID) }
+                        reloadToken += 1
+                    }
                 }
                 .padding()
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
@@ -76,16 +85,26 @@ struct MotionSequenceStage: View {
         // macOS UI automation reads a group's label, not its value.
         .accessibilityLabel(player.displayedFrame.map { "Rendered frame \($0.frame)" } ?? (error ?? "Loading preview"))
         .accessibilityIdentifier("sequence.motionStage")
-        .task(id: LoadKey(timeline: timeline, language: language, token: reloadToken)) { await load() }
+        .task(id: LoadKey(sequenceID: sequenceID, timeline: timeline, language: language, token: reloadToken,
+                          sourceRevision: sequenceID.flatMap { document.session?.previewRevision(for: $0) })) { await load() }
         .modifier(MotionPreviewResolution(player: player, width: timeline.width, height: timeline.height))
         .onChange(of: controller.currentTime) { follow() }
         .onChange(of: controller.isPlaying) { follow(force: true) }
         .onChange(of: document.blender.revision) { reloadToken += 1 }
-        .onReceive(NotificationCenter.default.publisher(for: .remotionPreviewChanged)) { _ in
+        .onReceive(NotificationCenter.default.publisher(for: .remotionPreviewChanged)) { note in
             // A nested composition changed on disk; its sources are read when the film is composed.
-            if timeline.renderedClips.contains(where: { $0.source.kind == .remotion }) { reloadToken += 1 }
+            guard let folder = note.userInfo?["directory"] as? URL else { return }
+            let path = folder.standardizedFileURL.path + "/"
+            guard timeline.renderedClips.contains(where: { clip in
+                guard clip.source.kind == .remotion, let (_, id) = DocumentMediaResolver.parse(clip.source.id) else { return false }
+                return path.hasPrefix(document.storage.remotionProjectDir(id: id).standardizedFileURL.path + "/")
+            }) else { return }
+            if let sequenceID { document.previewInputs.invalidate(sequenceID) }
+            reloadToken += 1
         }
         .onDisappear {
+            generation += 1
+            compiling = false
             player.pause()
             processor?.unregister()
             processor = nil
@@ -93,32 +112,58 @@ struct MotionSequenceStage: View {
     }
 
     private func load() async {
-        // Coalesce bursts of edits (dragging a clip, typing a value) into one compile.
-        if player.composition != nil { try? await Task.sleep(for: .milliseconds(250)) }
-        guard !Task.isCancelled else { return }
-        compiling = true
-        defer { compiling = false }
+        generation += 1
+        let request = generation
+        defer { if generation == request { compiling = false } }
         do {
-            let resolver = resolver ?? DocumentMediaResolver(document: document, width: timeline.width, height: timeline.height, fps: timeline.fps, language: language)
-            let compiled = try await MotionSequenceEngine.compile(timeline, document: document, resolver: resolver, options: .preview, language: language)
+            if player.composition != nil { try await Task.sleep(for: .milliseconds(250)) }
             try Task.checkCancellation()
-            let previous = processor
-            compiled.film.processor.register()
-            processor = compiled.film.processor
-            let source = MotionSource.bundle(compiled.bundle)
-            if player.composition != nil {
-                await player.reload(source)
+            compiling = true
+            let compiled: FilmMotionCompiler.Compiled
+            if let sequenceID, document.session != nil {
+                let snapshot = try await document.previewInputs.snapshot(for: sequenceID, language: language, document: document)
+                let sources = MotionSequenceSources(manifest: snapshot.sources, timeline: timeline)
+                compiled = try await FilmMotionCompiler.compile(FilmMotionCompiler.localized(timeline, language: language),
+                                                               sources: sources, options: .preview)
             } else {
-                await player.load(source, compositionID: MotionSequenceComposition.compositionID)
+                let resolver = resolver ?? DocumentMediaResolver(document: document, width: timeline.width, height: timeline.height,
+                                                                  fps: timeline.fps, language: language)
+                compiled = try await MotionSequenceEngine.compile(timeline, document: document, resolver: resolver,
+                                                                   options: .preview, language: language)
             }
+            try Task.checkCancellation()
+            guard request == generation else { return }
+            // Stage the new player offscreen. A failed or superseded load must
+            // not consume the old player's token or replace its last picture.
+            let next = MotionPlayer(configuration: player.configuration)
+            next.loops = false
+            next.isMuted = true
+            compiled.film.processor.register()
+            var installed = false
+            defer { if !installed { compiled.film.processor.unregister() } }
+            await next.load(.bundle(compiled.bundle), compositionID: MotionSequenceComposition.compositionID)
+            try Task.checkCancellation()
+            if case .failed(let message) = next.status { throw MotionSwiftEngine.Failure(message) }
+            let frame = Int((controller.currentTime * compiled.composition.fps).rounded(.down))
+            let target = min(max(0, frame), compiled.composition.durationInFrames - 1)
+            next.seek(to: target)
+            while next.displayedFrame?.frame != target {
+                if let error = next.renderError { throw MotionSwiftEngine.Failure(error) }
+                try await Task.sleep(for: .milliseconds(16))
+            }
+            try Task.checkCancellation()
+            guard request == generation else { return }
+            player.pause()
+            let previous = processor
+            processor = compiled.film.processor
+            player = next
+            installed = true
             previous?.unregister()
-            if case .failed(let message) = player.status { throw MotionSwiftEngine.Failure(message) }
-            player.loops = false
             loadError = nil
             follow(force: true)
         } catch is CancellationError {
         } catch {
-            loadError = error.localizedDescription
+            if request == generation, !Task.isCancelled { loadError = error.localizedDescription }
         }
     }
 

@@ -44,7 +44,7 @@ struct NarrationInspectorFooter: View {
         isGenerating = true
         defer { isGenerating = false; generationProgress = nil; generationTask = nil }
         do {
-            let config = try AppConfig.loadFromKeychain()
+            let config = AppConfig.modelPreferences
             try await NarrativeGenerationService.generate(project: project, context: modelContext, config: config) { generationProgress = $0 }
         } catch is CancellationError {
         } catch let urlError as URLError where urlError.code == .cancelled {
