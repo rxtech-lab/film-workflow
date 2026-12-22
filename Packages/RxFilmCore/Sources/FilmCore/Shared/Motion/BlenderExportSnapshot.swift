@@ -62,10 +62,10 @@ struct BlenderExportSnapshot {
                 try scene.validate()
                 let timing = BlenderTiming(scene, frameCount: scene.frameCount)
                 guard asset.relativePath != nil else {
-                    throw BlenderFailure("Render “\(asset.name)” in flowcyCut before exporting.")
+                    throw BlenderFailure("Render “\(asset.name)” in FlowcyCut before exporting.")
                 }
                 guard let (url, file) = asset.realityMovie(for: draft) else {
-                    throw BlenderFailure("Render “\(asset.name)” in flowcyCut before exporting. Its rendered movie is unavailable.")
+                    throw BlenderFailure("Render “\(asset.name)” in FlowcyCut before exporting. Its rendered movie is unavailable.")
                 }
                 try timing.validateForExport(clip)
                 timings[id] = timing
@@ -78,7 +78,7 @@ struct BlenderExportSnapshot {
             guard asset.isBlender else { continue }
             guard let url = asset.resolveURL(), let link = asset.blenderLink, let movie = link.movie,
                   let file = BlenderFingerprint(url), file.size == movie.byteCount else {
-                throw BlenderFailure("Render “\(asset.name)” in flowcyCut before exporting. Its rendered movie is unavailable.")
+                throw BlenderFailure("Render “\(asset.name)” in FlowcyCut before exporting. Its rendered movie is unavailable.")
             }
             try movie.scene.validate()
             guard movie.timing == BlenderTiming(movie.scene, frameCount: movie.scene.frameCount) else {

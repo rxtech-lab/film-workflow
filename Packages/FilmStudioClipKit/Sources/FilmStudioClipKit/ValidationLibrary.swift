@@ -52,7 +52,7 @@ private enum LibraryError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noGroup: "flowcyCut can’t access the shared catalog. Check the app group and signing team."
+        case .noGroup: "FlowcyCut can’t access the shared catalog. Check the app group and signing team."
         case .unexpectedMedia(let name): "\(name) failed validation. Check its format, timing, audio and transparency."
         }
     }

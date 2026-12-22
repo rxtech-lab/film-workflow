@@ -1,7 +1,7 @@
 #!/bin/bash
 # archive.sh
 #
-# Archives the film-workflow app with the Developer ID identity into
+# Archives the FlowcyCut target with the Developer ID identity into
 # output/output.xcarchive. Shared by the release build and the PR signing
 # check so both exercise the exact same xcodebuild invocation.
 #
@@ -42,7 +42,7 @@ command -v xcpretty >/dev/null 2>&1 || gem install xcpretty
 set -o pipefail
 xcodebuild -destination platform=macOS \
   -project film-workflow.xcodeproj \
-  -scheme film-workflow \
+  -scheme FlowcyCut \
   -configuration Release \
   -archivePath "$ARCHIVE_PATH" \
   ARCHS=arm64 \

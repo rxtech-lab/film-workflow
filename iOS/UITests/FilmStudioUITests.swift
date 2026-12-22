@@ -2,6 +2,62 @@ import XCTest
 
 @MainActor
 final class FilmStudioUITests: XCTestCase {
+    private func openAssistant() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-agent.engine", "apple"]
+        app.launch()
+        continueAfterFailure = false
+        XCTAssertTrue(app.buttons["New Film"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons["New Film"].firstMatch.tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Assistant " + UUID().uuidString.prefix(4))
+        app.buttons["Save"].firstMatch.tap()
+        let assistant = app.buttons["Assistant"].firstMatch
+        XCTAssertTrue(assistant.waitForExistence(timeout: 20))
+        assistant.tap()
+        XCTAssertTrue(app.navigationBars["Assistant"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    func testAssistantConversationEditsTheTimeline() throws {
+        let app = openAssistant()
+        try XCTSkipIf(app.buttons["Choose Model"].exists, "Apple Intelligence isn’t available here.")
+        let message = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        message.tap()
+        message.typeText("Add a caption that says Sunrise from 0 to 3 seconds")
+        capture(app, "Draft")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'send'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["tool-call-add_caption"].firstMatch.waitForExistence(timeout: 40))
+        XCTAssertTrue(app.buttons["Model"].firstMatch.wait(for: \.isEnabled, toEqual: true, timeout: 40))
+        capture(app, "Conversation")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Undo"].wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        capture(app, "Edited")
+    }
+
+    func testAssistantOffersOnlyAppleAndFlowcy() throws {
+        let app = openAssistant()
+        capture(app, "Assistant")
+        app.buttons["Model"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Model"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["On device"].exists)
+        let signIn = app.buttons["Sign In"].firstMatch
+        XCTAssertTrue(signIn.exists)
+        capture(app, "Model")
+        signIn.tap()
+        XCTAssertTrue(app.staticTexts["Use Flowcy models to edit your film."].waitForExistence(timeout: 10))
+        capture(app, "Sign in")
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.lifetime = .keepAlways
+        attachment.name = name
+        add(attachment)
+    }
+
     func testCreateAndEdit() throws {
         let app = XCUIApplication()
         app.launch()

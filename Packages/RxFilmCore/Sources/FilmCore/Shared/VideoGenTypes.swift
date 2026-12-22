@@ -41,7 +41,7 @@ enum VideoGenError: LocalizedError {
         case .legacyJob:
             return "This job was started with your own Google key and can't be resumed. Generate the video again."
         case .unsupportedPendingProvider(let provider):
-            return "This job was submitted to an unsupported provider (\(provider)) and can't be resumed by this version of flowcyCut."
+            return "This job was submitted to an unsupported provider (\(provider)) and can't be resumed by this version of FlowcyCut."
         }
     }
 }

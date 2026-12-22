@@ -96,7 +96,7 @@ enum FinalCutFixtures {
         <div style={{position: 'absolute', left: 72, top: 488, width: 8, height: 128, backgroundColor: '#00dcff',
           boxShadow: '6px 6px 12px rgba(0,0,0,0.65)'}} />
         <div style={{position: 'absolute', left: 108 + 48 * (1 - opacity), top: 470, fontWeight: 700, fontSize: 80}}>
-          flowcyCut
+          FlowcyCut
         </div>
         <div style={{position: 'absolute', left: 112, top: 580, fontSize: 28, fontWeight: 500}}>
           ALPHA TEST   /   v{revision}

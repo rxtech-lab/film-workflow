@@ -107,7 +107,7 @@ final class RemotionRuntime {
         export const MyComposition: React.FC = () => {
           return (
             <AbsoluteFill style={{ backgroundColor: "#000000", justifyContent: "center", alignItems: "center" }}>
-              <h1 style={{ color: "white", fontFamily: "Helvetica, Arial, sans-serif" }}>flowcyCut</h1>
+              <h1 style={{ color: "white", fontFamily: "Helvetica, Arial, sans-serif" }}>FlowcyCut</h1>
             </AbsoluteFill>
           );
         };

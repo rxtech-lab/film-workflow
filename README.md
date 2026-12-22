@@ -1,6 +1,6 @@
-# flowcyCut
+# FlowcyCut
 
-flowcyCut runs on macOS, iPhone, iPhone Duo and iPad. The Mac app
+FlowcyCut runs on macOS, iPhone, iPhone Duo and iPad. The Mac app
 generates music, narration, captions, images, video
 clips and Remotion compositions, and assembles them on a timeline that renders
 to mp4 — laid out like Final Cut Pro: a footage library on the left, a viewer
@@ -12,7 +12,8 @@ generated media. See `docs/document-package.md`.
 
 ## iPhone and iPad
 
-Open `iOS/FilmStudio.xcodeproj` or choose **FilmStudio** in the workspace.
+Open `film-workflow.xcodeproj` and choose the **FlowcyCutMobile** scheme to see
+iPhone and iPad destinations. The **FlowcyCut** scheme is the Mac app.
 The app targets iOS and iPadOS 26 or later. Xcode 27.2 includes the Duo
 simulator and hinge APIs. The project is generated with
 `xcodegen generate --spec iOS/project.yml`.
@@ -29,7 +30,13 @@ select Blender or RealityKit. A RealityKit take includes its scene settings
 and a rendered movie. To change it, long-press the take on mobile or open
 its inspector on Mac and choose **Edit as New Take**.
 
-Streaming, AI generation, Blender authoring and live Remotion compositions
+**Assistant** in the editor changes the open sequence by chat: it adds
+library media and captions, moves, trims, splits and removes clips, and
+every edit can be undone. It runs on Apple Intelligence (on device) or a
+Flowcy model (signed in); no other provider is available on mobile.
+Debug and Release builds both call Flowcy at `flowcy.dev`.
+
+Streaming, media generation, Blender authoring and live Remotion compositions
 require the Mac app. For mobile editing, use rendered movies in place of
 live compositions.
 
@@ -70,7 +77,7 @@ live compositions.
 
 - Apple Silicon Mac (ARM64); Debug builds and Release archives target ARM64.
 - macOS 26.2 or later with Xcode 26
-- An RxLab account with an active Flowcy subscription for image, video, music and narration generation. flowcyCut opens Flowcy billing when a plan is needed. Flowcy meters hosted chat and transcription, and Settings › Account shows the percentage of each rolling allowance used.
+- An RxLab account with an active Flowcy subscription for image, video, music and narration generation. FlowcyCut opens Flowcy billing when a plan is needed. Flowcy meters hosted chat and transcription, and Settings › Account shows the percentage of each rolling allowance used.
 
 ## Getting Started
 
@@ -94,7 +101,7 @@ is useful for unattended debug launches.
 ## Testing
 
 ```bash
-xcodebuild test -project film-workflow.xcodeproj -scheme film-workflow -destination 'platform=macOS' -only-testing:film-workflowTests
+xcodebuild test -project film-workflow.xcodeproj -scheme FlowcyCut -destination 'platform=macOS' -only-testing:FlowcyCutTests
 swift test --package-path Packages/RxVideoEditor
 ```
 
@@ -125,7 +132,7 @@ Cutting a release:
    - uploads the DMG, `filmstudio-core-macos-arm64.zip` and `filmstudio-core.json`
      to the release and deploys the appcast to GitHub Pages.
 
-Users get the update on next launch, or via **flowcyCut → Check for
+Users get the update on next launch, or via **FlowcyCut → Check for
 Updates...**.
 
 Dispatch with `gh workflow run create-release.yaml --ref main`. Check both runs

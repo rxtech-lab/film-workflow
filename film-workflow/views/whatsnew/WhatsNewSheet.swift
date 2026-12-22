@@ -77,7 +77,7 @@ struct WhatsNewSheet: View {
                 Text("What's New")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
-                Text("New in flowcyCut")
+                Text("New in FlowcyCut")
                     .font(.system(size: 20, weight: .bold))
             }
             Spacer()

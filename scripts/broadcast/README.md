@@ -13,7 +13,7 @@ no capture permissions, Keychain entries or accounts.
    root, with `PROBE_DIR` set to that absolute directory path. This creates an
    animated ProRes 4444 graphic with transparent areas.
 3. Set these environment variables on the **Test** action of the local
-   `film-workflow` scheme. Run only `BroadcastEnduranceTests.simultaneousOutputs`.
+   `FlowcyCut` scheme. Run only `BroadcastEnduranceTests.simultaneousOutputs`.
 
    | Variable | Value |
    | --- | --- |

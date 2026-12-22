@@ -16,7 +16,7 @@ import Testing
 /// over each other. Run deliberately:
 ///
 ///     WHISPER_DOWNLOAD_TESTS=1 xcodebuild test -parallel-testing-enabled NO \
-///       -only-testing:film-workflowTests/WhisperDownloadIntegrationTests ...
+///       -only-testing:FlowcyCutTests/WhisperDownloadIntegrationTests ...
 @Suite(
     "Whisper download lifecycle",
     .serialized,

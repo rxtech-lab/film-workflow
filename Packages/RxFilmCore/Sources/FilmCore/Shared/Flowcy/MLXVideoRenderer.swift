@@ -19,7 +19,7 @@ nonisolated enum LocalVideoGenError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .workerMissing:
-            return String(localized: "This build of flowcyCut does not include the MLX video worker.")
+            return String(localized: "This build of FlowcyCut does not include the MLX video worker.")
         case .modelNotReady(let name):
             return String(localized: "\(name) is not installed on this Mac. Download it from the Video inspector first.")
         case .unsupportedMac(let reason):

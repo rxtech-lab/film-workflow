@@ -63,13 +63,14 @@ struct FilmEditor: View {
 }
 
 private enum Panel: String, Identifiable {
-    case media, clip, caption, export
+    case media, clip, caption, export, agent
     var id: Self { self }
 }
 
 private struct Workspace: View {
     @State private var session: EditingSession
     @State private var panel: Panel?
+    @State private var agent: FilmAgent?
     @State private var deleting = false
     @State private var partiallyOpen = false
     @State private var windowCenter: CGPoint?
@@ -132,6 +133,13 @@ private struct Workspace: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                Button("Assistant", systemImage: "sparkles") {
+                    // Kept for this sequence, so closing the sheet doesn't end a chat.
+                    if agent == nil { agent = FilmAgent(session: session) }
+                    panel = .agent
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Export", systemImage: "square.and.arrow.up") { panel = .export }
                     .disabled(session.timeline.isEmpty)
             }
@@ -148,6 +156,7 @@ private struct Workspace: View {
                 if let clip = session.selected { ClipSheet(session: session, clip: clip) }
             case .caption: CaptionSheet(session: session)
             case .export: ExportSheet(session: session)
+            case .agent: if let agent { FilmAgentSheet(film: agent) }
             }
         }
         .confirmationDialog("Remove the selected clip from this timeline?", isPresented: $deleting, titleVisibility: .visible) {
@@ -157,7 +166,10 @@ private struct Workspace: View {
         .filmAlert($session.error)
         .modifier(HingeObserver(partiallyOpen: $partiallyOpen))
         .onAppear { session.reload() }
-        .onDisappear { session.player.unload() }
+        .onDisappear {
+            agent?.agent.stop()
+            session.player.unload()
+        }
         .onChange(of: panel) { _, _ in session.player.pause() }
         .onChange(of: phase) { _, next in if next != .active { session.player.pause() } }
         .sensoryFeedback(.selection, trigger: session.selection)
@@ -165,12 +177,8 @@ private struct Workspace: View {
 
     private func remove(ripple: Bool) {
         guard let id = session.selection else { return }
-        do {
-            try session.edit {
-                if ripple { try TimelineEditor.rippleDelete(&$0, clipID: id) }
-                else { TimelineEditor.remove(&$0, clipID: id) }
-            }
-        } catch { session.error = error.localizedDescription }
+        do { try session.remove(id, closingGap: ripple) }
+        catch { session.error = error.localizedDescription }
     }
 
     private func controls(wide: Bool) -> some View {

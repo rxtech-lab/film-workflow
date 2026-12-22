@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "1430"
+   LastUpgradeVersion = "2630"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES"
-      runPostActionsOnFailure = "NO">
+      buildArchitectures = "Automatic">
       <BuildActionEntries>
          <BuildActionEntry
             buildForTesting = "YES"
@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "004B21C9D52F3436DA5EC745"
-               BuildableName = "flowcyCut.app"
-               BlueprintName = "FilmStudio"
-               ReferencedContainer = "container:FilmStudio.xcodeproj">
+               BlueprintIdentifier = "DF4F80F92F9120D300DE82DA"
+               BuildableName = "FlowcyCut.app"
+               BlueprintName = "FlowcyCut"
+               ReferencedContainer = "container:film-workflow.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -28,47 +28,37 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
-      onlyGenerateCoverageForSpecifiedTargets = "NO">
-      <MacroExpansion>
-         <BuildableReference
-            BuildableIdentifier = "primary"
-            BlueprintIdentifier = "004B21C9D52F3436DA5EC745"
-            BuildableName = "flowcyCut.app"
-            BlueprintName = "FilmStudio"
-            ReferencedContainer = "container:FilmStudio.xcodeproj">
-         </BuildableReference>
-      </MacroExpansion>
+      shouldAutocreateTestPlan = "YES">
       <Testables>
          <TestableReference
             skipped = "NO"
-            parallelizable = "NO">
+            parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6DBA22E3448324CD2EFF0BEF"
-               BuildableName = "FilmStudioTests.xctest"
-               BlueprintName = "FilmStudioTests"
-               ReferencedContainer = "container:FilmStudio.xcodeproj">
+               BlueprintIdentifier = "DF4F81082F9120D400DE82DA"
+               BuildableName = "FlowcyCutTests.xctest"
+               BlueprintName = "FlowcyCutTests"
+               ReferencedContainer = "container:film-workflow.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
             skipped = "NO"
-            parallelizable = "NO">
+            parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DDB1082C4ADBCD221C327DA1"
-               BuildableName = "FilmStudioUITests.xctest"
-               BlueprintName = "FilmStudioUITests"
-               ReferencedContainer = "container:FilmStudio.xcodeproj">
+               BlueprintIdentifier = "DF4F81122F9120D400DE82DA"
+               BuildableName = "FlowcyCutUITests.xctest"
+               BlueprintName = "FlowcyCutUITests"
+               ReferencedContainer = "container:film-workflow.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
-      <CommandLineArguments>
-      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      language = "en"
       launchStyle = "0"
       useCustomWorkingDirectory = "NO"
       ignoresPersistentStateOnLaunch = "NO"
@@ -79,10 +69,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "004B21C9D52F3436DA5EC745"
-            BuildableName = "flowcyCut.app"
-            BlueprintName = "FilmStudio"
-            ReferencedContainer = "container:FilmStudio.xcodeproj">
+            BlueprintIdentifier = "DF4F80F92F9120D300DE82DA"
+            BuildableName = "FlowcyCut.app"
+            BlueprintName = "FlowcyCut"
+            ReferencedContainer = "container:film-workflow.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -96,10 +86,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "004B21C9D52F3436DA5EC745"
-            BuildableName = "flowcyCut.app"
-            BlueprintName = "FilmStudio"
-            ReferencedContainer = "container:FilmStudio.xcodeproj">
+            BlueprintIdentifier = "DF4F80F92F9120D300DE82DA"
+            BuildableName = "FlowcyCut.app"
+            BlueprintName = "FlowcyCut"
+            ReferencedContainer = "container:film-workflow.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

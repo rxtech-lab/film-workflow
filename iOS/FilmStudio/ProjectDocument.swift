@@ -4,6 +4,7 @@ import VideoEditorCore
 
 nonisolated enum FileStorage {
     static var tempDir: URL { .temporaryDirectory }
+    static var appSupportURL: URL { .applicationSupportDirectory.appending(path: "com.rxlab.film-workflow") }
 }
 
 @MainActor
@@ -24,8 +25,10 @@ final class ProjectDocument: Identifiable {
     deinit { ProjectStorage.unregister(container: container) }
 }
 
-struct FilmError: LocalizedError {
+nonisolated struct FilmError: LocalizedError, CustomStringConvertible {
     let errorDescription: String?
+    // The agent SDK prints transport errors with String(describing:).
+    var description: String { errorDescription ?? "" }
     init(_ message: String) { errorDescription = message }
 }
 

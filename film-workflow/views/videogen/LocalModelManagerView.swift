@@ -78,7 +78,7 @@ struct LocalModelManagerView: View {
             Button("Delete Model", role: .destructive) { remove(model) }
             Button("Cancel", role: .cancel) { pendingRemoval = nil }
         } message: { model in
-            Text("This deletes the model and any partial download from flowcyCut. Other apps’ files and generated videos are kept.")
+            Text("This deletes the model and any partial download from FlowcyCut. Other apps’ files and generated videos are kept.")
         }
         .alert("Couldn't Delete Model", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK") {}
@@ -150,7 +150,7 @@ struct LocalModelManagerView: View {
             } header: {
                 Text("Shared Storage")
             } footer: {
-                Text("flowcyCut, Lyric Studio and RxCode reuse matching model weights on this Mac.")
+                Text("FlowcyCut, Lyric Studio and RxCode reuse matching model weights on this Mac.")
             }
         }
         .formStyle(.grouped)
@@ -186,7 +186,7 @@ struct LocalModelManagerView: View {
             Button("Delete Model", role: .destructive) { removeLyricDownload(model) }
             Button("Cancel", role: .cancel) { pendingLyricRemoval = nil }
         } message: { _ in
-            Text("Lyric Studio will need to download this model again to use it. Files shared with other models and copies imported into flowcyCut are kept.")
+            Text("Lyric Studio will need to download this model again to use it. Files shared with other models and copies imported into FlowcyCut are kept.")
         }
     }
 

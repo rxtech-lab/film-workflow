@@ -1,7 +1,7 @@
 #!/bin/bash
 # update-version.sh <version>
 #
-# Rewrites MARKETING_VERSION in project.pbxproj for the film-workflow app
+# Rewrites MARKETING_VERSION in project.pbxproj for the FlowcyCut app
 # target only. CI calls this on release builds so the shipped app advertises the
 # release tag (Sparkle compares CFBundleShortVersionString against the appcast).
 set -e

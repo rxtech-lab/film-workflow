@@ -9,7 +9,7 @@ import Carbon
     private static var mouseDown: (CGPoint, Double, RecordingSource, Int)?
     init(handler: @escaping (CGEvent) -> Void) throws {
         self.handler = handler
-        guard CGPreflightListenEventAccess() || CGRequestListenEventAccess() else { throw RecordingError.message("Enable Input Monitoring for flowcyCut to record mouse and keyboard actions.") }
+        guard CGPreflightListenEventAccess() || CGRequestListenEventAccess() else { throw RecordingError.message("Enable Input Monitoring for FlowcyCut to record mouse and keyboard actions.") }
         let types: [CGEventType] = [.mouseMoved, .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp, .leftMouseDragged, .rightMouseDragged, .scrollWheel, .keyDown]
         let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
         tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly, eventsOfInterest: mask, callback: { _, type, event, info in

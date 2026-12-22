@@ -39,15 +39,7 @@ struct MediaLibrary: View {
     @State private var board: StoryboardProject?
 
     private var items: [Footage] {
-        var result = assets.map(Footage.init)
-        result += pictures.map { Footage(.image, $0.id, .image, $0.project?.name ?? "Image", 5, $0.imageURL) }
-        result += videos.map { Footage(.video, $0.id, .video, $0.project?.name ?? "Video", $0.durationSeconds, $0.thumbnailURL) }
-        result += music.map { Footage(.music, $0.id, .audio, $0.project?.name ?? "Music", $0.durationSeconds) }
-        result += narration.map { Footage(.narration, $0.id, .audio, $0.project?.name ?? "Narration", $0.durationSeconds) }
-        result += captions.map {
-            Footage(.caption, $0.projectUUID, .captions, $0.name, Double($0.activeSegments.map(\.endMs).max() ?? 0) / 1000)
-        }
-        return result
+        Footage.items(assets: assets, pictures: pictures, videos: videos, music: music, narration: narration, captions: captions)
     }
 
     var body: some View {

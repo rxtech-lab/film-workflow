@@ -11,8 +11,8 @@
 #
 set -e
 
-APP_PATH="${APP_PATH:-output/output.xcarchive/Products/Applications/flowcyCut.app}"
-APP_BINARY_NAME="${APP_BINARY_NAME:-flowcyCut}"
+APP_PATH="${APP_PATH:-output/output.xcarchive/Products/Applications/FlowcyCut.app}"
+APP_BINARY_NAME="${APP_BINARY_NAME:-FlowcyCut}"
 
 if [ -z "${SIGNING_CERTIFICATE_NAME}" ]; then
   echo "Error: SIGNING_CERTIFICATE_NAME is not set"

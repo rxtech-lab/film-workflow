@@ -4,14 +4,9 @@ import Testing
 @testable import film_workflow
 
 struct FlowcyModelCatalogTests {
-    @Test func catalogAndBillingUseBuildEnvironment() {
-        #if DEBUG
-        #expect(BackendConfig.flowcyBaseURL.absoluteString == "http://localhost:3000")
-        #expect(BackendConfig.flowcyBillingURL.absoluteString == "http://localhost:3000/dashboard/settings/billing")
-        #else
+    @Test func catalogAndBillingUseFlowcyCloudInEveryBuild() {
         #expect(BackendConfig.flowcyBaseURL.absoluteString == "https://flowcy.dev")
         #expect(BackendConfig.flowcyBillingURL.absoluteString == "https://flowcy.dev/dashboard/settings/billing")
-        #endif
     }
 
     private actor Source {

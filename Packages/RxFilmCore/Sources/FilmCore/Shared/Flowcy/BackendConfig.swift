@@ -1,11 +1,11 @@
 import Foundation
-#if FILM_CORE
+#if FILM_CORE && os(macOS)
 import FilmCoreProtocol
 #endif
 
 nonisolated enum BackendConfig {
     private static func value(_ key: String, fallback: String) -> String {
-        #if FILM_CORE
+        #if FILM_CORE && os(macOS)
         let raw = ProcessInfo.processInfo.environment[key]?.trimmingCharacters(in: .whitespacesAndNewlines)
         #else
         let raw = (AppBackendEnvironment.bundle.object(forInfoDictionaryKey: key) as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -14,16 +14,14 @@ nonisolated enum BackendConfig {
         return raw
     }
 
-    #if FILM_CORE
+    #if FILM_CORE && os(macOS)
     private static let defaultFlowcyURL = FilmProtocol.defaultFlowcyURL
-    #elseif DEBUG
-    private static let defaultFlowcyURL = "http://localhost:3000"
     #else
     private static let defaultFlowcyURL = "https://flowcy.dev"
     #endif
 
     static var clientVersion: String {
-        #if FILM_CORE
+        #if FILM_CORE && os(macOS)
         value("CFBundleShortVersionString", fallback: FilmProtocol.coreVersion)
         #else
         value("CFBundleShortVersionString", fallback: "dev")
@@ -134,7 +132,7 @@ nonisolated enum BackendConfig {
     /// The server answers in the first one it has, and falls back to the text
     /// as an admin typed it where nobody has translated a row yet.
     static var acceptLanguage: String {
-        #if FILM_CORE
+        #if FILM_CORE && os(macOS)
         acceptLanguage(for: Locale.preferredLanguages)
         #else
         acceptLanguage(for: AppBackendEnvironment.bundle.preferredLocalizations)

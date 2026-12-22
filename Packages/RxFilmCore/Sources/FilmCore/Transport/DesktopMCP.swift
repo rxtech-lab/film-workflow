@@ -42,7 +42,7 @@ nonisolated final class DesktopMCP: NSObject, URLSessionTaskDelegate {
                     if (response as? HTTPURLResponse)?.statusCode == 401 {
                         throw RPCError(-32010, "Set FILMSTUDIO_MCP_TOKEN to the token in Settings > MCP Server")
                     }
-                    throw RPCError(-32000, "Check the flowcyCut MCP server and port")
+                    throw RPCError(-32000, "Check the FlowcyCut MCP server and port")
                 }
                 let reply = try JSONDecoder().decode(JSONValue.self, from: data)
                 guard reply["id"] == id else { throw RPCError.incompatible }

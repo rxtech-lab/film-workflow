@@ -40,11 +40,11 @@ enum ProjectDocumentError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notAPackage(let url):
-            return "\"\(url.lastPathComponent)\" is not a flowcyCut film."
+            return "\"\(url.lastPathComponent)\" is not a FlowcyCut film."
         case .missingStore(let url):
             return "\"\(url.lastPathComponent)\" is missing its library database."
         case .unsupportedFormat(let v):
-            return "This film was saved by a newer version of flowcyCut (format \(v))."
+            return "This film was saved by a newer version of FlowcyCut (format \(v))."
         case .alreadyExists(let url):
             return "\"\(url.lastPathComponent)\" already exists."
         }

@@ -1,4 +1,4 @@
-"""flowcyCut's isolated Wan 2.2 adapter. Only 'prepare' downloads code."""
+"""FlowcyCut's isolated Wan 2.2 adapter. Only 'prepare' downloads code."""
 import contextlib
 import hashlib
 import json
@@ -23,7 +23,7 @@ def install_source(root, spec, prefixes):
     subprocess.run(["/usr/bin/curl", "-fsS", "--retry", "2", "--max-time", "300",
                     f"https://codeload.github.com/{repo}/tar.gz/{commit}", "-o", archive], check=True)
     if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
-        raise ValueError(f"Unexpected source archive for {repo}. Update flowcyCut and retry.")
+        raise ValueError(f"Unexpected source archive for {repo}. Update FlowcyCut and retry.")
     # Extract only reviewed modules. Skip the package entry points that eagerly
     # import unrelated LTX audio, server, and vision-language dependencies.
     with tarfile.open(archive) as tar:

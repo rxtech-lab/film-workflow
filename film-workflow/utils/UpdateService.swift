@@ -43,7 +43,7 @@ final class UpdateService: NSObject, SPUUpdaterDelegate {
             return true
         } catch {
             let alert = NSAlert()
-            alert.messageText = "An update needs exclusive access to flowcyCut"
+            alert.messageText = "An update needs exclusive access to FlowcyCut"
             alert.informativeText = "Close open films and finish any command-line sessions before updating."
             alert.runModal()
             return false
@@ -86,7 +86,7 @@ final class UpdateService: NSObject, SPUUpdaterDelegate {
         installation = try? CoreUpdateLease(installing: true)
         guard installation == nil else { return false }
         let alert = NSAlert()
-        alert.messageText = "flowcyCut is waiting to update"
+        alert.messageText = "FlowcyCut is waiting to update"
         alert.informativeText = "Close your films and finish any command-line sessions. The update will continue automatically."
         alert.runModal()
         deferredInstall?.cancel()

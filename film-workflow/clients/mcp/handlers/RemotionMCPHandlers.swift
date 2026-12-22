@@ -37,7 +37,7 @@ enum RemotionMCPHandlers {
         backdrop-filter blur, clip-path, 2D/3D transforms, and text styling. \
         Declare each export on its own line (export const COMPOSITION_FPS = 30;), not comma-separated. \
         Drive all animation from useCurrentFrame(); no wall-clock time, timers or accumulated state. \
-        Use flowcyCut's 3D film tools for new 3D scenes. Only use ThreeCanvas for an existing or \
+        Use FlowcyCut's 3D film tools for new 3D scenes. Only use ThreeCanvas for an existing or \
         explicitly requested Remotion composition. Import it from @remotion/three and set width and \
         height from useVideoConfig(). Meshes, \
         standard geometries and materials, lights, fog and USDZ models via useLoader(USDLoader, staticFile(...)) \

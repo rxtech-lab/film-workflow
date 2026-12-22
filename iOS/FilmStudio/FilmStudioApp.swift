@@ -19,7 +19,7 @@ extension UTType {
 
 extension View {
     func filmAlert(_ message: Binding<String?>) -> some View {
-        alert("flowcyCut", isPresented: Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })) {
+        alert("FlowcyCut", isPresented: Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(message.wrappedValue ?? "") }
         .sensoryFeedback(.error, trigger: message.wrappedValue) { _, next in next != nil }
@@ -80,7 +80,7 @@ struct FilmLibrary: View {
                         Label("Create your first film", systemImage: "movieclapper.fill")
                             .symbolRenderingMode(.hierarchical).foregroundStyle(.primary)
                     } description: {
-                        Text("Start a timeline or import a copy of a flowcyCut project from Files.")
+                        Text("Start a timeline or import a copy of a FlowcyCut project from Files.")
                     } actions: {
                         Button("New Film", systemImage: "plus") { creating = true }
                             .buttonStyle(.borderedProminent).controlSize(.large)

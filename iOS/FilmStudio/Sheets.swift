@@ -51,24 +51,7 @@ struct ClipSheet: View {
 
     private func save() {
         do {
-            guard let old = session.selected, clip.start >= 0, leading >= 0, clip.duration > leading else {
-                throw FilmError("Check the start time and duration.")
-            }
-            try session.edit { value in
-                if clip.duration != old.duration {
-                    try TimelineEditor.trimTrailing(&value, clipID: clip.id, by: clip.duration - old.duration)
-                }
-                if leading > 0 { try TimelineEditor.trimLeading(&value, clipID: clip.id, by: leading) }
-                if old.start != clip.start { try TimelineEditor.move(&value, clipID: clip.id, to: clip.start) }
-                if old.isEnabled != clip.isEnabled {
-                    try TimelineEditor.setEnabled(&value, clipIDs: [clip.id], isEnabled: clip.isEnabled)
-                }
-                try TimelineEditor.update(&value, clipID: clip.id) {
-                    $0.volume = clip.volume
-                    $0.opacity = clip.opacity
-                    $0.transform = clip.transform
-                }
-            }
+            try session.apply(clip, trimming: leading)
             dismiss()
         } catch { self.error = error.localizedDescription }
     }

@@ -17,7 +17,7 @@ jobs:
         run: |
           xcodebuild build \
             -project film-workflow.xcodeproj \
-            -scheme film-workflow \
+            -scheme FlowcyCut \
             -destination 'generic/platform=macOS' \
             -configuration Debug \
             ARCHS=arm64 \
