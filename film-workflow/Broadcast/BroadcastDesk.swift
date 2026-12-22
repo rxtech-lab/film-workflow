@@ -34,7 +34,7 @@ final class BroadcastDesk {
     init(document: ProjectDocument) {
         self.document = document
         let initial: BroadcastShow
-        do { initial = try BroadcastShow.load(from: document.packageURL) }
+        do { initial = try BroadcastShow.load(from: document.storage.packageURL) }
         catch {
             loadFailure = error.localizedDescription
             initial = BroadcastShow()
@@ -75,7 +75,7 @@ final class BroadcastDesk {
         session = UUID()
         let id = session
         let feed = outputs.feed, speechInput = speech.input
-        let engine = BroadcastEngine(packageURL: document.packageURL, onFrame: { frame in
+        let engine = BroadcastEngine(packageURL: document.storage.packageURL, onFrame: { frame in
             feed.submit(frame)
             speechInput.submit(frame.audio)
         }, onPreview: { [weak self] program, edit in
@@ -127,7 +127,7 @@ final class BroadcastDesk {
     func save() {
         saveTask?.cancel()
         guard loadFailure == nil else { return }
-        do { try show.save(to: document.packageURL) }
+        do { try show.save(to: document.storage.packageURL); document.session?.scheduleSave() }
         catch { self.error = "Couldn’t save the show. \(error.localizedDescription)" }
     }
 

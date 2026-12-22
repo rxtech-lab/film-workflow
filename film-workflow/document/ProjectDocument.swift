@@ -2,61 +2,11 @@ import AppKit
 import Foundation
 import SwiftData
 
-nonisolated enum ProjectMode: String, Codable, Sendable, CaseIterable, Identifiable {
-    case video
-    case streaming
-
-    var id: String { rawValue }
-}
-
-nonisolated struct DocumentMetadata: Codable, Sendable {
-    static let currentFormatVersion = 2
-
-    var id: UUID
-    var formatVersion: Int
-    var createdAt: Date
-    var appVersion: String
-    var mode: ProjectMode = .video
-}
-
-extension DocumentMetadata {
-    nonisolated init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        id = try values.decode(UUID.self, forKey: .id)
-        formatVersion = try values.decode(Int.self, forKey: .formatVersion)
-        createdAt = try values.decode(Date.self, forKey: .createdAt)
-        appVersion = try values.decode(String.self, forKey: .appVersion)
-        // Older projects, including partially built films, already store their
-        // imported footage and any edits in the ordinary editor's library.
-        mode = try values.decodeIfPresent(ProjectMode.self, forKey: .mode) ?? .video
-    }
-}
-
-enum ProjectDocumentError: LocalizedError {
-    case notAPackage(URL)
-    case missingStore(URL)
-    case unsupportedFormat(Int)
-    case alreadyExists(URL)
-
-    var errorDescription: String? {
-        switch self {
-        case .notAPackage(let url):
-            return "\"\(url.lastPathComponent)\" is not a RxFilmStudio film."
-        case .missingStore(let url):
-            return "\"\(url.lastPathComponent)\" is missing its library database."
-        case .unsupportedFormat(let v):
-            return "This film was saved by a newer version of RxFilmStudio (format \(v))."
-        case .alreadyExists(let url):
-            return "\"\(url.lastPathComponent)\" already exists."
-        }
-    }
-}
+import FilmCoreProtocol
 
 /// One open `.rxfilmstudio` package.
 ///
-/// Owns the SwiftData container for that film. SwiftData autosaves into the
-/// package in place, so there is no explicit dirty state; `save()` only flushes
-/// pending changes at moments where a copy of the package might be taken.
+/// A live in-memory projection for SwiftUI. The CLI owns all package IO.
 @MainActor
 @Observable
 final class ProjectDocument: Identifiable {
@@ -64,10 +14,14 @@ final class ProjectDocument: Identifiable {
     let packageURL: URL
     let container: ModelContainer
     let storage: ProjectStorage
+    let session: RemoteFilmDocumentSession?
+    let editorStore: FilmEditorStore
     let blender = BlenderWorkspace()
+    @ObservationIgnored let previewInputs = FilmPreviewInputs()
     let metadata: DocumentMetadata
     @ObservationIgnored weak var broadcastDesk: BroadcastDesk?
     @ObservationIgnored private(set) var panelLayout: DocumentPanelLayout
+    @ObservationIgnored private var recovery: Task<Void, Never>?
     @ObservationIgnored private var panelLayoutSaveTask: Task<Void, Never>?
     @ObservationIgnored private var panelLayoutNeedsSave = false
 
@@ -83,109 +37,75 @@ final class ProjectDocument: Identifiable {
     /// editor window.
     var pendingTimelineFocus: TimelineFocus?
 
-    /// Every model persisted inside a film. Agent threads live in the app-level
-    /// store instead (`AppModelContainer`), because they span films.
-    static let schema = Schema([
-        ScreenRecordingProject.self,
-        RecordingTake.self,
-        AudioRecordingProject.self,
-        AudioRecordingTake.self,
-        MusicProject.self,
-        GeneratedMusic.self,
-        NarrativeProject.self,
-        GeneratedNarrative.self,
-        RemotionProject.self,
-        ImageGenProject.self,
-        GeneratedImage.self,
-        VideoGenProject.self,
-        GeneratedVideo.self,
-        CaptionProject.self,
-        CaptionSegment.self,
-        ProjectGroup.self,
-        RemotionRender.self,
-        StoryboardProject.self,
-        SequenceProject.self,
-        SequenceRender.self,
-        ImportedAsset.self,
-    ])
-
-    private init(packageURL: URL, metadata: DocumentMetadata) throws {
-        let storage = ProjectStorage(packageURL: packageURL)
+    private init(packageURL: URL, client: FilmCoreClient, state: FilmCoreClient.InitialState,
+                 staging: FilmMediaStaging) throws {
+        let metadata = try Self.readMetadata(at: packageURL)
+        guard metadata.id == state.snapshot.filmID else { throw RPCError.incompatible }
+        let storage = ProjectStorage(packageURL: staging.directory, documentURL: packageURL)
         try storage.ensureDirectories()
-        let configuration = ModelConfiguration(schema: Self.schema, url: storage.storeURL)
-        let container = try ModelContainer(for: Self.schema, configurations: [configuration])
+        let config = ModelConfiguration(schema: Self.schema, isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: Self.schema, configurations: [config])
         ProjectStorage.register(storage, for: container)
-
-        storage.recoverBlenderMedia(context: container.mainContext)
-        self.id = metadata.id
-        self.packageURL = storage.packageURL
+        let session = try RemoteFilmDocumentSession(client: client, initial: state,
+                                                    staging: staging, context: container.mainContext)
+        self.session = session
+        storage.session = session
+        editorStore = FilmEditorStore(session: session, context: container.mainContext)
+        id = metadata.id
+        self.packageURL = packageURL
         self.container = container
         self.storage = storage
         self.metadata = metadata
-        self.panelLayout = (try? JSONDecoder().decode(
-            DocumentPanelLayout.self,
-            from: Data(contentsOf: storage.packageURL.appendingPathComponent("Workspace.json"))
-        )) ?? DocumentPanelLayout()
+        panelLayout = (try? state.layout.decode(DocumentPanelLayout.self)) ?? DocumentPanelLayout()
     }
 
-    /// Creates a new, empty film at `url` (which must end in `.rxfilmstudio`).
     static func create(at url: URL, mode: ProjectMode = .video, id: UUID = UUID()) throws -> ProjectDocument {
-        let fm = FileManager.default
-        guard !fm.fileExists(atPath: url.path) else { throw ProjectDocumentError.alreadyExists(url) }
-        try fm.createDirectory(at: url, withIntermediateDirectories: true)
-        let metadata = DocumentMetadata(
-            id: id,
-            formatVersion: DocumentMetadata.currentFormatVersion,
-            createdAt: Date(),
-            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "",
-            mode: mode
-        )
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        try encoder.encode(metadata).write(to: url.appendingPathComponent(ProjectStorage.metadataFilename))
-        return try ProjectDocument(packageURL: url, metadata: metadata)
+        if FileManager.default.fileExists(atPath: url.path) { throw ProjectDocumentError.alreadyExists(url) }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        return try connect(url, create: true, mode: mode, id: id)
     }
 
-    /// Inspect a package without opening SwiftData or running migrations.
-    static func readMetadata(at url: URL) throws -> DocumentMetadata {
-        let metadataURL = url.appendingPathComponent(ProjectStorage.metadataFilename)
-        guard let data = try? Data(contentsOf: metadataURL) else {
-            throw ProjectDocumentError.notAPackage(url)
-        }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(DocumentMetadata.self, from: data)
-    }
-
-    /// Opens an existing film, validating its metadata and store.
     static func open(_ url: URL) throws -> ProjectDocument {
-        let fm = FileManager.default
-        let metadataURL = url.appendingPathComponent(ProjectStorage.metadataFilename)
-        var metadata = try readMetadata(at: url)
+        let metadata = try readMetadata(at: url)
         guard metadata.formatVersion <= DocumentMetadata.currentFormatVersion else {
             throw ProjectDocumentError.unsupportedFormat(metadata.formatVersion)
         }
-        // Never let SwiftData recreate an empty library and make recovery
-        // mistake the film's committed Blender movies for abandoned renders.
-        let storage = ProjectStorage(packageURL: url)
-        if fm.fileExists(atPath: storage.blenderRoot.path),
-           (try? storage.storeURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 == 0 {
+        do { return try connect(url, create: false) }
+        catch let error as RPCError where error.message == ProjectDocumentError.missingStore(url).localizedDescription {
             throw ProjectDocumentError.missingStore(url)
         }
-        let needsMigration = metadata.formatVersion < DocumentMetadata.currentFormatVersion
-        if needsMigration {
-            let backup = url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".before-recording-migration-" + UUID().uuidString)
-            try fm.copyItem(at: url, to: backup)
-            metadata.formatVersion = DocumentMetadata.currentFormatVersion
+    }
+
+    private static func connect(_ url: URL, create: Bool, mode: ProjectMode = .video, id: UUID = UUID()) throws -> ProjectDocument {
+        let url = url.standardizedFileURL
+        let client = try FilmCoreClient(film: url)
+        var params = RemoteFilmDocumentSession.parameters()
+        if create {
+            params["filmID"] = .string(id.uuidString)
+            params["mode"] = .string(mode.rawValue)
         }
-        let document = try ProjectDocument(packageURL: url, metadata: metadata)
-        if needsMigration {
-            let encoder = JSONEncoder(); encoder.dateEncodingStrategy = .iso8601
-            try encoder.encode(metadata).write(to: metadataURL, options: .atomic)
+        let state = try FilmOpening().open(client, create: create, params: params)
+        return try finishOpen(url, client, state)
+    }
+
+    static func openForEditor(_ url: URL) async throws -> ProjectDocument {
+        let url = url.standardizedFileURL
+        let client = try FilmCoreClient(film: url)
+        let state = try await client.connect(create: false, params: RemoteFilmDocumentSession.parameters())
+        return try finishOpen(url, client, state)
+    }
+
+    private static func finishOpen(_ url: URL, _ client: FilmCoreClient,
+                                   _ state: FilmCoreClient.InitialState) throws -> ProjectDocument {
+        do {
+            let document = try ProjectDocument(packageURL: url, client: client, state: state,
+                                               staging: FilmMediaStaging(package: url))
+            document.recovery = Task { await RecordingRecoveryService.recover(document) }
+            return document
+        } catch {
+            Task { try? await client.close() }
+            throw error
         }
-        Task { await RecordingRecoveryService.recover(document) }
-        return document
     }
 
     func save() {
@@ -195,6 +115,7 @@ final class ProjectDocument: Identifiable {
         if context.hasChanges {
             try? context.save()
         }
+        session?.scheduleSave()
     }
 
     func setEffectsBrowserVisible(_ visible: Bool) {
@@ -226,11 +147,7 @@ final class ProjectDocument: Identifiable {
         panelLayoutSaveTask = nil
         guard panelLayoutNeedsSave else { return }
         do {
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try encoder.encode(panelLayout).write(
-                to: packageURL.appendingPathComponent("Workspace.json"), options: .atomic
-            )
+            session?.workspace(try .encode(panelLayout))
             panelLayoutNeedsSave = false
         } catch {
             // Retain the dirty flag so the next resize or document save retries.
@@ -238,9 +155,16 @@ final class ProjectDocument: Identifiable {
         }
     }
 
+    func finishRecovery() async {
+        await recovery?.value
+        recovery = nil
+    }
+
     /// Flushes changes and releases per-document registrations. Stops the
     /// native Remotion preview if it is serving a project inside this package.
-    func close() async {
+    @discardableResult
+    func close() async -> Bool {
+        await finishRecovery()
         // Tear down children before unregistering their shared media storage.
         // A SwiftUI dismiss action can target an active sheet instead.
         for window in storyboardWindows.allObjects where window.isVisible || window.isMiniaturized {
@@ -252,15 +176,23 @@ final class ProjectDocument: Identifiable {
         blender.cancel()
         // Stops this film's local render; its restart settings stay saved.
         LocalVideoGenerationQueue.shared.cancelRenders(documentID: id)
-        if RecordingSession.shared.document?.id == id { await RecordingSession.shared.stop() }
-        if AudioRecordingSession.shared.document?.id == id {
+        // A second projection of this film or a duplicated package shares
+        // the film ID, but it must not stop the owning editor's recorder.
+        if RecordingSession.shared.document === self { await RecordingSession.shared.stop() }
+        if AudioRecordingSession.shared.document === self {
             await AudioRecordingSession.shared.stopRecording()
             AudioRecordingWindowController.shared.close()
         }
         save()
         #if os(macOS)
-        RemotionProjectWatcher.stopAll(in: packageURL)
+        RemotionProjectWatcher.stopAll(in: storage.packageURL)
         #endif
+        do { try await session?.close() }
+        catch {
+            NSLog("Could not close film %@: %@", displayName, error.localizedDescription)
+            return false
+        }
         ProjectStorage.unregister(container: container)
+        return true
     }
 }

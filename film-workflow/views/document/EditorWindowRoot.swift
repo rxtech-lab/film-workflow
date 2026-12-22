@@ -25,6 +25,19 @@ struct EditorWindowRoot: View {
                     .environment(AgentController.shared)
                     .navigationTitle(document.displayName)
                     .navigationDocument(document.packageURL)
+                    .overlay(alignment: .top) {
+                        if let session = document.session, let message = session.error {
+                            HStack {
+                                Text(message)
+                                if session.hasConflict {
+                                    Button("Use Saved Version") { session.resolve(keepDraft: false) }
+                                    Button("Save My Draft") { session.resolve(keepDraft: true) }
+                                } else {
+                                    Button("Retry") { session.scheduleSave() }
+                                }
+                            }.padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)).padding()
+                        }
+                    }
                     .onChange(of: controlActiveState, initial: true) { _, state in
                         if state == .key { controller.activeDocument = document }
                     }
@@ -64,7 +77,7 @@ struct EditorWindowRoot: View {
                 return
             }
             do {
-                document = try controller.openOrReuse(documentURL)
+                document = try await controller.openForEditor(documentURL)
                 dismissWindow(id: WelcomeWindowID.value)
             } catch {
                 openError = error.localizedDescription

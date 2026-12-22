@@ -32,6 +32,9 @@ jobs:
       - name: Run package tests
         run: swift test --package-path Packages/RxVideoEditor --no-parallel
 
+      - name: Test film core package
+        run: swift test --package-path Packages/RxFilmCore --no-parallel
+
       - name: Test effects package
         run: swift test --package-path Packages/RxVideoEffects --no-parallel
 
@@ -82,11 +85,31 @@ jobs:
         env:
           SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
 
+      - name: Package standalone CLI
+        env:
+          SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
+        run: |
+          ./scripts/ci/package-cli.sh
+          echo "CLI_BINARY=$PWD/output/cli/FilmStudioCore.app/Contents/MacOS/filmstudio-core" >> "$GITHUB_ENV"
+
+      - name: Test standalone editing and headless MCP
+        run: python3 scripts/test-filmstudio-core.py "$CLI_BINARY" --render
+
+      - name: Test standalone rendering
+        run: python3 scripts/test-filmstudio-render.py "$CLI_BINARY"
+
+      - name: Test standalone Flowcy sessions
+        run: python3 scripts/test-filmstudio-flowcy.py "$CLI_BINARY"
+
+      - name: Test desktop MCP bridge
+        run: python3 scripts/test-filmstudio-desktop-mcp.py "$CLI_BINARY"
+
       - name: Notarize and validate DMG
         run: |
           ./scripts/ci/notary.sh
           xcrun stapler validate RxFilmStudio.dmg
         env:
+          CLI_OUTPUT: output/cli
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PWD: ${{ secrets.APPLE_ID_PWD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

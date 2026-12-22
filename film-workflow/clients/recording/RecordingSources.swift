@@ -29,21 +29,6 @@ nonisolated enum RecordingWindowOrder {
     }
 }
 
-nonisolated struct RecordingSource: Identifiable, Hashable, Codable, Sendable {
-    var id: String
-    var name: String
-    var kind: String
-    var bundleID: String = ""
-    var windowID: UInt32?
-    var frame: CGRect = .zero
-    var deviceTypeLabel: String?
-    var isVirtualCamera: Bool?
-    var modelID: String?
-    var manufacturer: String?
-    var transportType: Int32?
-    var supportedFormats: [CameraCaptureFormat]?
-}
-
 @MainActor @Observable final class RecordingSources {
     static let shared = RecordingSources()
     var displays: [RecordingSource] = []
@@ -256,7 +241,7 @@ nonisolated struct WindowScreenshot: Sendable {
                 guard let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { throw RecordingError.message("Could not encode screenshot.") }
                 result.png = data; result.width = image.width; result.height = image.height
                 if let document {
-                    let directory = document.packageURL.appendingPathComponent("Media/Screenshots", isDirectory: true)
+                    let directory = document.storage.packageURL.appendingPathComponent("Media/Screenshots", isDirectory: true)
                     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                     let url = directory.appendingPathComponent(UUID().uuidString + ".png")
                     try data.write(to: url, options: .atomic)

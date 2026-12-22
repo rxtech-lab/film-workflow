@@ -1,3 +1,4 @@
+import FilmCoreProtocol
 import AppKit
 import SwiftData
 import SwiftUI
@@ -14,20 +15,20 @@ struct EditorWindowView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(AgentController.self) private var agentController
 
-    @Query(sort: \ScreenRecordingProject.updatedAt, order: .reverse) private var recordings: [ScreenRecordingProject]
-    @Query(sort: \AudioRecordingProject.updatedAt, order: .reverse) private var audioRecordings: [AudioRecordingProject]
-    @Query(sort: \MusicProject.updatedAt, order: .reverse) private var music: [MusicProject]
-    @Query(sort: \NarrativeProject.updatedAt, order: .reverse) private var narrations: [NarrativeProject]
-    @Query(sort: \CaptionProject.updatedAt, order: .reverse) private var captions: [CaptionProject]
-    @Query(sort: \ImageGenProject.updatedAt, order: .reverse) private var images: [ImageGenProject]
-    @Query(sort: \VideoGenProject.updatedAt, order: .reverse) private var videos: [VideoGenProject]
-    @Query(sort: \RemotionProject.updatedAt, order: .reverse) private var remotions: [RemotionProject]
-    @Query(sort: \ImportedAsset.updatedAt, order: .reverse) private var imported: [ImportedAsset]
-    @Query(sort: \StoryboardProject.updatedAt, order: .reverse) private var storyboards: [StoryboardProject]
-    @Query(sort: \SequenceProject.updatedAt, order: .reverse) private var sequences: [SequenceProject]
-    @Query(sort: \ProjectGroup.name) private var groups: [ProjectGroup]
-    @Query(sort: \SequenceRender.versionNumber, order: .reverse) private var sequenceRenders: [SequenceRender]
-    @Query(sort: \RemotionRender.versionNumber, order: .reverse) private var remotionRenders: [RemotionRender]
+    private var recordings: [ScreenRecordingProject] { document.editorStore.recordings }
+    private var audioRecordings: [AudioRecordingProject] { document.editorStore.audioRecordings }
+    private var music: [MusicProject] { document.editorStore.music }
+    private var narrations: [NarrativeProject] { document.editorStore.narrations }
+    private var captions: [CaptionProject] { document.editorStore.captions }
+    private var images: [ImageGenProject] { document.editorStore.images }
+    private var videos: [VideoGenProject] { document.editorStore.videos }
+    private var remotions: [RemotionProject] { document.editorStore.remotions }
+    private var imported: [ImportedAsset] { document.editorStore.imported }
+    private var storyboards: [StoryboardProject] { document.editorStore.storyboards }
+    private var sequences: [SequenceProject] { document.editorStore.sequences }
+    private var groups: [ProjectGroup] { document.editorStore.groups }
+    private var sequenceRenders: [SequenceRender] { document.editorStore.sequenceRenders }
+    private var remotionRenders: [RemotionRender] { document.editorStore.remotionRenders }
 
     @State private var state: EditorWindowState
 
@@ -171,7 +172,7 @@ struct EditorWindowView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: .remotionPreviewChanged)) { notification in
                 guard let directory = notification.userInfo?["directory"] as? URL,
-                      directory.path.hasPrefix(document.packageURL.path + "/"),
+                      directory.path.hasPrefix(document.storage.packageURL.path + "/"),
                       currentSequence?.timeline.renderedClips.contains(where: { $0.source.kind == .remotion }) == true else { return }
                 reloadPlayer()
             }
@@ -182,6 +183,7 @@ struct EditorWindowView: View {
             .modifier(BlenderEditingHost(state: state, editing: state.blenderEditing, sequence: currentSequence, assets: imported))
             .modifier(BlenderHost(workspace: document.blender, assets: imported.filter(\.isBlender)))
             .onChange(of: document.blender.revision) { reloadPlayer() }
+            .onChange(of: currentSequence.flatMap { document.session?.previewRevision(for: $0.id) }) { reloadPlayer() }
     }
 
     private var editorWithMediaSheets: some View {
@@ -632,6 +634,12 @@ struct EditorWindowView: View {
         }
         // MotionSwift draws every picture (MotionSequenceStage); the transport is the clock
         // and plays file audio, which it mixes sample-accurately.
+        if document.session != nil {
+            let resolver = FilmPreviewAudioResolver(sequenceID: sequence.id, timeline: sequence.timeline,
+                                                    language: sequence.activeLanguage, document: document)
+            state.player.load(sequence.timeline, resolver: resolver, audioOnly: true)
+            return
+        }
         let resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps,
                                              language: sequence.activeLanguage)
         state.player.load(sequence.timeline, resolver: resolver, audioOnly: true)

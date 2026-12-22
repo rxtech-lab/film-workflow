@@ -101,7 +101,7 @@ struct NarrativeCaptionClipTests {
     func createdProjectIsSavedBeforeItsClipIsPreviewed() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("NarrativeCaptions-\(UUID().uuidString)")
         let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.rxfilmstudio"))
-        defer { Task { @MainActor in await document.close() }; try? FileManager.default.removeItem(at: root) }
+        defer { try? FileManager.default.removeItem(at: root) }
         let context = document.container.mainContext
 
         let narrative = NarrativeProject(name: "Story")
@@ -136,6 +136,7 @@ struct NarrativeCaptionClipTests {
         let projectUUID = result.project.projectUUID
         let fresh = ModelContext(document.container)
         #expect(try fresh.fetch(FetchDescriptor<CaptionProject>(predicate: #Predicate { $0.projectUUID == projectUUID })).count == 1)
+        await document.close()
     }
 
     @Test("Captions already on the timeline are reused where the user left them")

@@ -391,7 +391,9 @@ struct BlenderCompatibilityTests {
         let restored = try #require(reopened.container.mainContext.fetch(FetchDescriptor<ImportedAsset>()).first)
         #expect(restored.id == id)
         #expect(!restored.isBlender)
-        #expect(restored.resolveURL()?.path == storage.absoluteURL(for: path).path)
+        let resolved = try #require(restored.resolveURL())
+        #expect(resolved.path == reopened.storage.absoluteURL(for: path).path)
+        #expect(try Data(contentsOf: resolved) == Data(contentsOf: storage.absoluteURL(for: path)))
         await reopened.close()
     }
 }

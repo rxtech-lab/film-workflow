@@ -59,7 +59,7 @@ struct CaptionInspectorFooter: View {
         transcriptionTask = Task {
             defer { isTranscribing = false; progress = nil; transcriptionTask = nil; state.busyItems.remove(item) }
             do {
-                let config = try AppConfig.loadFromKeychain()
+                let config = AppConfig.modelPreferences
                 let count: Int
                 if project.isNarrativeSourced {
                     count = try await CaptionTranscriptionService.alignNarrative(project: project, context: modelContext, config: config) { progress = $0 }

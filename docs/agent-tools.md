@@ -1,5 +1,10 @@
 # Agent and MCP tools
 
+For a headless session, see [filmstudio-core](filmstudio-core.md).
+Its stdio MCP server opens one film at launch and shares edits with the
+desktop editor. The project selection and HTTP session instructions below
+apply to the desktop server.
+
 The app embeds an MCP server (Settings → MCP) and an agent window (⌘ toolbar
 **Agent**) that talk to the same tool surface. The tools speak the editor's
 language: a **film** is the open document, the **library** holds **footage

@@ -79,7 +79,7 @@ private struct RecordingSelectedAction: View {
                 Picker("App Sound", selection: settings.audioMode) { Text("Off").tag(RecordingAudioMode.off); Text("Selected Apps").tag(RecordingAudioMode.selectedApps); Text("All Apps").tag(RecordingAudioMode.allApps) }
                 if settings.wrappedValue.audioMode == .selectedApps { ForEach(RecordingSources.shared.applications) { source in Toggle(source.name, isOn: input(source.id, keyPath: \.applicationBundleIDs)) } }
             }
-            if let path = value.referenceImagePath, let image = NSImage(contentsOf: document.packageURL.appendingPathComponent(path)) { Image(nsImage: image).resizable().scaledToFit() }
+            if let path = value.referenceImagePath, let image = NSImage(contentsOf: document.storage.packageURL.appendingPathComponent(path)) { Image(nsImage: image).resizable().scaledToFit() }
             Text("Pointer coordinates are relative to the target window (0–1). Window positioning uses screen points. Changes take effect on the next replay.").font(.caption).foregroundStyle(.secondary)
         }.formStyle(.grouped)
     }
@@ -130,7 +130,7 @@ struct RecordingDevicePreview: View {
             guard action.kind != .secureInput || action.text.isEmpty else { throw RecordingError.message("Secure input steps cannot store text.") }
         }
         let old = project.actions
-        let revisions = document.packageURL.appendingPathComponent("Media/ScreenRecordings/\(project.id)/Actions", isDirectory: true)
+        let revisions = document.storage.packageURL.appendingPathComponent("Media/ScreenRecordings/\(project.id)/Actions", isDirectory: true)
         try FileManager.default.createDirectory(at: revisions, withIntermediateDirectories: true)
         try JSONEncoder().encode(actions).write(to: revisions.appendingPathComponent(UUID().uuidString + ".json"), options: .atomic)
         project.actions = actions; try document.container.mainContext.save()

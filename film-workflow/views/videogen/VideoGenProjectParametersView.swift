@@ -69,7 +69,7 @@ struct VideoGenProjectParametersView: View {
         ) { handleReferenceImages($0) }
         .onAppear {
             if project.googleModel.isEmpty {
-                let prefill = (try? AppConfig.loadFromKeychain())?.subscriptionVideoModel ?? ""
+                let prefill = AppConfig.modelPreferences.subscriptionVideoModel
                 if !prefill.isEmpty {
                     project.googleModel = prefill
                     VeoModelFamily.clamp(project)

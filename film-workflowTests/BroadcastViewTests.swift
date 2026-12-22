@@ -22,7 +22,7 @@ struct BroadcastViewTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let document = try ProjectDocument.create(at: folder.appendingPathComponent("Summit Cup.rxfilmstudio"), mode: .streaming)
         let show = try BroadcastUITestFixture.makeShow(in: document)
-        try show.save(to: document.packageURL)
+        try show.save(to: document.storage.packageURL)
         let window = host(BroadcastDeskView(document: document), width: 1340, height: 840)
         defer { window.close() }
         try await settle()

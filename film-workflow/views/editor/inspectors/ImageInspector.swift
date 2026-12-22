@@ -26,7 +26,7 @@ struct ImageInspectorFooter: View {
         isGenerating = true
         defer { isGenerating = false }
         do {
-            let config = try AppConfig.loadFromKeychain()
+            let config = AppConfig.modelPreferences
             try await ImageGenerationService.generate(project: project, context: modelContext, config: config)
         } catch {
             // A stale saved model is not a failure the user can retry out of —

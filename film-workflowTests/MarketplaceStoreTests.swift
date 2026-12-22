@@ -205,7 +205,10 @@ struct MarketplaceStoreTests {
         let free = try #require(store.item("free"))
         #expect(await store.install(free))
         #expect(transport.purchaseCalls == 0)
-        #expect(store.manifest(for: "free")?.contentRelativePath == "content.md")
+        let manifest = try #require(store.manifest(for: "free"))
+        #expect(manifest.contentFilename == "frame.png")
+        #expect(manifest.contentRelativePath == "content.png")
+        #expect(FileManager.default.fileExists(atPath: manifest.contentURL(in: store.directory(for: manifest)).path))
 
         transport.downloadFile = root.appendingPathComponent("missing.txt")
         store.uninstall("free")

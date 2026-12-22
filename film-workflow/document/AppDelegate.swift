@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard UpdateService.shared.canTerminateForUpdate() else { return .terminateCancel }
         ProjectDocumentController.shared.saveAll()
         // The worker also exits on its own when this process disappears; this
         // just stops it promptly. Restart settings stay on the project.
@@ -39,7 +40,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 await document.broadcastDesk?.close()
             }
             if RecordingSession.shared.isActive { await RecordingSession.shared.stop() }
+            if AudioRecordingSession.shared.isActive { await AudioRecordingSession.shared.stopRecording() }
             RemotionProjectWatcher.stopAll()
+            let documents = ProjectDocumentController.shared.openDocuments
+            do {
+                // A conflict in one film must not disconnect all the other
+                // editor windows if the user needs to cancel quitting.
+                for document in documents {
+                    await document.finishRecovery()
+                    try await document.session?.flush()
+                }
+                for document in documents { try await document.session?.close() }
+            } catch {
+                NSAlert(error: error).runModal()
+                sender.reply(toApplicationShouldTerminate: false)
+                return
+            }
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

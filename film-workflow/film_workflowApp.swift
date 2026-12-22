@@ -142,6 +142,9 @@ struct film_workflowApp: App {
                         openWindow(id: WelcomeWindowID.value)
                     }
                 }
+                Button("Install Command-Line Tool…") {
+                    CommandLineInstaller.present()
+                }
                 Button("Check for Updates...") {
                     updateService.checkForUpdates()
                 }

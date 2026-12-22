@@ -1,12 +1,6 @@
 import SwiftUI
 
-/// Which end of a caption a timestamp edit applies to.
-nonisolated enum CaptionTimestampBoundary: String, CaseIterable, Identifiable, Sendable {
-    case start
-    case end
-
-    var id: String { rawValue }
-
+extension CaptionTimestampBoundary {
     var title: LocalizedStringKey {
         switch self {
         case .start: return "Start"

@@ -85,10 +85,8 @@ final class AppNavigation {
     func requestSignIn() {
         signInRequestCount += 1
         #if os(macOS)
-        NSApp.activate(ignoringOtherApps: true)
-        let window = NSApp.keyWindow ?? NSApp.mainWindow
-            ?? NSApp.windows.first { $0.isVisible && $0.canBecomeKey && $0.sheetParent == nil }
-        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        KeyWindowReference.requestedSheetHost?.makeKeyAndOrderFront(nil)
         #endif
     }
 
@@ -104,10 +102,8 @@ final class AppNavigation {
     func requestTopUp() {
         topUpRequestCount += 1
         #if os(macOS)
-        NSApp.activate(ignoringOtherApps: true)
-        let window = NSApp.keyWindow ?? NSApp.mainWindow
-            ?? NSApp.windows.first { $0.isVisible && $0.canBecomeKey && $0.sheetParent == nil }
-        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        KeyWindowReference.requestedSheetHost?.makeKeyAndOrderFront(nil)
         #endif
     }
 

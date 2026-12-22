@@ -4,6 +4,67 @@ import VideoEditorCore
 
 final class TimelineInteractionTests: XCTestCase {
     @MainActor
+    func testDragReturnsOneDraftAgainstMouseDownTimeline() throws {
+        var timeline = Timeline()
+        let track = try XCTUnwrap(timeline.tracks.first { $0.kind == .video })
+        let clip = Clip(source: ClipSource(id: "still", kind: .image, displayName: "Still"), start: 0, duration: 2)
+        try TimelineEditor.insert(&timeline, clip: clip, on: track.id)
+        var drag = ClipDragState(clip: clip, trackID: track.id, mode: .move, base: timeline)
+        for position in 1...5 {
+            var preview = try XCTUnwrap(drag.base)
+            try TimelineEditor.move(&preview, clipID: clip.id, to: Double(position))
+            drag.draft = preview
+        }
+        // Another client moved the same clip before the pointer was released.
+        try TimelineEditor.move(&timeline, clipID: clip.id, to: 8)
+        let (base, draft) = try XCTUnwrap(drag.finish(clipID: clip.id))
+        XCTAssertEqual(base.clip(id: clip.id)?.start, 0)
+        XCTAssertEqual(draft.clip(id: clip.id)?.start, 5)
+        XCTAssertEqual(timeline.clip(id: clip.id)?.start, 8)
+        XCTAssertNil(drag.finish(clipID: clip.id))
+    }
+
+    @MainActor
+    func testLaneUnderPointerStaysWithDraftDuringRemoteReorder() throws {
+        let clip = Clip(source: ClipSource(id: "still", kind: .image, displayName: "Still"), start: 0, duration: 2)
+        let source = Track(kind: .video, name: "V1", clips: [clip])
+        let target = Track(kind: .video, name: "V2")
+        var timeline = Timeline(tracks: [source, target, Track(kind: .video, name: "V3")])
+        var drag = ClipDragState(clip: clip, trackID: source.id, mode: .move, base: timeline)
+        timeline.tracks.swapAt(1, 2)
+        var preview = drag.canvasTimeline(current: timeline)
+        XCTAssertEqual(preview.tracks[1].id, target.id)
+        try TimelineEditor.move(&preview, clipIDs: [clip.id], by: 0, laneOffset: 1)
+        drag.draft = preview
+        let (_, draft) = try XCTUnwrap(drag.finish(clipID: clip.id))
+        XCTAssertEqual(draft[trackID: target.id]?.clips.first?.id, clip.id)
+        XCTAssertEqual(drag.canvasTimeline(current: timeline), timeline)
+    }
+
+    @MainActor
+    func testCancelledRejectedAndUnchangedDragsDoNotCommit() throws {
+        var timeline = Timeline()
+        let track = try XCTUnwrap(timeline.tracks.first { $0.kind == .video })
+        let clip = Clip(source: ClipSource(id: "still", kind: .image, displayName: "Still"), start: 0, duration: 2)
+        try TimelineEditor.insert(&timeline, clip: clip, on: track.id)
+        var drag = ClipDragState(clip: clip, trackID: track.id, mode: .trimTrailing, base: timeline)
+        drag.draft = timeline
+        var unchanged = drag
+        XCTAssertNil(unchanged.finish(clipID: clip.id))
+        try TimelineEditor.trimTrailing(&timeline, clipID: clip.id, by: -1)
+        drag.draft = timeline
+        var rejected = drag
+        rejected.rejection = "Overlap"
+        XCTAssertNil(rejected.finish(clipID: clip.id))
+        drag.cancel()
+        XCTAssertTrue(drag.cancelled)
+        XCTAssertNil(drag.previewClip)
+        XCTAssertNil(drag.draft)
+        XCTAssertNil(drag.finish(clipID: clip.id))
+        XCTAssertFalse(drag.cancelled)
+    }
+
+    @MainActor
     func testNarrowClipsAndCapabilityHitTesting() {
         for width in [4.0, 12, 100, 1000] {
             XCTAssertEqual(TimelineClipInteraction.mode(at: 0, width: width, capabilities: [.duration, .drag], tool: .select), .trimLeading)

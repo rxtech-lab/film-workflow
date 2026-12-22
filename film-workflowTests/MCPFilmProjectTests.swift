@@ -1,4 +1,5 @@
 import Foundation
+import FilmCoreProtocol
 import SwiftUI
 import Testing
 
@@ -7,6 +8,25 @@ import Testing
 @Suite("MCP session projects", .serialized)
 @MainActor
 struct MCPFilmProjectTests {
+    @Test("The embedded agent exposes core methods once and keeps legacy parameter names")
+    func coreSchemas() throws {
+        let tools = MCPToolRegistry.allDescriptors()
+        #expect(Set(tools.map(\.name)).count == tools.count)
+        #expect(!tools.contains { $0.name == "document_apply_changes" })
+        for method in MCPToolRegistry.coreMethods {
+            let descriptor = try #require(tools.first { $0.name == method.toolName })
+            let properties = try #require(descriptor.inputSchema["properties"] as? [String: Any])
+            #expect(Set(method.properties.keys).isSubset(of: Set(properties.keys)))
+            #expect(JSONSerialization.isValidJSONObject(descriptor.dictionary))
+        }
+        let get = try #require(tools.first { $0.name == "sequence_get" })
+        let fields = try #require(get.inputSchema["properties"] as? [String: Any])
+        #expect(fields["sequenceID"] != nil)
+        #expect(fields["sequence_id"] != nil)
+        #expect(!AgentToolPolicy.toolNames(policy: .review).contains("caption_update_segment"))
+        #expect(!AgentToolPolicy.toolNames(policy: .direct).contains("footage_delete"))
+    }
+
     @Test("Clients create isolated session films, switch projects, reopen and clean up")
     func sessionProjects() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -93,6 +113,18 @@ struct MCPFilmProjectTests {
         #expect(windows.last?.path == b.url.path)
         let switched = try await call(first, "footage_list")["items"] as? [[String: Any]]
         #expect(switched?.first?["name"] as? String == "Second")
+        let created = try await call(first, "sequence_create", ["name": "Core routing"])
+        let sequenceID = try #require(created["sequenceID"] as? String)
+        #expect(created["id"] as? String == sequenceID)
+        let timeline = try await call(first, "sequence_get", ["sequenceID": sequenceID])
+        #expect(timeline["sequenceRevision"] is Int)
+        let legacy = try await call(first, "sequence_get", ["sequence_id": sequenceID])
+        #expect(legacy["id"] as? String == sequenceID)
+        let stale = try await call(first, "sequence_apply_edit", [
+            "sequenceID": sequenceID, "expectedSequenceRevision": -1, "mutationID": UUID().uuidString,
+            "timeline": try #require(timeline["timeline"] as? [String: Any])
+        ])
+        #expect((stale["error"] as? [String: Any])?["code"] as? Int == -32020)
         await controller.close(docA)
         let restored = MCPFilmProjects(root: root)
         #expect(restored.sessions.count == 2)

@@ -82,6 +82,23 @@ sign "$SPARKLE_VERSIONED/XPCServices/Installer.xpc"
 # Then the framework as a whole.
 sign "$SPARKLE_FRAMEWORK"
 
+# Only the GUI process should inherit the app's capabilities.
+for helper in filmstudio-core MLXVideoWorker; do
+  executable="$APP_PATH/Contents/MacOS/$helper"
+  test -x "$executable" || { echo "Missing $executable" >&2; exit 1; }
+  sign "$executable"
+  codesign --verify --strict "$executable"
+  codesign -dvv --entitlements - "$executable" >"$WORK_DIR/$helper.entitlements" 2>"$WORK_DIR/$helper.signature"
+  if ! grep -Eq 'flags=.*runtime' "$WORK_DIR/$helper.signature"; then
+    echo "Missing Hardened Runtime on $helper" >&2
+    exit 1
+  fi
+  if grep -Eq 'associated-domains|device\.(camera|audio-input|microphone)' "$WORK_DIR/$helper.entitlements"; then
+    echo "Unexpected app entitlements on $helper" >&2
+    exit 1
+  fi
+done
+
 # Capture the entitlements xcodebuild embedded in the archive BEFORE re-signing
 # the app. `codesign --force` without --entitlements drops them, which would
 # silently strip com.apple.developer.associated-domains and break passkey

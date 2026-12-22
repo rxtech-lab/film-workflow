@@ -64,13 +64,20 @@ struct ModifierInspectorTests {
         var edited = before
         try TimelineEditor.addEffect(&edited, definitionID: "rx.saturation", clipID: a.id)
         let transition = try TimelineEditor.addTransition(&edited, definitionID: "rx.cross-dissolve", attachment: .between(outgoing: a.id, incoming: b.id))
-        manager.beginUndoGrouping(); sequence.editTimeline(edited, undoManager: manager); manager.endUndoGrouping()
+        // The accepted RPC owns the group. A synchronous empty group here
+        // would itself become an extra no-op undo item.
+        sequence.editTimeline(edited, undoManager: manager)
+        #expect(!manager.canUndo)
+        try await document.session?.flush()
         var resized = edited
         try TimelineEditor.updateTransition(&resized, id: transition) { $0.duration = 2 }
-        manager.beginUndoGrouping(); sequence.editTimeline(resized, undoManager: manager); manager.endUndoGrouping()
+        sequence.editTimeline(resized, undoManager: manager)
+        try await document.session?.flush()
         manager.undo(); #expect(sequence.timeline == edited)
         manager.undo(); #expect(sequence.timeline == before)
+        #expect(!manager.canUndo)
         manager.redo(); manager.redo(); #expect(sequence.timeline == resized)
+        try await document.session?.flush()
         document.setPanelSizes([800, 310], for: .timelineColumns)
         document.setEffectsBrowserVisible(false)
         document.save()

@@ -41,7 +41,7 @@ struct MusicProjectParametersView: View {
         .formStyle(.grouped)
         .navigationTitle(project.name)
         .onAppear {
-            defaultModel = (try? AppConfig.loadFromKeychain())?.subscriptionMusicModel ?? ""
+            defaultModel = AppConfig.modelPreferences.subscriptionMusicModel
             selectedInstruments = project.instrumentEnums
         }
         .onReceive(NotificationCenter.default.publisher(for: AppConfig.musicModelChanged)) { notification in

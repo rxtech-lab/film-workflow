@@ -1,5 +1,4 @@
 import AVFoundation
-import AppKit
 import Foundation
 import SwiftData
 import UniformTypeIdentifiers
@@ -409,7 +408,10 @@ enum MCPSequenceHandlers {
             throw MCPToolError.invalidArguments("the film is not open in a window")
         }
         if prefix == .screenRecording, let take = try? RecordingTimelineService.take(id: uuid, context: document.container.mainContext) {
-            let ids = try RecordingTimelineService.insert(take: take, into: sequence, at: arguments["start"] as? Double ?? sequence.timeline.duration, undoManager: NSApp.keyWindow?.undoManager); try context.save(); return MCPToolRegistry.jsonResult(["clipIDs": ids.map(\.uuidString)])
+            let ids = try RecordingTimelineService.insert(take: take, into: sequence,
+                                                           at: arguments["start"] as? Double ?? sequence.timeline.duration)
+            try context.save()
+            return MCPToolRegistry.jsonResult(["clipIDs": ids.map(\.uuidString)])
         }
         let resolver = DocumentMediaResolver(document: document, width: sequence.width, height: sequence.height, fps: sequence.fps)
         // Zoom clips come with their recording; there is nothing to add on its own.

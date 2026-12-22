@@ -29,12 +29,69 @@ struct TimelineFocusTests {
         )
     }
 
+    @Test("Drag release merges independent peer moves and keeps conflicting edits out of undo")
+    func peerEditDuringDrag() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "Drag-\(UUID()).rxfilmstudio")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let film = try ProjectDocument.create(at: url)
+        let host = try #require(film.session)
+        let sequence = SequenceProject(name: "Cut")
+        let left = clip(0, 2)
+        let right = clip(8, 2)
+        let track = try #require(sequence.timeline.tracks.first { $0.kind == .video })
+        try TimelineEditor.insert(&sequence.timeline, clip: left, on: track.id)
+        try TimelineEditor.insert(&sequence.timeline, clip: right, on: track.id)
+        film.container.mainContext.insert(sequence)
+        try await host.flush()
+
+        let base = sequence.timeline
+        var draft = base
+        try TimelineEditor.move(&draft, clipID: left.id, to: 2)
+        let peer = try await ProjectDocument.openForEditor(url)
+        let remote = try #require(peer.session)
+        let other = try #require(peer.editorStore.sequences.first)
+        try TimelineEditor.move(&other.timeline, clipID: right.id, to: 6)
+        try await remote.flush()
+        let saved = other.timeline
+        for _ in 0..<100 where sequence.timeline != saved {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        try #require(sequence.timeline == saved)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        sequence.editTimeline(draft, basedOn: base, undoManager: undo)
+        try await host.flush()
+        #expect(sequence.timeline.clip(id: left.id)?.start == 2)
+        #expect(sequence.timeline.clip(id: right.id)?.start == 6)
+        try #require(undo.canUndo)
+        undo.undo()
+        try await host.flush()
+        #expect(sequence.timeline == saved)
+        #expect(!undo.canUndo)
+
+        var competing = base
+        try TimelineEditor.move(&competing, clipID: right.id, to: 5)
+        sequence.editTimeline(competing, basedOn: base, undoManager: undo)
+        do {
+            try await host.flush()
+            Issue.record("A conflicting move must not replace the peer's edit")
+        } catch {
+            #expect(host.hasConflict)
+        }
+        #expect(!undo.canUndo)
+        #expect(sequence.timeline == competing)
+        host.resolve(keepDraft: false)
+        try await host.flush()
+        #expect(sequence.timeline == saved)
+        #expect(await peer.close())
+        #expect(await film.close())
+    }
+
     @Test("Adding a clip asks the views to show that clip")
     func addClipFocuses() async throws {
         let document = try makeDocument()
         let parent = document.packageURL.deletingLastPathComponent()
         defer {
-            Task { await ProjectDocumentController.shared.close(document) }
             try? FileManager.default.removeItem(at: parent)
         }
 
@@ -58,6 +115,7 @@ struct TimelineFocusTests {
         #expect(focus.sequenceID == sequence.id)
         #expect(focus.clipID == placed.id)
         #expect(focus.time == 3)
+        await ProjectDocumentController.shared.close(document)
     }
 
     @Test("The same clip twice still counts as a new request")

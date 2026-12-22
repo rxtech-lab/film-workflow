@@ -12,6 +12,21 @@ import SwiftUI
 final class KeyWindowReference {
     weak var window: NSWindow?
 
+    /// A background MCP request can arrive while macOS keeps another app
+    /// active. In that case there is no key window, but the frontmost film
+    /// window can still host the requested sheet. Never skip an existing sheet
+    /// to present a second one in another window.
+    static var requestedSheetHost: NSWindow? {
+        NSApp.keyWindow ?? NSApp.orderedWindows.first {
+            $0.isVisible && $0.canBecomeKey && $0.sheetParent == nil
+        }
+    }
+
+    var canPresentRequestedSheet: Bool {
+        guard let window, window === Self.requestedSheetHost else { return false }
+        return window.isVisible && window.sheetParent == nil && window.attachedSheet == nil
+    }
+
     /// A window can take a sheet only when it is the one the user is looking at
     /// and is not already hosting or acting as a sheet.
     var isReadyForSheet: Bool {

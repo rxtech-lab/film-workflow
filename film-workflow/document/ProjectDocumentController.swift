@@ -87,6 +87,19 @@ final class ProjectDocumentController {
         return doc
     }
 
+    func openForEditor(_ url: URL) async throws -> ProjectDocument {
+        if let existing = document(for: url) { return existing }
+        let doc = try await ProjectDocument.openForEditor(url)
+        if let existing = document(for: url) {
+            await doc.close()
+            return existing
+        }
+        openDocuments.append(doc)
+        keyDocument = doc
+        NSDocumentController.shared.noteNewRecentDocumentURL(url)
+        return doc
+    }
+
     @discardableResult
     func createDocument(at url: URL, mode: ProjectMode = .video, id: UUID = UUID()) throws -> ProjectDocument {
         let doc = try ProjectDocument.create(at: url, mode: mode, id: id)
@@ -97,7 +110,14 @@ final class ProjectDocumentController {
     }
 
     func close(_ doc: ProjectDocument) async {
-        await doc.close()
+        guard await doc.close() else {
+            // Keep the projection and staged media alive so the user can
+            // resolve a conflict or retry a failed save in the reopened window.
+            if openDocuments.contains(where: { $0 === doc }) {
+                requestOpen(doc.packageURL)
+            }
+            return
+        }
         openDocuments.removeAll { $0 === doc }
         if keyDocument === doc {
             keyDocument = nil

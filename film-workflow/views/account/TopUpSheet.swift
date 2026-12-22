@@ -187,7 +187,7 @@ private struct TopUpSheetPresenter: ViewModifier {
             _ = navigation.consumeTopUpRequest()
             return
         }
-        guard windowReference.isReadyForSheet,
+        guard windowReference.canPresentRequestedSheet,
               navigation.consumeTopUpRequest() else { return }
         isPresented = true
     }

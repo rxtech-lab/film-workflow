@@ -340,12 +340,7 @@ enum MCPCaptionHandlers {
         context: ModelContext
     ) async throws -> [String: Any] {
         let project = try captionProject(from: arguments, context: context)
-        let config: AppConfig
-        do {
-            config = try AppConfig.loadFromKeychain()
-        } catch {
-            throw MCPToolError.underlying(error)
-        }
+        let config = AppConfig.modelPreferences
 
         do {
             let count: Int

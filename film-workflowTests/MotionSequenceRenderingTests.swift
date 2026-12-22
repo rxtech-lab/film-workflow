@@ -1,3 +1,5 @@
+import FilmCoreProtocol
+import FilmMotionRuntime
 import AVFoundation
 import AppKit
 import Foundation
@@ -57,7 +59,7 @@ struct MotionSequenceRenderingTests {
         writer.add(input)
         writer.startWriting(); writer.startSession(atSourceTime: .zero)
         for index in 0..<60 {
-            while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.001) }
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(1)) }
             var buffer: CVPixelBuffer?
             CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &buffer)
             let pixels = try #require(buffer)
@@ -199,5 +201,38 @@ struct MotionSequenceRenderingTests {
         }
         #expect(hasCaption(early))
         #expect(!hasCaption(late))
+
+        // The desktop receives only the wire snapshot. Keep the encoder's
+        // processor registered while the new player renders the same samples.
+        let snapshot = SequencePreviewSnapshot(sequenceID: timeline.id, sequenceRevision: 2, previewRevision: 4,
+                                               language: "", timeline: try .encode(timeline),
+                                               sources: sources.manifest(for: timeline))
+        let wire = try JSONEncoder().encode(snapshot)
+        let local = try await JSONDecoder().decode(SequencePreviewSnapshot.self, from: wire).compilePreview()
+        local.film.processor.register()
+        defer { local.film.processor.unregister() }
+        let player = MotionPlayer(configuration: .init(scale: 1, backend: .gpu))
+        player.isMuted = true
+        await player.load(.bundle(local.bundle), compositionID: MotionSequenceComposition.compositionID)
+        func preview(_ index: Int) async throws -> CGImage {
+            player.seek(to: index)
+            let deadline = ContinuousClock.now + .seconds(5)
+            while player.displayedFrame?.frame != index, ContinuousClock.now < deadline, player.renderError == nil {
+                try await Task.sleep(for: .milliseconds(16))
+            }
+            let frame = try #require(player.displayedFrame, "Preview error: \(player.renderError ?? "no frame")")
+            #expect(frame.frame == index)
+            return frame.image
+        }
+        let first = try await preview(10)
+        let second = try await preview(45)
+        #expect(hasCaption(first))
+        #expect(!hasCaption(second))
+        let previewBlue = try color(first, x: 40, y: 150)
+        let previewGrey = try color(first, x: 280, y: 22)
+        let previewGreen = try color(second, x: 40, y: 90)
+        #expect(abs(previewBlue.blueComponent - background.blueComponent) < 0.1)
+        #expect(abs(previewGrey.greenComponent - grey.greenComponent) < 0.1)
+        #expect(abs(previewGreen.greenComponent - green.greenComponent) < 0.1)
     }
 }

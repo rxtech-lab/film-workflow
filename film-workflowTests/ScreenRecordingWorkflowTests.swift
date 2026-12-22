@@ -19,9 +19,9 @@ import VideoEditorCore
         take.components = [.init(role: .screen, name: "Safari", filePath: "screen.mov", duration: 4, width: 1280, height: 720, presentation: presentation), .init(role: .microphone, name: "Narrator", filePath: "mic.mov", duration: 4), .init(role: .shortcuts, name: "Shortcuts", filePath: "", duration: 4, cues: [.init(start: 1, end: 2, text: "⌘K")])]
         document.container.mainContext.insert(take)
         let sequence = SequenceProject(name: "Cut"); document.container.mainContext.insert(sequence)
-        let undo = UndoManager(); undo.groupsByEvent = false; undo.beginUndoGrouping()
+        let undo = UndoManager(); undo.groupsByEvent = false
         let first = try RecordingTimelineService.insert(take: take, into: sequence, at: 0, undoManager: undo)
-        undo.endUndoGrouping()
+        try await document.session?.flush()
         #expect(first.count == 3); #expect(Set(sequence.timeline.allClips.compactMap(\.linkGroupID)).count == 1)
         undo.undo(); #expect(sequence.timeline.allClips.isEmpty)
         undo.redo(); #expect(sequence.timeline.allClips.count == 3)
@@ -51,6 +51,7 @@ import VideoEditorCore
         #expect(throws: (any Error).self) { try RecordingActionDocumentService.replace([action, action], project: project, document: document, undoManager: nil) }
         var secure = RecordingAction(kind: .secureInput); secure.text = "should never be saved"
         #expect(throws: (any Error).self) { try RecordingActionDocumentService.replace([secure], project: project, document: document, undoManager: nil) }
+        try await document.session?.flush()
         let revisions = url.appendingPathComponent("Media/ScreenRecordings/\(project.id)/Actions")
         #expect(try FileManager.default.contentsOfDirectory(atPath: revisions.path).count == 1)
         await document.close()

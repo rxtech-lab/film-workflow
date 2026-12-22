@@ -265,14 +265,22 @@ struct BlenderWorkspaceTests {
         let moved = try source(at: root, folder: "Moved")
         try asset.linkBlenderSource(moved)
         try context.save()
-        await doc.close()
+        let moviePath = try #require(doc.storage.relativePath(for: second))
+        let movieBytes = try Data(contentsOf: second)
+        let cut = sequence.timeline
+        try #require(await doc.close())
+        #expect(try Data(contentsOf: package.appending(path: moviePath)) == movieBytes)
         let reopened = try ProjectDocument.open(package)
         let restored = try #require(reopened.container.mainContext.fetch(FetchDescriptor<ImportedAsset>()).first { $0.id == id })
         #expect(restored.blenderSourceURL()?.path == moved.path)
-        #expect(restored.resolveURL() == second)
-        try FileManager.default.removeItem(at: second)
+        // Each editor session has its own staging directory. The movie's
+        // package-relative identity and bytes must survive a reopened film.
+        let restoredURL = try #require(restored.resolveURL())
+        #expect(restoredURL == reopened.storage.absoluteURL(for: moviePath))
+        #expect(try Data(contentsOf: restoredURL) == movieBytes)
+        try FileManager.default.removeItem(at: restoredURL)
         #expect(!restored.canDrag)
-        #expect(throws: BlenderFailure.self) { _ = try BlenderExportSnapshot(timeline: sequence.timeline, context: reopened.container.mainContext) }
+        #expect(throws: BlenderFailure.self) { _ = try BlenderExportSnapshot(timeline: cut, context: reopened.container.mainContext) }
         await reopened.close()
     }
 }

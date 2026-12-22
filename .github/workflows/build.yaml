@@ -69,9 +69,29 @@ jobs:
         env:
           SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
 
+      - name: Package standalone CLI
+        env:
+          SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
+        run: |
+          ./scripts/ci/package-cli.sh
+          echo "CLI_BINARY=$PWD/output/cli/FilmStudioCore.app/Contents/MacOS/filmstudio-core" >> "$GITHUB_ENV"
+
+      - name: Test standalone editing and headless MCP
+        run: python3 scripts/test-filmstudio-core.py "$CLI_BINARY" --render
+
+      - name: Test standalone rendering
+        run: python3 scripts/test-filmstudio-render.py "$CLI_BINARY"
+
+      - name: Test standalone Flowcy sessions
+        run: python3 scripts/test-filmstudio-flowcy.py "$CLI_BINARY"
+
+      - name: Test desktop MCP bridge
+        run: python3 scripts/test-filmstudio-desktop-mcp.py "$CLI_BINARY"
+
       - name: Notarize
         run: ./scripts/ci/notary.sh
         env:
+          CLI_OUTPUT: output/cli
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PWD: ${{ secrets.APPLE_ID_PWD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -86,10 +106,19 @@ jobs:
 
       # The appcast's download URL points here, so the asset name must stay
       # RxFilmStudio.dmg.
-      - name: Upload DMG to Release
+      - name: Sign and verify standalone CLI archive
+        run: ./scripts/ci/sign-cli.sh
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_KEY }}
+
+      - name: Upload DMG and CLI to Release
         uses: softprops/action-gh-release@v3
         with:
-          files: RxFilmStudio.dmg
+          fail_on_unmatched_files: true
+          files: |
+            RxFilmStudio.dmg
+            output/cli/filmstudio-core-macos-arm64.zip
+            output/cli/filmstudio-core.json
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload appcast for deploy job

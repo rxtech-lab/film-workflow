@@ -38,16 +38,13 @@
     "·" : {
 
     },
-    "· %@ left" : {
-
-    },
-    "· %@/s" : {
-
-    },
     "· %lld active" : {
 
     },
     "“%@”" : {
+
+    },
+    "“%@” and all footage stored inside it will move to Trash." : {
 
     },
     "\"%@\" and its known spelling variants will be permanently deleted." : {
@@ -1179,16 +1176,6 @@
         }
       }
     },
-    "%lld%% · %@ of %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld%% · %2$@ of %3$@"
-          }
-        }
-      }
-    },
     "%lld%% · %@ of %@%@" : {
       "localizations" : {
         "en" : {
@@ -2059,6 +2046,9 @@
         }
       }
     },
+    "Additional space" : {
+
+    },
     "Adds a second chat engine to the agent window and the caption AI tasks, billed by that provider rather than your credits. Works with OpenAI, Azure OpenAI, OpenRouter, Ollama, LM Studio, etc. Image, speech, music, transcription and video always run on your subscription. Leave it empty to use the subscription alone." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2431,6 +2421,12 @@
           }
         }
       }
+    },
+    "Animate a character image using motion from a video." : {
+
+    },
+    "Animate a still image with a prompt." : {
+
     },
     "Animated Remotion" : {
 
@@ -3976,6 +3972,9 @@
     "Check Again" : {
 
     },
+    "Check Diffusers compatibility after import" : {
+
+    },
     "Check Existing Work" : {
 
     },
@@ -3999,6 +3998,9 @@
         }
       }
     },
+    "Check Metal and the converted files before enabling generation." : {
+
+    },
     "Check output settings" : {
 
     },
@@ -4011,6 +4013,9 @@
           }
         }
       }
+    },
+    "Check that the installed Diffusers pipeline accepts the required inputs." : {
+
     },
     "Checking a command…" : {
 
@@ -4639,6 +4644,9 @@
     "Clear Preview" : {
 
     },
+    "Clear selection" : {
+
+    },
     "Clear this conversation" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4774,6 +4782,9 @@
           }
         }
       }
+    },
+    "Close this project before moving it to Trash" : {
+
     },
     "Closing a gap…" : {
       "localizations" : {
@@ -5071,6 +5082,9 @@
     "Control how effects combine" : {
 
     },
+    "Converting weights and checking MLX…" : {
+
+    },
     "Copied" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5248,6 +5262,9 @@
     "Couldn’t import media" : {
 
     },
+    "Couldn’t Import Media" : {
+
+    },
     "Couldn’t Import Model" : {
 
     },
@@ -5367,6 +5384,9 @@
     "Couldn’t Set Language" : {
 
     },
+    "Couldn’t Set Up Video Generation" : {
+
+    },
     "Couldn’t Start Checkout" : {
 
     },
@@ -5379,6 +5399,9 @@
           }
         }
       }
+    },
+    "Couldn’t Update Session" : {
+
     },
     "Couldn’t verify %@. Check that the download is complete." : {
 
@@ -5546,6 +5569,9 @@
 
     },
     "Creating a 3D film…" : {
+
+    },
+    "Creating Python environment…" : {
 
     },
     "Creating the sequence…" : {
@@ -6424,6 +6450,9 @@
     "Device UDID" : {
 
     },
+    "Diffusers" : {
+
+    },
     "Director · %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -6573,7 +6602,7 @@
         }
       }
     },
-    "Download only. Film Studio has no renderer for this revision." : {
+    "Download only. No compatible local video pipeline found." : {
 
     },
     "Download paused" : {
@@ -6603,6 +6632,9 @@
       }
     },
     "Download to your library" : {
+
+    },
+    "Download verified engine code and convert the model to 4-bit MLX weights." : {
 
     },
     "Downloaded" : {
@@ -6766,6 +6798,9 @@
           }
         }
       }
+    },
+    "Driving video" : {
+
     },
     "Drop footage here" : {
       "localizations" : {
@@ -7540,6 +7575,9 @@
     "Existing clips will continue to use “%@”." : {
 
     },
+    "Expand a model to check its requirements. Complete setup before rendering with a new pipeline." : {
+
+    },
     "Expand footage" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7559,6 +7597,9 @@
           }
         }
       }
+    },
+    "Experimental Diffusers video on Metal. Setup checks the pipeline and loads the weights." : {
+
     },
     "Explore Marketplace" : {
       "localizations" : {
@@ -7674,6 +7715,7 @@
       }
     },
     "Exposes project tools (narrative, music, image, remotion) over an HTTP MCP endpoint. Auto-starts when this app launches." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7783,7 +7825,6 @@
       }
     },
     "Files" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7889,6 +7930,9 @@
     "Finish in Your Browser" : {
 
     },
+    "Finish local video setup in Settings → Models before rendering." : {
+
+    },
     "Finished videos appear with the item's other takes." : {
 
     },
@@ -7914,6 +7958,9 @@
           }
         }
       }
+    },
+    "First frame (optional)" : {
+
     },
     "Fit" : {
 
@@ -8247,6 +8294,9 @@
     "Free at least 2 GB of disk space, then retry the installation." : {
 
     },
+    "Free more space for local video setup." : {
+
+    },
     "French" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8391,6 +8441,9 @@
         }
       }
     },
+    "Generate a video from a prompt." : {
+
+    },
     "Generate Alternative…" : {
 
     },
@@ -8476,6 +8529,9 @@
           }
         }
       }
+    },
+    "Generate from a prompt and an optional first frame." : {
+
     },
     "Generate Missing" : {
 
@@ -9118,9 +9174,6 @@
         }
       }
     },
-    "Image to image" : {
-
-    },
     "Image to video" : {
 
     },
@@ -9295,6 +9348,9 @@
           }
         }
       }
+    },
+    "Imported from %@" : {
+
     },
     "Imported from %@ · Library only" : {
 
@@ -9500,6 +9556,9 @@
         }
       }
     },
+    "Install Python 3.12 and dependencies in a private environment with uv." : {
+
+    },
     "Install this item first." : {
       "localizations" : {
         "zh-Hans" : {
@@ -9522,6 +9581,9 @@
           }
         }
       }
+    },
+    "Install uv on this Mac to set up the MLX Python environment." : {
+
     },
     "Install Version…" : {
       "localizations" : {
@@ -9584,6 +9646,9 @@
       }
     },
     "Installing Blender" : {
+
+    },
+    "Installing runtime dependencies…" : {
 
     },
     "Instrumental" : {
@@ -10171,6 +10236,9 @@
         }
       }
     },
+    "Load local safetensors on Metal. Custom repository code is disabled." : {
+
+    },
     "Load Models" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10181,6 +10249,9 @@
           }
         }
       }
+    },
+    "Load More" : {
+
     },
     "Loading Captions…" : {
       "localizations" : {
@@ -10282,6 +10353,9 @@
         }
       }
     },
+    "Loading the video pipeline and checking Metal…" : {
+
+    },
     "Loading usage…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10331,6 +10405,12 @@
 
     },
     "Local Models" : {
+
+    },
+    "Local video · %@ · Setup checks compatibility after download." : {
+
+    },
+    "Local video · MLX" : {
 
     },
     "Local video generation requires a Mac with Apple silicon." : {
@@ -10509,6 +10589,9 @@
         }
       }
     },
+    "Manage Models…" : {
+
+    },
     "Manage Recording Permissions" : {
 
     },
@@ -10660,6 +10743,9 @@
         }
       }
     },
+    "MCP saves footage here when no film is selected. Close a project before moving it to Trash." : {
+
+    },
     "MCP Server" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10669,6 +10755,9 @@
           }
         }
       }
+    },
+    "MCP Session Projects" : {
+
     },
     "Media" : {
       "localizations" : {
@@ -10960,6 +11049,9 @@
     "Move over %.1f s" : {
 
     },
+    "Move this session project to Trash?" : {
+
+    },
     "Move to a second position" : {
 
     },
@@ -10972,6 +11064,9 @@
           }
         }
       }
+    },
+    "Move to Trash" : {
+
     },
     "Move up" : {
       "localizations" : {
@@ -11003,6 +11098,9 @@
           }
         }
       }
+    },
+    "Moved to Trash" : {
+
     },
     "music" : {
 
@@ -11808,22 +11906,22 @@
         }
       }
     },
-    "No reference images." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有参考图像。"
-          }
-        }
-      }
-    },
     "No README" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无 README"
+          }
+        }
+      }
+    },
+    "No reference images." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有参考图像。"
           }
         }
       }
@@ -11860,6 +11958,9 @@
           }
         }
       }
+    },
+    "No session projects" : {
+
     },
     "No speaker assigned." : {
       "localizations" : {
@@ -12335,6 +12436,9 @@
 
     },
     "Only the original language is available." : {
+
+    },
+    "Open" : {
 
     },
     "Open %@ Settings" : {
@@ -13357,6 +13461,9 @@
     "Preparing video frames" : {
 
     },
+    "Preparing video runtime…" : {
+
+    },
     "Preparing…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13560,6 +13667,9 @@
           }
         }
       }
+    },
+    "Projects created automatically by MCP will appear here." : {
+
     },
     "Prompt" : {
       "localizations" : {
@@ -14020,6 +14130,9 @@
           }
         }
       }
+    },
+    "Reference image" : {
+
     },
     "Reference Image" : {
       "localizations" : {
@@ -16155,6 +16268,9 @@
     "Select the active camera in the inspector" : {
 
     },
+    "Select the required image or driving video." : {
+
+    },
     "Select…" : {
 
     },
@@ -16296,6 +16412,9 @@
         }
       }
     },
+    "Session projects" : {
+
+    },
     "Set" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16379,6 +16498,12 @@
     "Set Up Blender…" : {
 
     },
+    "Set Up Diffusers" : {
+
+    },
+    "Set Up Diffusers…" : {
+
+    },
     "Set Up Endpoint…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -16389,6 +16514,12 @@
           }
         }
       }
+    },
+    "Set Up MLX" : {
+
+    },
+    "Set Up MLX…" : {
+
     },
     "Set Up Recording" : {
 
@@ -16417,6 +16548,9 @@
         }
       }
     },
+    "Setting up…" : {
+
+    },
     "Settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16440,6 +16574,12 @@
           }
         }
       }
+    },
+    "Setup failed" : {
+
+    },
+    "Setup needs internet access and can take several minutes. Your original weights are kept. Rendering runs locally." : {
+
     },
     "Shared Storage" : {
 
@@ -17133,6 +17273,9 @@
     "Source language: %@. Original content is always preserved." : {
 
     },
+    "Source Media" : {
+
+    },
     "Source name" : {
 
     },
@@ -17201,9 +17344,6 @@
           }
         }
       }
-    },
-    "Speech" : {
-
     },
     "Speech language" : {
 
@@ -17851,6 +17991,9 @@
     "Target" : {
 
     },
+    "Target area" : {
+
+    },
     "Target duration (seconds)" : {
 
     },
@@ -17919,9 +18062,6 @@
     "Text encoder" : {
 
     },
-    "Text generation" : {
-
-    },
     "Text Overlay" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17931,9 +18071,6 @@
           }
         }
       }
-    },
-    "Text to image" : {
-
     },
     "Text to video" : {
 
@@ -17969,26 +18106,6 @@
     },
     "The %@ variant and its cached renders will be deleted. The original composition stays untouched." : {
 
-    },
-    "The Lyric Studio library changed. Review the model and try again." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lyric Studio 模型库已更改。请检查模型后重试。"
-          }
-        }
-      }
-    },
-    "The Lyric Studio library contains an invalid file reference." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lyric Studio 模型库中存在无效的文件引用。"
-          }
-        }
-      }
     },
     "The agent checks your film's footage, asks for anything missing and creates a new sequence using this template." : {
 
@@ -18073,6 +18190,9 @@
           }
         }
       }
+    },
+    "The converted MLX checkpoint is incomplete." : {
+
     },
     "the descriptor file is not valid JSON." : {
       "localizations" : {
@@ -18271,6 +18391,26 @@
     "The local renderer will stop and its memory will be released. Frames rendered so far are discarded." : {
 
     },
+    "The Lyric Studio library changed. Review the model and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyric Studio 模型库已更改。请检查模型后重试。"
+          }
+        }
+      }
+    },
+    "The Lyric Studio library contains an invalid file reference." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyric Studio 模型库中存在无效的文件引用。"
+          }
+        }
+      }
+    },
     "The marketplace has no slot for this clip’s file." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18419,6 +18559,9 @@
           }
         }
       }
+    },
+    "The source file is missing from this film. Choose it again." : {
+
     },
     "The stored reference image file will be permanently deleted." : {
       "localizations" : {
@@ -18737,7 +18880,7 @@
         }
       }
     },
-    "This Mac (MLX)" : {
+    "This Mac" : {
 
     },
     "This Mac doesn't support Apple Intelligence." : {
@@ -20256,6 +20399,9 @@
         }
       }
     },
+    "Uses the first frames of the driving video at its rounded frame rate. Output follows the image aspect ratio and has no sound." : {
+
+    },
     "Uses your AI backend and follows the project glossary. Costs tokens." : {
       "localizations" : {
         "zh-Hans" : {
@@ -20720,6 +20866,9 @@
           }
         }
       }
+    },
+    "When enabled, MCP runs even with no film open. Creating footage without a selected film starts a session project." : {
+
     },
     "When nudging" : {
       "localizations" : {
