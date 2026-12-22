@@ -69,16 +69,24 @@ jobs:
         env:
           SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
 
-      - name: Package and test standalone CLI
+      - name: Package standalone CLI
         env:
           SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
         run: |
           ./scripts/ci/package-cli.sh
-          core="$PWD/output/cli/FilmStudioCore.app/Contents/MacOS/filmstudio-core"
-          python3 scripts/test-filmstudio-core.py "$core" --render
-          python3 scripts/test-filmstudio-render.py "$core"
-          python3 scripts/test-filmstudio-flowcy.py "$core"
-          python3 scripts/test-filmstudio-desktop-mcp.py "$core"
+          echo "CLI_BINARY=$PWD/output/cli/FilmStudioCore.app/Contents/MacOS/filmstudio-core" >> "$GITHUB_ENV"
+
+      - name: Test standalone editing and headless MCP
+        run: python3 scripts/test-filmstudio-core.py "$CLI_BINARY" --render
+
+      - name: Test standalone rendering
+        run: python3 scripts/test-filmstudio-render.py "$CLI_BINARY"
+
+      - name: Test standalone Flowcy sessions
+        run: python3 scripts/test-filmstudio-flowcy.py "$CLI_BINARY"
+
+      - name: Test desktop MCP bridge
+        run: python3 scripts/test-filmstudio-desktop-mcp.py "$CLI_BINARY"
 
       - name: Notarize
         run: ./scripts/ci/notary.sh

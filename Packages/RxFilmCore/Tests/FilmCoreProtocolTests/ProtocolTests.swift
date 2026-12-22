@@ -60,6 +60,8 @@ import FilmCoreProtocol
         let first = try FilmPackageLock(package: package)
         defer { withExtendedLifetime(first) {} }
         #expect(FilmLockHolder.read(package: package)?.pid == getpid())
+        #expect(!first.holder.host.isEmpty)
+        #expect(FilmLockHolder.read(package: package)?.host == FilmProtocol.localHostName)
         do {
             _ = try FilmPackageLock(package: package)
             Issue.record("Duplicate ownership")

@@ -1,4 +1,5 @@
 import Foundation
+import FilmCoreProtocol
 
 actor BackendClient {
     #if FILM_CORE
@@ -131,7 +132,7 @@ actor BackendClient {
         request.setValue(Self.platform, forHTTPHeaderField: "X-Client-Platform")
         request.setValue(config.version, forHTTPHeaderField: "X-Client-Version")
         request.setValue(config.deviceID, forHTTPHeaderField: "X-Client-Device-Id")
-        request.setValue(ProcessInfo.processInfo.hostName, forHTTPHeaderField: "X-Client-Device-Name")
+        request.setValue(FilmProtocol.localHostName, forHTTPHeaderField: "X-Client-Device-Name")
         if let contentType { request.setValue(contentType, forHTTPHeaderField: "Content-Type") }
         if let idempotencyKey { request.setValue(idempotencyKey, forHTTPHeaderField: "Idempotency-Key") }
 

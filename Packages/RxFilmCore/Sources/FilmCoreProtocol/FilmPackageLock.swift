@@ -1,6 +1,16 @@
 import Foundation
 import Darwin
 
+extension FilmProtocol {
+    /// The lock and device header only need the local machine name. Avoid
+    /// Foundation's hostname resolution on every new headless process.
+    public static let localHostName: String = {
+        var buffer = [CChar](repeating: 0, count: Int(MAXHOSTNAMELEN) + 1)
+        guard gethostname(&buffer, buffer.count - 1) == 0, buffer[0] != 0 else { return "localhost" }
+        return String(cString: buffer)
+    }()
+}
+
 public struct FilmLockHolder: Codable, Sendable {
     public let pid: Int32
     public let host: String
@@ -28,7 +38,7 @@ public final class FilmPackageLock: Sendable {
     public let holder: FilmLockHolder
 
     public init(package: URL, socketPath: String? = nil) throws {
-        let record = FilmLockHolder(pid: getpid(), host: ProcessInfo.processInfo.hostName,
+        let record = FilmLockHolder(pid: getpid(), host: FilmProtocol.localHostName,
                                     coreVersion: FilmProtocol.coreVersion, socketPath: socketPath)
         let data = try JSONEncoder().encode(record)
         let path = package.appendingPathComponent(".core.lock").path
