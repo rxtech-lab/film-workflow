@@ -10,6 +10,7 @@
 		081368C1D7EC372CBA431F7F /* CaptionTermPlaceholder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2E460772C92003A9BBE719E /* CaptionTermPlaceholder.swift */; };
 		0A65F94A78479C1219002B06 /* ImageGenProject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B39431A6B0C1317376B3F2B /* ImageGenProject.swift */; };
 		0A892834D000CA25661457D2 /* NarrativeSpeaker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3841405A266E30A7A1F149A /* NarrativeSpeaker.swift */; };
+		0E102AE0301FE6356EA2BC9C /* BlenderExportSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94C495CA9378E6F8001063DD /* BlenderExportSnapshot.swift */; };
 		112E1A3CB667976D7D421098 /* AudioRecordingProject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E139362CA627B97351F55C9 /* AudioRecordingProject.swift */; };
 		1871D569DC3374739F442825 /* EditingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 624F35538F75683FFA3D4173 /* EditingSession.swift */; };
 		19056C2827CE427B73BC3F7A /* NarrativeParagraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = C88AAE2FE2C7BF644666825A /* NarrativeParagraph.swift */; };
@@ -143,6 +144,7 @@
 		8DC20BAEBC203C018997EE66 /* NarrativeProject.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NarrativeProject.swift; sourceTree = "<group>"; };
 		90DEDFA190D3FDEF89B7949E /* CaptionSegment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionSegment.swift; sourceTree = "<group>"; };
 		932DAACA47EAB3E16D0DEB37 /* RealityFilmRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealityFilmRenderer.swift; sourceTree = "<group>"; };
+		94C495CA9378E6F8001063DD /* BlenderExportSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlenderExportSnapshot.swift; sourceTree = "<group>"; };
 		9AE84C491AB73376A7B25E45 /* GeminiTTSTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeminiTTSTypes.swift; sourceTree = "<group>"; };
 		9B8102F56E9343F3DF7AAB7B /* FilmStudioTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FilmStudioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3CF2B944C847C3A9C8BEC84 /* VideoGenTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoGenTypes.swift; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 		29575CD1F27B68975125E376 /* Motion */ = {
 			isa = PBXGroup;
 			children = (
+				94C495CA9378E6F8001063DD /* BlenderExportSnapshot.swift */,
 				AFDB430310F5A09754C37D2E /* DocumentMediaResolver.swift */,
 			);
 			name = Motion;
@@ -478,6 +481,7 @@
 				CCB067226CCBF41B6DCFA396 /* AzureTTSTypes.swift in Sources */,
 				BC070F0477733A4B744B33B5 /* AzureVoice.swift in Sources */,
 				E9C7DDABDB565D5328A078C3 /* BlenderDesign.swift in Sources */,
+				0E102AE0301FE6356EA2BC9C /* BlenderExportSnapshot.swift in Sources */,
 				8F5D5C4327516D6CA2F00C1C /* BlenderLink.swift in Sources */,
 				856E47BFFB8660BE327410B7 /* BlenderScene.swift in Sources */,
 				6745BD208EFE6E753EB6E61A /* BlenderStorage.swift in Sources */,

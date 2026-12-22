@@ -167,8 +167,11 @@ struct DocumentMediaResolver: MediaResolver {
                 return .file(url, naturalDuration: row.durationSeconds > 0 ? row.durationSeconds : nil,
                              naturalSize: row.width > 0 ? CGSize(width: row.width, height: row.height) : nil)
             }
-            if let row = rows.first, row.isBlender, row.blenderLink?.movie == nil { throw MediaResolverError.unrendered(source) }
-            guard let row = rows.first, let url = row.resolveURL() else { throw MediaResolverError.missing(source) }
+            guard let row = rows.first else { throw MediaResolverError.missing(source) }
+            if (row.isBlender && row.blenderLink?.movie == nil) || (row.relativePath == nil && row.realityDraft != nil) {
+                throw MediaResolverError.unrendered(source)
+            }
+            guard let url = row.resolveURL() else { throw MediaResolverError.missing(source) }
             if row.kindEnum == .image { return .file(url, naturalDuration: nil, naturalSize: nil) }
             return .file(url, naturalDuration: row.durationSeconds > 0 ? row.durationSeconds : nil, naturalSize: row.width > 0 ? CGSize(width: row.width, height: row.height) : nil)
         case .caption:

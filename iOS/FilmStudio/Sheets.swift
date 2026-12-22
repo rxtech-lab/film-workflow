@@ -110,6 +110,7 @@ struct ExportSheet: View {
     @State private var task: Task<Void, Never>?
     @State private var progress = 0.0
     @State private var output: URL?
+    @State private var review: BlenderExportSnapshot?
     @State private var error: String?
 
     var body: some View {
@@ -127,7 +128,7 @@ struct ExportSheet: View {
                     Picker("Format", selection: $options.container) {
                         ForEach(TimelineExporter.Container.choices(audioOnly: false), id: \.self) { Text($0.displayName) }
                     }
-                    Button("Export Movie", systemImage: "film", action: export)
+                    Button("Export Movie", systemImage: "film", action: prepareExport)
                 }
             }
             .disabled(task != nil)
@@ -145,6 +146,15 @@ struct ExportSheet: View {
         }
         .interactiveDismissDisabled(task != nil)
         .presentationDetents([.medium, .large])
+        .alert("Use the last 3D renders?", isPresented: Binding(
+            get: { review != nil }, set: { if !$0 { review = nil } }
+        ), presenting: review) { snapshot in
+            Button("Export Last Renders") { export(snapshot) }
+            Button("Cancel", role: .cancel) {}
+        } message: { snapshot in
+            Text("The latest edits to \(snapshot.outdated.joined(separator: ", ")) are missing from the rendered footage. Render again on your Mac to include them.")
+        }
+        .sensoryFeedback(.warning, trigger: review != nil) { _, next in next }
         .sensoryFeedback(.success, trigger: output)
         .onDisappear {
             task?.cancel()
@@ -152,15 +162,24 @@ struct ExportSheet: View {
         }
     }
 
-    private func export() {
+    private func prepareExport() {
+        do {
+            let snapshot = try session.reviewExport()
+            if snapshot.outdated.isEmpty { export(snapshot) }
+            else { review = snapshot }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func export(_ snapshot: BlenderExportSnapshot) {
         progress = 0
         task = Task {
             defer { task = nil }
             let dir = URL.temporaryDirectory.appending(path: UUID().uuidString)
             do {
+                let resolver = try session.exportResolver(for: snapshot)
                 try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
                 let url = dir.appendingPathComponent(session.film.name).appendingPathExtension(options.fileExtension)
-                try await TimelineExporter.export(session.timeline, resolver: session.resolver, to: url, options: options) { value in
+                try await TimelineExporter.export(snapshot.timeline, resolver: resolver, to: url, options: options) { value in
                     Task { @MainActor in progress = value }
                 }
                 output = url

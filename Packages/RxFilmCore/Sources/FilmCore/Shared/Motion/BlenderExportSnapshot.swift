@@ -53,7 +53,29 @@ struct BlenderExportSnapshot {
             }
             let descriptor = FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })
             let pending = context.hasChanges ? try context.fetch(descriptor).first : nil
-            guard let asset = try reader.fetch(descriptor).first ?? pending, asset.isBlender else { continue }
+            guard let asset = try reader.fetch(descriptor).first ?? pending else { continue }
+            // During the first edit of an older take, only the pending model
+            // may have the draft. Always pin the committed movie, if present.
+            let pendingDraft = pending?.realityDraft
+            if !asset.isBlender, let draft = asset.realityDraft ?? pendingDraft {
+                let scene = draft.realityKit.scene
+                try scene.validate()
+                let timing = BlenderTiming(scene, frameCount: scene.frameCount)
+                guard asset.relativePath != nil else {
+                    throw BlenderFailure("Render “\(asset.name)” in flowcyCut before exporting.")
+                }
+                guard let (url, file) = asset.realityMovie(for: draft) else {
+                    throw BlenderFailure("Render “\(asset.name)” in flowcyCut before exporting. Its rendered movie is unavailable.")
+                }
+                try timing.validateForExport(clip)
+                timings[id] = timing
+                if !draft.rendered || pendingDraft?.rendered == false { outdated.append(asset.name) }
+                media[id] = .file(url, naturalDuration: timing.duration,
+                                  naturalSize: CGSize(width: scene.width, height: scene.height))
+                pinnedFiles[url] = file
+                continue
+            }
+            guard asset.isBlender else { continue }
             guard let url = asset.resolveURL(), let link = asset.blenderLink, let movie = link.movie,
                   let file = BlenderFingerprint(url), file.size == movie.byteCount else {
                 throw BlenderFailure("Render “\(asset.name)” in flowcyCut before exporting. Its rendered movie is unavailable.")
@@ -100,7 +122,7 @@ struct BlenderExportSnapshot {
             throw BlenderFailure("The edit changed before export. Review the sequence and render again.")
         }
         for (url, fingerprint) in pinnedFiles {
-            guard storage.containsBlenderFile(url), BlenderFingerprint(url) == fingerprint else {
+            guard storage.contains3DMovie(url), BlenderFingerprint(url) == fingerprint else {
                 throw BlenderFailure("The selected 3D film render changed or is missing. Review the sequence and render again.")
             }
         }

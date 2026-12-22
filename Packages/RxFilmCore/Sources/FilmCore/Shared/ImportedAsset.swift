@@ -85,12 +85,25 @@ final class ImportedAsset: GroupableProject {
         blenderURL(language: blenderLink?.activeLanguage ?? "") ?? resolveURL()
     }
 
+    func realityMovie(for draft: RealityFilmDraft) -> (url: URL, file: BlenderFingerprint)? {
+        guard let path = relativePath else { return nil }
+        let storage = ProjectStorage.for(model: self)
+        let url = storage.absoluteURL(for: path)
+        let published = "Media/Blender/\(id.uuidString)/Renders/\(url.lastPathComponent)"
+        let legacy = ProjectStorage.MediaKind.imported.rawValue + "/" + url.lastPathComponent
+        guard path == published || (!draft.rendered && path == legacy),
+              storage.contains3DMovie(url), let file = BlenderFingerprint(url), file.size > 0,
+              draft.movieByteCount.map({ $0 == file.size }) != false else { return nil }
+        return (url, file)
+    }
+
     /// The media file, resolving a bookmark when the asset is referenced.
     func resolveURL() -> URL? {
         if isBlender {
             guard let movie = blenderLink?.movie, movie.relativePath == relativePath else { return nil }
             return blenderMovieURL(movie)
         }
+        if let draft = realityDraft { return realityMovie(for: draft)?.url }
         if let relativePath {
             return ProjectStorage.for(model: self).absoluteURL(for: relativePath)
         }
@@ -106,6 +119,8 @@ final class ImportedAsset: GroupableProject {
                 return url
             }
         }
+        // A package-owned draft has no movie yet. An empty path resolves to the working directory.
+        guard !originalPath.isEmpty else { return nil }
         let fallback = URL(fileURLWithPath: originalPath)
         return FileManager.default.fileExists(atPath: fallback.path) ? fallback : nil
         #else

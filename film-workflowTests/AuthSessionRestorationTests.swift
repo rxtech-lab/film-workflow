@@ -8,6 +8,25 @@ import Testing
 @Suite(.serialized)
 @MainActor
 struct AuthSessionRestorationTests {
+    @Test("Signing in again replaces existing SDK Keychain items")
+    func replacesExistingCredentials() throws {
+        let service = "com.rxlab.film-workflow.tests.\(UUID().uuidString)"
+        let sdk = KeychainTokenStorage(serviceName: service)
+        defer { try? sdk.clearAll() }
+        try sdk.saveAccessToken("old-access")
+        try sdk.saveRefreshToken("old-refresh")
+        try sdk.saveExpiresAt(.distantPast)
+
+        let storage = AccountTokenStorage(serviceName: service)
+        let expiry = Date(timeIntervalSince1970: 2_000_000_000)
+        try storage.saveAccessToken("new-access")
+        try storage.saveRefreshToken("new-refresh")
+        try storage.saveExpiresAt(expiry)
+        #expect(sdk.getAccessToken() == "new-access")
+        #expect(sdk.getRefreshToken() == "new-refresh")
+        #expect(sdk.getExpiresAt() == expiry)
+    }
+
     private let configuration = RxAuthConfiguration(
         issuer: "https://auth.session.test", clientID: "test-client", redirectURI: "filmstudio://callback"
     )

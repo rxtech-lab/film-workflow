@@ -126,7 +126,7 @@ enum SequenceRenderService {
         let snapshot = try blenderSnapshot ?? BlenderExportSnapshot(timeline: sequence.timeline, context: context, language: sequence.activeLanguage)
         try snapshot.validate(for: sequence.timeline, in: document.storage)
         if blenderSnapshot == nil, !snapshot.outdated.isEmpty {
-            throw BlenderFailure("These 3D films are outdated: \(snapshot.outdated.joined(separator: ", ")). Review it in the render sheet before exporting.")
+            throw BlenderFailure("Review the previous 3D renders for \(snapshot.outdated.joined(separator: ", ")) in the render sheet before exporting.")
         }
         guard let session = document.session else { throw RPCError.disconnected }
         var params: [String: JSONValue] = [

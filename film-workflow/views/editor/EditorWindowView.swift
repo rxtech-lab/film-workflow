@@ -181,7 +181,7 @@ struct EditorWindowView: View {
     private var editorWithBlender: some View {
         observedEditorContent
             .modifier(BlenderEditingHost(state: state, editing: state.blenderEditing, sequence: currentSequence, assets: imported))
-            .modifier(BlenderHost(workspace: document.blender, assets: imported.filter(\.isBlender)))
+            .modifier(BlenderHost(workspace: document.blender, editing: state.blenderEditing, assets: imported.filter(\.is3DFilm)))
             .onChange(of: document.blender.revision) { reloadPlayer() }
             .onChange(of: currentSequence.flatMap { document.session?.previewRevision(for: $0.id) }) { reloadPlayer() }
     }
@@ -321,19 +321,22 @@ struct EditorWindowView: View {
                 }
             }
             RenderQueueToolbarButton()
-            Button {
-                FilmFeatureTip.sequenceRender.didPerform()
-                beginRender()
-            } label: {
-                if state.renderProgress != nil {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Label("Render", systemImage: "square.and.arrow.up")
+            // The 3D timeline has its own Render action for the scene being edited.
+            if state.blenderEditing.session == nil {
+                Button {
+                    FilmFeatureTip.sequenceRender.didPerform()
+                    beginRender()
+                } label: {
+                    if state.renderProgress != nil {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("Render", systemImage: "square.and.arrow.up")
+                    }
                 }
+                .disabled(currentSequence == nil || currentSequence?.timeline.isEmpty == true || state.renderProgress != nil)
+                .help("Render the current sequence as a new version")
+                .filmTip(.sequenceRender, when: currentSequence != nil && currentSequence?.timeline.isEmpty == false && state.renderProgress == nil)
             }
-            .disabled(currentSequence == nil || currentSequence?.timeline.isEmpty == true || state.renderProgress != nil)
-            .help("Render the current sequence as a new version")
-            .filmTip(.sequenceRender, when: currentSequence != nil && currentSequence?.timeline.isEmpty == false && state.renderProgress == nil)
             Button {
                 openWindow(id: MarketplaceWindowID.value)
             } label: {
@@ -360,6 +363,7 @@ struct EditorWindowView: View {
 
     private var agentTarget: AgentTarget {
         if let session = state.blenderEditing.session {
+            guard session.asset.isBlender else { return .none }
             return AgentTarget(kind: .blender, projectUUID: session.asset.id)
         }
         if let selection = state.selection, selection.kind == .imported, index.imported(selection.id)?.isBlender == true {

@@ -82,7 +82,7 @@ extension BlenderScene {
 }
 
 /// Own the mutable SceneKit graph off the UI thread and reuse its meshes and renderer.
-private actor BlenderDraftRenderer {
+actor BlenderDraftRenderer {
     private let design: BlenderDesign
     private lazy var graph = BlenderSceneGraph()
     private lazy var renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)

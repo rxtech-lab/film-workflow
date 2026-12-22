@@ -23,6 +23,7 @@ targets:
       - path: ../Packages/RxFilmCore/Sources/FilmCore/Shared
         excludes: [Flowcy, Motion, FilmColumns.swift, FilmMediaStaging.swift, FilmRecords.swift]
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Motion/DocumentMediaResolver.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Motion/BlenderExportSnapshot.swift
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/VideoThumbnailer.swift
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionDomain.swift
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionTokenizer.swift

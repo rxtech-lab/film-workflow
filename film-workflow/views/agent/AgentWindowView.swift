@@ -306,7 +306,7 @@ struct AgentWindowView: View {
             AgentTargetOption(kind: .remotion, projectUUID: $0.id, name: $0.name)
         }
         if let workspace = documentController.activeFilm?.blender {
-            options += workspace.assets.values.filter { !$0.isDeleted }.map {
+            options += workspace.assets.values.filter { !$0.isDeleted && $0.isBlender }.map {
                 AgentTargetOption(kind: .blender, projectUUID: $0.id, name: $0.name)
             }
         }

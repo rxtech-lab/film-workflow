@@ -63,6 +63,7 @@ struct MediaLibrary: View {
                     }
                 }
                 ForEach(items) { item in
+                    let needsRender = item.importedAsset?.needsMacRender == true
                     Button {
                         do { try session.append(item); didAdd() }
                         catch { self.error = error.localizedDescription }
@@ -72,20 +73,24 @@ struct MediaLibrary: View {
                                 .frame(width: 58, height: 44).clipShape(.rect(cornerRadius: 7))
                             VStack(alignment: .leading) {
                                 Text(item.source.displayName).font(.subheadline.bold()).lineLimit(1)
-                                Text("\(item.source.kind.rawValue.capitalized) · \(timeLabel(item.duration))")
+                                Text(needsRender ? "Render on Mac to add" : "\(item.source.kind.rawValue.capitalized) · \(timeLabel(item.duration))")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "plus.circle.fill").foregroundStyle(.orange)
+                            if needsRender {
+                                Image(systemName: "desktopcomputer").foregroundStyle(.secondary)
+                            } else {
+                                Image(systemName: "plus.circle.fill").foregroundStyle(.orange)
+                            }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain)
+                    .disabled(needsRender)
                     .contextMenu {
-                        if let (_, id) = DocumentMediaResolver.parse(item.id),
-                           let asset = assets.first(where: { $0.id == id }), asset.realityFilm != nil {
+                        if let asset = item.importedAsset, asset.realityFilm != nil {
                             Button("Edit as New Take", systemImage: "cube") { source = asset }
                         }
                     }
-                    .accessibilityLabel("Add \(item.source.displayName) to timeline")
+                    .accessibilityLabel(needsRender ? "\(item.source.displayName), render on Mac to add" : "Add \(item.source.displayName) to timeline")
                 }
             }
             .listStyle(.plain)

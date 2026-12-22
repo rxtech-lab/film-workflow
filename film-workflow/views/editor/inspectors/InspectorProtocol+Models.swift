@@ -85,10 +85,10 @@ extension RemotionProject: InspectorProtocol, EditorTabProviding, TranslationTab
 extension ImportedAsset: InspectorProtocol {
     var libraryItemID: LibraryItemID { LibraryItemID(kind: .imported, id: id) }
     var footageName: String { name }
-    var settingsTabTitle: LocalizedStringKey { "File" }
-    var settingsTabSystemImage: String { "doc" }
+    var settingsTabTitle: LocalizedStringKey { is3DFilm ? "3D" : "File" }
+    var settingsTabSystemImage: String { is3DFilm ? "cube" : "doc" }
     func makeSettingsTab(_ context: InspectorContext) -> AnyView {
-        if isBlender { return AnyView(BlenderInspector(asset: self, context: context).id(id)) }
+        if is3DFilm { return AnyView(BlenderInspector(asset: self, context: context).id(id)) }
         return AnyView(ImportedInspector(asset: self))
     }
 }

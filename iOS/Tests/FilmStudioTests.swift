@@ -7,6 +7,87 @@ import VideoEditorCore
 
 @MainActor
 final class FilmStudioTests: XCTestCase {
+    func testMacRealityDraftNeedsAPlayableRenderBeforeInsertion() async throws {
+        _ = try ProjectDocument.films()
+        let film = try ProjectDocument.create(UUID().uuidString, format: .landscape)
+        let package = film.storage.packageURL
+        addTeardownBlock { @MainActor in
+            try film.container.erase()
+            try FileManager.default.removeItem(at: package)
+        }
+        let sequence = try XCTUnwrap(film.context.fetch(FetchDescriptor<SequenceProject>()).first)
+        let editor = EditingSession(film: film, sequence: sequence)
+        defer { editor.player.unload() }
+        let scene = BlenderScene(name: "Scene", first: 1, last: 8, step: 1, fpsNumerator: 8, fpsDenominator: 1,
+                                 width: 320, height: 180)
+        var draft = RealityFilmDraft(design: .starter(scene: scene))
+        let asset = ImportedAsset(name: "Mac scene", kind: .video, originalPath: "")
+        asset.setDimensions(scene)
+        asset.captureMetadata = try JSONEncoder().encode(draft)
+        film.context.insert(asset)
+        try film.context.save()
+        let item = Footage(asset)
+        XCTAssertTrue(asset.needsMacRender)
+        XCTAssertThrowsError(try editor.append(item))
+
+        let folder = film.storage.blenderFolder(for: asset.id).appending(path: "Renders")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let movie = folder.appending(path: UUID().uuidString + ".mov")
+        asset.relativePath = film.storage.relativePath(for: movie)
+        draft.rendered = true
+        asset.captureMetadata = try JSONEncoder().encode(draft)
+        try film.context.save()
+        XCTAssertTrue(asset.needsMacRender)
+        XCTAssertThrowsError(try editor.append(item))
+
+        let preset = RealityFilm(width: 320, height: 180, fps: 8, seconds: 1)
+        try await RealityFilmRenderer(preset).write(to: movie) { _ in }
+        draft.rendered = false
+        asset.captureMetadata = try JSONEncoder().encode(draft)
+        try film.context.save()
+        XCTAssertTrue(asset.needsMacRender)
+        XCTAssertThrowsError(try editor.append(item))
+        XCTAssertTrue(editor.timeline.isEmpty)
+        XCTAssertTrue(editor.undo.isEmpty)
+
+        draft.rendered = true
+        asset.captureMetadata = try JSONEncoder().encode(draft)
+        try film.context.save()
+        XCTAssertFalse(asset.needsMacRender)
+        try editor.append(item)
+        XCTAssertEqual(editor.timeline.duration, scene.duration, accuracy: 0.01)
+        guard case let .file(url, _, _) = try await editor.resolver.resolve(item.source) else {
+            return XCTFail("Expected a playable Mac scene")
+        }
+        XCTAssertEqual(url, movie)
+        let player = editor.player
+        let deadline = ContinuousClock.now + .seconds(10)
+        while player.isLoading, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(30)) }
+        XCTAssertFalse(player.isLoading)
+        XCTAssertNil(player.lastError)
+        XCTAssertTrue(player.placeholders.isEmpty)
+        player.play()
+        while player.currentTime < 0.1, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(30)) }
+        player.pause()
+        XCTAssertGreaterThanOrEqual(player.currentTime, 0.1)
+        XCTAssertTrue(try editor.reviewExport().outdated.isEmpty)
+
+        // Existing clips may play the previous generation, but export must identify it for review.
+        draft.rendered = false
+        asset.captureMetadata = try JSONEncoder().encode(draft)
+        try film.context.save()
+        let review = try editor.reviewExport()
+        XCTAssertEqual(review.outdated, ["Mac scene"])
+        let approved = try editor.exportResolver(for: review)
+        guard case let .file(approvedURL, _, _) = try await approved.resolve(item.source) else {
+            return XCTFail("Expected a reviewed render")
+        }
+        XCTAssertEqual(approvedURL, movie)
+        try FileManager.default.removeItem(at: movie)
+        XCTAssertThrowsError(try editor.exportResolver(for: review))
+        XCTAssertThrowsError(try editor.reviewExport())
+    }
+
     func testRealityKitMovie() async throws {
         _ = try ProjectDocument.films()
         let film = try ProjectDocument.create(UUID().uuidString, format: .landscape)

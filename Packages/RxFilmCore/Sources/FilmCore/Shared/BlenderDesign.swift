@@ -107,7 +107,10 @@ nonisolated struct BlenderNode: Codable, Equatable, Identifiable, Sendable {
     }
 
     /// Match Blender's linear channels, including constant extrapolation before and after the keys.
-    func pose(at frame: Int) -> BlenderPose {
+    func pose(at frame: Int) -> BlenderPose { pose(at: Double(frame)) }
+
+    /// Motion blur samples the shutter between whole frames.
+    func pose(at frame: Double) -> BlenderPose {
         func resolved(_ sample: BlenderPose) -> BlenderPose {
             var result = sample
             result.orthoScale = sample.orthoScale ?? pose.orthoScale ?? orthoScale
@@ -117,12 +120,13 @@ nonisolated struct BlenderNode: Codable, Equatable, Identifiable, Sendable {
         var before: BlenderKeyframe?
         var after: BlenderKeyframe?
         for key in keyframes {
-            if key.frame == frame { return resolved(key.pose) }
-            if key.frame < frame && key.frame > (before?.frame ?? Int.min) { before = key }
-            if key.frame > frame && key.frame < (after?.frame ?? Int.max) { after = key }
+            let time = Double(key.frame)
+            if time == frame { return resolved(key.pose) }
+            if time < frame && key.frame > (before?.frame ?? Int.min) { before = key }
+            if time > frame && key.frame < (after?.frame ?? Int.max) { after = key }
         }
         guard let before, let after else { return resolved(before?.pose ?? after?.pose ?? pose) }
-        let t = (Double(frame) - Double(before.frame)) / (Double(after.frame) - Double(before.frame))
+        let t = (frame - Double(before.frame)) / (Double(after.frame) - Double(before.frame))
         return resolved(before.pose).interpolated(to: resolved(after.pose), fraction: t)
     }
 }
@@ -266,5 +270,28 @@ private extension String {
     nonisolated var isBlenderName: Bool {
         !trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && utf8.count <= 63
             && rangeOfCharacter(from: .controlCharacters) == nil
+    }
+}
+
+/// The editor and the export service read the same saved scene independently of
+/// its last successful movie. Only editing the scene changes its revision.
+nonisolated struct RealityFilmDraft: Codable, Sendable {
+    let realityKit: BlenderDesign
+    let revision: UUID
+    var rendered: Bool
+    /// The last published movie survives edits until the next successful render.
+    var movieByteCount: Int64?
+
+    init(design: BlenderDesign, revision: UUID = UUID(), rendered: Bool = false) {
+        self.realityKit = design
+        self.revision = revision
+        self.rendered = rendered
+    }
+}
+
+extension ImportedAsset {
+    var realityDraft: RealityFilmDraft? {
+        guard !isBlender, kindEnum == .video, let captureMetadata else { return nil }
+        return try? JSONDecoder().decode(RealityFilmDraft.self, from: captureMetadata)
     }
 }

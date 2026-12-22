@@ -27,7 +27,7 @@ final class AuthManager {
         #if DEBUG
         if NSClassFromString("XCTestCase") != nil { return InMemoryTokenStorage() }
         #endif
-        return KeychainTokenStorage(serviceName: service)
+        return AccountTokenStorage(serviceName: service)
     }
 
     private convenience init() {
@@ -117,6 +117,7 @@ final class AuthManager {
             return
         } catch AuthSessionClient.SessionError.rejected {
             guard generation == sessionGeneration else { return }
+            logger.error("Account restoration failed because the saved session was rejected")
             await signOut()
             error = AuthSessionClient.SessionError.rejected.localizedDescription
             return
@@ -124,7 +125,9 @@ final class AuthManager {
             guard generation == sessionGeneration else { return }
             // Keep the saved credentials and the restoring UI through outages.
             restoreError = error.localizedDescription
-            logger.info("Account restoration deferred after \(String(describing: started.duration(to: .now)), privacy: .public)")
+            let failure = error as NSError
+            let elapsed = started.duration(to: .now)
+            logger.error("Account restoration failed after \(String(describing: elapsed), privacy: .public) (\(failure.domain, privacy: .public) \(failure.code)): \(failure.localizedDescription, privacy: .private). Retrying automatically.")
             scheduleRestoreRetry()
             return
         }

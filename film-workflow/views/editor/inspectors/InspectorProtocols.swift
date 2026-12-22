@@ -201,7 +201,7 @@ struct ClipInspectorTab: View {
                     ? "Live preview available · renders when exporting" : nil
             }
             VStack(spacing: 0) {
-                if state.selectedClipIDs.count == 1, let asset = context.footage as? ImportedAsset, asset.isBlender {
+                if state.selectedClipIDs.count == 1, let asset = context.footage as? ImportedAsset, asset.is3DFilm {
                     BlenderClipActions(asset: asset, workspace: context.document.blender) {
                         state.blenderEditing.open(asset, in: state, clip: sequence.timeline.clip(id: clipID))
                     }

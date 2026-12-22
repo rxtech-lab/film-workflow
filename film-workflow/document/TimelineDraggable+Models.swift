@@ -58,8 +58,14 @@ extension GeneratedVideo: TimelineDurationChangeable, TimelineCuttable, Timeline
 }
 
 extension ImportedAsset: TimelineDurationChangeable, TimelineCuttable, TimelineReversible, TimelineSpeedChangeable {
-    var canDrag: Bool { !isBlender || resolveURL() != nil }
-    var canReverse: Bool { kindEnum == .audio || isBlender }
+    var canDrag: Bool {
+        if isRealityFilm {
+            guard relativePath != nil, let url = resolveURL() else { return false }
+            return FileManager.default.isReadableFile(atPath: url.path)
+        }
+        return !isBlender || resolveURL() != nil
+    }
+    var canReverse: Bool { kindEnum == .audio || is3DFilm }
     var canChangeSpeed: Bool { kindEnum != .image }
     var clipSource: ClipSource {
         let kind: SourceKind = kindEnum == .image ? .image : (kindEnum == .audio ? .audio : .video)

@@ -111,7 +111,7 @@
 /* Begin PBXFileReference section */
 		C0DE5A000000000000000008 /* MLXVideoWorker */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = MLXVideoWorker; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0DE5A000000000000000014 /* mlx-swift_Cmlx.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "mlx-swift_Cmlx.bundle"; sourceTree = BUILT_PRODUCTS_DIR; };
-		DF4F80FA2F9120D300DE82DA /* flowcyCut.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "flowcyCut.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF4F80FA2F9120D300DE82DA /* flowcyCut.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = flowcyCut.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF4F81092F9120D400DE82DA /* film-workflowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "film-workflowTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF4F81132F9120D400DE82DA /* film-workflowUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "film-workflowUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF8C30BF3054213400302857 /* appicon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = appicon.icon; sourceTree = "<group>"; };

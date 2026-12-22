@@ -6,10 +6,11 @@ import UIKit
 import AVFoundation
 import CoreImage
 import Metal
+import MetalPerformanceShaders
 import RealityKit
 import SwiftData
 
-/// Stored with the rendered take, so re-editing never changes an existing cut.
+/// Starting parameters for new scenes and the metadata format of older takes.
 struct RealityFilm: Codable, Equatable {
     enum Subject: String, Codable, CaseIterable { case cube, orbit, pillars }
     enum Finish: String, Codable, CaseIterable { case copper, ocean, jade }
@@ -76,15 +77,21 @@ final class RealityFilmRenderer {
     private let renderer: RealityRenderer
     private let output: RealityRenderer.CameraOutput
     private let texture: MTLTexture
-    private let subject = Entity()
+    /// One closure per pass, each posing the scene for a fraction of the movie.
+    private let animate: (Double) -> [() -> Void]
+    private let queue: MTLCommandQueue
+    private lazy var add = MPSImageAdd(device: texture.device)
+    /// Running averages in linear light, allocated only for scenes that blur.
+    private var averages: [MTLTexture] = []
     private let context: CIContext
     private let space = CGColorSpace(name: CGColorSpace.sRGB)!
 
-    init(_ scene: RealityFilm) throws {
-        guard scene.valid, let device = MTLCreateSystemDefaultDevice() else {
+    private init(output scene: RealityFilm, configure: (RealityRenderer) throws -> (Double) -> [() -> Void]) throws {
+        guard scene.valid, let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
             throw BlenderFailure("RealityKit needs Metal and a supported movie size.")
         }
         self.scene = scene
+        self.queue = queue
         context = CIContext(mtlDevice: device)
         renderer = try RealityRenderer()
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm_srgb,
@@ -96,6 +103,37 @@ final class RealityFilmRenderer {
         texture = target
         output = try .init(.singleProjection(colorTexture: target))
         renderer.cameraSettings.colorBackground = .color(CGColor(srgbRed: 0.04, green: 0.06, blue: 0.13, alpha: 1))
+        animate = try configure(renderer)
+    }
+
+    #if os(macOS)
+    convenience init(design: BlenderDesign) throws {
+        try design.validate()
+        let scene = design.scene
+        guard scene.first == 1, scene.step == 1, scene.fpsDenominator == 1,
+              scene.frameCount.isMultiple(of: scene.fpsNumerator) else {
+            throw BlenderFailure("Unsupported RealityKit frame range or frame rate.")
+        }
+        let output = RealityFilm(width: scene.width, height: scene.height, fps: scene.fpsNumerator,
+                                 seconds: scene.frameCount / scene.fpsNumerator)
+        try self.init(output: output) { renderer in
+            let graph = try RealityFilmGraph(design: design, renderer: renderer)
+            return { fraction in
+                let sample = floor(min(1, max(0, fraction)) * Double(scene.frameCount) + 1e-9)
+                let frame = min(scene.last, scene.first + Int(sample))
+                let count = graph.sampleCount(at: frame)
+                return (0..<count).map { index in { graph.apply(frame: frame, sample: index, of: count) } }
+            }
+        }
+    }
+    #endif
+
+    convenience init(_ scene: RealityFilm) throws {
+        try self.init(output: scene) { Self.preset(scene, renderer: $0) }
+    }
+
+    private static func preset(_ scene: RealityFilm, renderer: RealityRenderer) -> (Double) -> [() -> Void] {
+        let subject = Entity()
         let camera = PerspectiveCamera()
         let angle = Float(scene.elevation) * .pi / 180
         let radius = Float(scene.distance) * max(1, Float(scene.height) / Float(scene.width))
@@ -138,20 +176,56 @@ final class RealityFilmRenderer {
                     at: [cos(a), h / 2 - 1, sin(a)])
             }
         }
+        return { fraction in
+            [{ subject.orientation = simd_quatf(angle: Float(0.55 + fraction * scene.turns * 2 * .pi), axis: [0, 1, 0]) }]
+        }
     }
 
     private func frame(at fraction: Double) async throws -> CIImage {
-        subject.orientation = simd_quatf(angle: Float(0.55 + fraction * scene.turns * 2 * .pi), axis: [0, 1, 0])
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            do {
-                try renderer.updateAndRender(deltaTime: 1 / Double(scene.fps), cameraOutput: output,
-                    onComplete: { _ in continuation.resume() })
-            } catch { continuation.resume(throwing: error) }
+        let passes = animate(fraction)
+        var result = texture
+        for (index, pose) in passes.enumerated() {
+            try Task.checkCancellation()
+            pose()
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                do {
+                    try renderer.updateAndRender(deltaTime: index == 0 ? 1 / Double(scene.fps) : 0, cameraOutput: output,
+                        onComplete: { _ in continuation.resume() })
+                } catch { continuation.resume(throwing: error) }
+            }
+            if passes.count > 1 { result = try await average(pass: index, of: passes.count) }
         }
-        guard let image = CIImage(mtlTexture: texture, options: [.colorSpace: space]) else {
+        // Core Image must read a single pass and an average alike, or the exposure
+        // would jump when the aperture or the shutter opens.
+        guard let image = CIImage(mtlTexture: result, options: [.colorSpace: space]) else {
             throw BlenderFailure("Couldn’t read the RealityKit frame.")
         }
         return image.oriented(.downMirrored)
+    }
+
+    /// Add the rendered pass to the running average. Sampling the sRGB target
+    /// returns linear light, so highlights spread as they would through a lens.
+    private func average(pass: Int, of count: Int) async throws -> MTLTexture {
+        if averages.isEmpty {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float,
+                width: scene.width, height: scene.height, mipmapped: false)
+            descriptor.usage = [.shaderRead, .shaderWrite]
+            descriptor.storageMode = .private
+            averages = (0..<2).compactMap { _ in texture.device.makeTexture(descriptor: descriptor) }
+        }
+        guard averages.count == 2, let commands = queue.makeCommandBuffer() else {
+            throw BlenderFailure("Couldn’t allocate the camera blur.")
+        }
+        let target = averages[pass % 2]
+        add.primaryScale = 1 / Float(count)
+        // The first pass replaces whatever the previous frame left behind.
+        add.secondaryScale = pass == 0 ? 0 : 1
+        add.encode(commandBuffer: commands, primaryTexture: texture,
+                   secondaryTexture: pass == 0 ? texture : averages[1 - pass % 2], destinationTexture: target)
+        commands.commit()
+        await commands.completed()
+        if let error = commands.error { throw error }
+        return target
     }
 
     func preview(at fraction: Double) async throws -> CGImage? {
@@ -159,7 +233,7 @@ final class RealityFilmRenderer {
         return context.createCGImage(image, from: image.extent)
     }
 
-    func write(to url: URL, progress: (Double) -> Void) async throws {
+    func write(to url: URL, preview: ((CGImage) -> Void)? = nil, progress: (Double) -> Void) async throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: scene.width, AVVideoHeightKey: scene.height
@@ -175,6 +249,7 @@ final class RealityFilmRenderer {
         writer.startSession(atSourceTime: .zero)
         defer { if writer.status == .writing { writer.cancelWriting() } }
         let count = scene.seconds * scene.fps
+        var nextPreview = ContinuousClock.now
         for index in 0..<count {
             try Task.checkCancellation()
             let image = try await frame(at: Double(index) / Double(count))
@@ -187,6 +262,12 @@ final class RealityFilmRenderer {
             context.render(image, to: buffer, bounds: image.extent, colorSpace: space)
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: Int64(index), timescale: Int32(scene.fps))) else {
                 throw writer.error ?? BlenderFailure("Couldn’t encode a RealityKit frame.")
+            }
+            if let preview, ContinuousClock.now >= nextPreview || index == count - 1 {
+                let scale = min(1, 640 / max(image.extent.width, image.extent.height))
+                let small = image.transformed(by: .init(scaleX: scale, y: scale))
+                if let frame = context.createCGImage(small, from: small.extent) { preview(frame) }
+                nextPreview = .now + .milliseconds(400)
             }
             progress(Double(index + 1) / Double(count))
         }

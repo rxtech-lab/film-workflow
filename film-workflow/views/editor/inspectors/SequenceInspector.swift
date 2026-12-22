@@ -80,17 +80,10 @@ struct SequenceInspector: View {
 }
 
 struct ImportedInspector: View {
-    @State private var editingScene = false
     let asset: ImportedAsset
 
     var body: some View {
         Form {
-            if asset.realityFilm != nil {
-                Section("RealityKit") {
-                    Button("Edit as New Take…") { editingScene = true }
-                        .sheet(isPresented: $editingScene) { RealityFilmSheet(source: asset) }
-                }
-            }
             Section("Imported File") {
                 LabeledContent("Name", value: asset.name)
                 LabeledContent("Kind", value: asset.kindEnum.rawValue.capitalized)

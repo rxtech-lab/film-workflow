@@ -147,7 +147,7 @@ enum MCPSequenceHandlers {
                     "resolution": ["type": "string", "enum": TimelineExporter.Resolution.allCases.map(\.rawValue), "description": "Longest edge of the picture, aspect kept. Default source."] as [String: Any],
                     "format": ["type": "string", "enum": TimelineExporter.Container.allCases.map(\.rawValue), "description": "Container. Audio-only always writes m4a. Default mp4."] as [String: Any],
                     "output_dir": ["type": "string", "description": "Absolute folder path. When given the file is written there as `<sequence name>.<ext>` and is not kept as a film version."] as [String: Any],
-                    "allow_outdated_blender": ["type": "boolean", "description": "Use the last successful render of a 3D film if the scene or its settings changed, the source is missing, or a new render failed. Default false. A missing movie always prevents export."] as [String: Any],
+                    "allow_outdated_blender": ["type": "boolean", "description": "Use the last successful Blender or RealityKit render if the scene or its settings changed, the source is missing, or a new render failed. Default false. A missing movie always prevents export."] as [String: Any],
                     "captions": ["type": "string", "enum": ["burn_in", "embedded", "sidecar", "none"], "description": "How caption clips on the timeline are delivered: drawn into the picture, as subtitle tracks inside the movie, as .srt/.vtt files beside it, or left out. Default burn_in. Ignored for audio-only renders and when no caption clip is on the timeline."] as [String: Any],
                     "caption_languages": ["type": "array", "items": ["type": "string"] as [String: Any], "description": "BCP-47 codes; an empty string is the original transcript. For embedded and sidecar, one track or file per entry. For burn_in, the first entry is the language drawn. Default [\"\"]. Each must be the original or a translation present on the caption clips."] as [String: Any],
                     "caption_bilingual": ["type": "boolean", "description": "burn_in only: draw the original above the chosen translation. Default false."] as [String: Any],
@@ -312,8 +312,8 @@ enum MCPSequenceHandlers {
                 // JSON. Zoom clips and ids we don't own keep what they were sent.
                 if let (prefix, uuid) = DocumentMediaResolver.parse(clip.source.id), prefix != .recordingZoom {
                     let (kind, asset) = try sourceInfo(prefix: prefix, uuid: uuid, sourceID: clip.source.id, context: context)
-                    if let asset, asset.isBlender {
-                        try prepareBlenderClip(&clip, asset: asset)
+                    if let asset, asset.is3DFilm {
+                        try prepare3DFilmClip(&clip, asset: asset)
                     } else if kind != clip.source.kind {
                         clip.source = ClipSource(id: clip.source.id, kind: kind, displayName: clip.source.displayName)
                     }
@@ -388,7 +388,7 @@ enum MCPSequenceHandlers {
         }
     }
 
-    private static func prepareBlenderClip(_ clip: inout Clip, asset: ImportedAsset) throws {
+    private static func prepare3DFilmClip(_ clip: inout Clip, asset: ImportedAsset) throws {
         guard asset.canDrag else {
             throw MCPToolError.invalidArguments("Render the 3D film before adding it to the timeline.")
         }
@@ -422,7 +422,7 @@ enum MCPSequenceHandlers {
         let inPoint = (arguments["in_point"] as? Double) ?? 0
 
         var duration = (arguments["duration"] as? Double) ?? 0
-        if duration <= 0, let asset, asset.isBlender {
+        if duration <= 0, let asset, asset.is3DFilm {
             duration = asset.durationSeconds - inPoint
         } else if duration <= 0, kind != .image {
             switch try? await resolver.resolve(source) {
@@ -448,7 +448,7 @@ enum MCPSequenceHandlers {
         }
         let start = (arguments["start"] as? Double) ?? track.end
         var clip = Clip(source: source, start: start, duration: duration, inPoint: inPoint, text: kind == .captions ? .caption : nil)
-        if let asset, asset.isBlender { try prepareBlenderClip(&clip, asset: asset) }
+        if let asset, asset.is3DFilm { try prepare3DFilmClip(&clip, asset: asset) }
         do {
             try TimelineEditor.insert(&timeline, clip: clip, on: track.id, ripple: (arguments["ripple"] as? Bool) ?? false)
         } catch {

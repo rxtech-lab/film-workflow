@@ -20,6 +20,7 @@ struct FootageBrowserView: View {
     var onSkim: (FootageCell, Double?) -> Void = { _, _ in }
 
     var onSeek: (FootageCell, Double) -> Void = { _, _ in }
+    var onEditScene: (() -> Void)?
     /// Collapsed, only the header row stays in view; the split above keeps
     /// the pane's height so expanding returns it to where it was.
     var isExpanded = true
@@ -69,6 +70,7 @@ struct FootageBrowserView: View {
                                 FootageCellView(cell: cell, libraryItem: libraryItem, isSelected: cell.id == selectedID,
                                                 onSelect: { onSelect(cell) }, onSkim: { onSkim(cell, $0) },
                                                 player: player, onSeek: { onSeek(cell, $0) },
+                                                onEditScene: cell.is3DFilm ? onEditScene : nil,
                                                 onCreateMarketplaceItem: request(for: cell).map { request in { seedRequest = request } },
                                                 onLyricsRequest: { player?.pause(); lyricsRequest = $0 },
                                                 onGenerateCaptions: onGenerateCaptions,
@@ -146,6 +148,7 @@ struct FootageCellView: View {
 
     var player: FootagePlayer?
     var onSeek: (Double) -> Void = { _ in }
+    var onEditScene: (() -> Void)?
     /// Nil hides the marketplace action, which is all that gates it.
     var onCreateMarketplaceItem: (() -> Void)?
     var onLyricsRequest: (MusicLyricsRequest) -> Void = { _ in }
@@ -177,6 +180,10 @@ struct FootageCellView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("footage.cell.\(cell.id.uuidString)")
             .contextMenu {
+                if let onEditScene {
+                    Button("Edit 3D Scene", systemImage: "cube", action: onEditScene)
+                    Divider()
+                }
                 if let info = languageInfo, let onSelectLanguage, let onAddLanguage {
                     let pendingSet = Set(info.pending)
                     let ready = info.supported.filter { !pendingSet.contains($0) }
@@ -267,6 +274,7 @@ struct FootageCellView: View {
             .padding(4)
             .contentShape(Rectangle())
             .onTapGesture(perform: onSelect)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { onEditScene?() }, isEnabled: onEditScene != nil)
             // Select on press, not on release: a drag source swallows taps
             // unless the mouse stays perfectly still, and a press is what a
             // drag begins with anyway.
@@ -286,12 +294,15 @@ struct FootageCellView: View {
         VStack(alignment: .leading, spacing: 4) {
             FootageFilmstrip(cell: cell, duration: duration, isSelected: isSelected,
                              player: player, onSkim: onSkim, onSeek: onSeek)
+                .overlay(alignment: .topLeading) {
+                    if cell.is3DFilm { BlenderBadge().padding(4).allowsHitTesting(false) }
+                }
             Text(cell.title).font(.caption).lineLimit(1)
             Text(cell.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(minWidth: 0,
                idealWidth: ceil(FilmstripLayout.preferredWidth(duration: duration,
-                   isTemporal: cell.previewSource?.isTemporal == true, isBlender: cell.isBlender)),
+                   isTemporal: cell.previewSource?.isTemporal == true, is3DFilm: cell.is3DFilm)),
                maxWidth: .infinity, alignment: .leading)
         .help(cell.isTimelineDraggable
               ? "Click to preview, drag onto the timeline or into a library group"

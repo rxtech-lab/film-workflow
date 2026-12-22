@@ -4,10 +4,19 @@ import SwiftData
 import SwiftUI
 import VideoEditorCore
 
+extension ImportedAsset {
+    // A Mac scene has a duration and poster even before a movie exists.
+    var needsMacRender: Bool {
+        guard let draft = realityDraft else { return false }
+        return !draft.rendered || resolveURL() == nil
+    }
+}
+
 struct Footage: Identifiable {
     var source: ClipSource
     var duration: Double
     var poster: URL?
+    private(set) var importedAsset: ImportedAsset?
     var id: String { source.id }
 
     init(_ prefix: DocumentMediaResolver.SourceKindPrefix, _ id: UUID, _ kind: SourceKind,
@@ -20,6 +29,7 @@ struct Footage: Identifiable {
     init(_ asset: ImportedAsset) {
         self.init(.imported, asset.id, SourceKind(rawValue: asset.kind) ?? .video, asset.name,
                   asset.durationSeconds, asset.kindEnum == .image ? asset.resolveURL() : asset.thumbnailURL)
+        importedAsset = asset
     }
 }
 
@@ -37,6 +47,17 @@ final class EditingSession {
     var resolver: DocumentMediaResolver {
         DocumentMediaResolver(document: film, width: sequence.width, height: sequence.height,
                               fps: sequence.fps, language: sequence.activeLanguage)
+    }
+
+    func reviewExport() throws -> BlenderExportSnapshot {
+        try BlenderExportSnapshot(timeline: timeline, context: film.context, language: sequence.activeLanguage)
+    }
+
+    func exportResolver(for review: BlenderExportSnapshot) throws -> DocumentMediaResolver {
+        try review.validate(for: timeline, in: film.storage)
+        var result = resolver
+        result.blenderMovies = review.media
+        return result
     }
 
     init(film: ProjectDocument, sequence: SequenceProject) {
@@ -89,6 +110,11 @@ final class EditingSession {
     }
 
     func append(_ item: Footage) throws {
+        if case let (.imported, id)? = DocumentMediaResolver.parse(item.id) {
+            let descriptor = FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })
+            guard let asset = try film.context.fetch(descriptor).first else { throw FilmError("This media is unavailable.") }
+            guard !asset.needsMacRender else { throw FilmError("Render this 3D film on your Mac before adding it.") }
+        }
         guard item.duration.isFinite, item.duration > 0 else { throw FilmError("The source has no playable duration.") }
         let kind: TrackKind = switch item.source.kind {
         case .audio: .audio

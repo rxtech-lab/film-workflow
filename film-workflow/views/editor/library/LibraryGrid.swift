@@ -138,13 +138,17 @@ struct LibraryGrid: View {
         })
         .accessibilityAction { selection = row.id }
         .contextMenu {
-            if row.isBlender, let blender, let asset = blender.assets[row.id.id] {
+            if row.is3DFilm {
                 Button("Edit 3D Scene", systemImage: "cube") { onOpen(row) }
-                Button("Open in Blender", systemImage: "arrow.up.forward.app") { blender.perform(.open, on: asset) }
-                Button(asset.relativePath == nil ? "Render" : "Render Again", systemImage: "film") {
-                    blender.perform(.render, on: asset)
+                if let blender, let asset = blender.assets[row.id.id] {
+                    if asset.isBlender {
+                        Button("Open in Blender", systemImage: "arrow.up.forward.app") { blender.perform(.open, on: asset) }
+                        Button("Relink…", systemImage: "link") { blender.relink(asset) }
+                    }
+                    Button(asset.canDrag ? "Render Again" : "Render", systemImage: "film") {
+                        blender.perform(.render, on: asset, editing: blenderEditing)
+                    }
                 }
-                Button("Relink…", systemImage: "link") { blender.relink(asset) }
                 Divider()
             }
             if row.id.kind == .remotion {

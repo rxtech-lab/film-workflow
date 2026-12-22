@@ -314,7 +314,7 @@ struct LibraryPanel: View {
             openWindow(id: StoryboardWindowKey.window, value: StoryboardWindowKey(document, project))
             return
         }
-        if item.kind == .imported, let asset = index.imported(item.id), asset.isBlender {
+        if item.kind == .imported, let asset = index.imported(item.id), asset.is3DFilm {
             state.blenderEditing.open(asset, in: state)
             return
         }
@@ -357,6 +357,7 @@ struct LibraryPanel: View {
         onSeek: { cell, fraction in
             if let item = state.selection { state.seekFootage(item, cell: cell, fraction: fraction) }
         },
+        onEditScene: { if let item = state.selection { openComposition(item) } },
         isExpanded: footageVisible,
         onToggle: toggleFootage,
         isFromMarketplace: state.selection.map(index.isFromMarketplace) ?? false,

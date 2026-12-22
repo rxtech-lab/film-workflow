@@ -106,9 +106,9 @@ enum ProjectLifecycleService {
             context.delete(p)
         case .imported:
             guard let p = try? context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })).first else { return }
-            // Collect both parts of a Blender render after deletion commits
+            // Collect managed 3D render generations after deletion commits
             // and any readers of the current generation release the film.
-            if !p.isBlender {
+            if !p.is3DFilm || (p.isRealityFilm && p.relativePath?.hasPrefix("Media/Imported/") == true) {
                 if let path = p.relativePath { storage.deleteFile(at: path) }
                 if let t = p.thumbnailFilePath { storage.deleteFile(at: t) }
             }
