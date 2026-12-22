@@ -24,8 +24,13 @@ def send(stream, method, params=None, request_id=None):
     stream.flush()
 
 
-def read(stream, timeout=15):
-    assert select.select([stream], [], [], timeout)[0], "Timed out waiting for JSON line"
+# FilmRPCClient allows 60 seconds for a fresh daemon to initialize. A signed
+# helper on the shared release runner can take longer than a warm local launch.
+STARTUP_TIMEOUT = 60
+
+
+def read(stream, timeout=STARTUP_TIMEOUT):
+    assert select.select([stream], [], [], timeout)[0], f"No JSON line after {timeout}s"
     line = stream.readline()
     assert line, "Unexpected EOF"
     return json.loads(line)
@@ -185,7 +190,7 @@ def edit_pass(root, launch, invoke, render):
 
 def run(binary, root, render):
     def invoke(*args, status=0):
-        result = subprocess.run([binary, *args, "--json"], capture_output=True, timeout=45, check=False)
+        result = subprocess.run([binary, *args, "--json"], capture_output=True, timeout=90, check=False)
         assert result.returncode == status, (args, result.returncode, result.stdout, result.stderr)
         assert len(result.stdout.splitlines()) == 1, result.stdout
         return json.loads(result.stdout)
@@ -207,7 +212,7 @@ def run(binary, root, render):
     # The executable name alone must also work in a script using PATH.
     via_path = subprocess.run([binary.name, "film", "info", "--film", film.resolve(), "--json"],
                               env=dict(os.environ, PATH=str(binary.parent) + os.pathsep + os.defpath),
-                              cwd=root, capture_output=True, timeout=45, check=True)
+                              cwd=root, capture_output=True, timeout=90, check=True)
     assert Path(json.loads(via_path.stdout)["path"]).samefile(film)
     verify_flush(film)
     serve = ["serve", "--stdio", "--film", film]
@@ -335,7 +340,7 @@ def run(binary, root, render):
             second.stdin.close()
             assert second.wait(timeout=5) == 0
 
-    with subprocess.Popen(["/bin/sleep", "20"]) as parent:
+    with subprocess.Popen(["/bin/sleep", str(STARTUP_TIMEOUT + 10)]) as parent:
         with launch(*serve, "--parent-pid", str(parent.pid)) as process:
             send(process.stdin, "initialize", {}, 1)
             assert "result" in read(process.stdout)

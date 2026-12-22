@@ -67,7 +67,7 @@ with HTTPServer(("127.0.0.1", 0), Desktop) as server:
     def run(token, packets):
         data = "".join(json.dumps(dict(packet, jsonrpc="2.0")) + "\n" for packet in packets)
         proc = subprocess.run(command, env=dict(os.environ, FILMSTUDIO_MCP_TOKEN=token),
-                              text=True, input=data, capture_output=True, timeout=15, check=True)
+                              text=True, input=data, capture_output=True, timeout=60, check=True)
         return [json.loads(line) for line in proc.stdout.splitlines()]
 
     assert run("", requests[:1])[0]["error"]["code"] == -32010

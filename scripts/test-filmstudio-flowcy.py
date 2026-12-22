@@ -130,7 +130,7 @@ def run(binary, root, server):
     film = root / "Tests.rxfilmstudio"
 
     def cli(*args, status=0, token="fixture"):
-        process = subprocess.run([binary, *args, "--json"], timeout=30, capture_output=True,
+        process = subprocess.run([binary, *args, "--json"], timeout=90, capture_output=True,
                                  env=dict(env, FLOWCY_ACCESS_TOKEN=token))
         assert process.returncode == status, (args, process.returncode, process.stdout, process.stderr)
         return json.loads(process.stdout)
@@ -140,7 +140,7 @@ def run(binary, root, server):
         daemon.stdin.write((msg + "\n").encode())
 
     def read():
-        assert select.select([daemon.stdout], [], [], 12)[0], "Timeout"
+        assert select.select([daemon.stdout], [], [], 60)[0], "No Flowcy daemon response after 60s"
         return json.loads(daemon.stdout.readline())
 
     def call(method, ident, **params):
