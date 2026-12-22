@@ -206,7 +206,7 @@ private struct SubscriptionGateCurtain: View {
             ContentUnavailableView {
                 Label("Sign In to Continue", systemImage: "person.crop.circle")
             } description: {
-                Text("RxFilm Studio needs your RxLab account to check your subscription.")
+                Text("flowcyCut needs your RxLab account to check your subscription.")
             } actions: {
                 Button("Sign In…") { navigation.requestSignIn() }
                     .buttonStyle(.borderedProminent)
@@ -215,7 +215,7 @@ private struct SubscriptionGateCurtain: View {
             ContentUnavailableView {
                 Label("Subscription Required", systemImage: "star.circle")
             } description: {
-                Text("Choose a plan to use RxFilm Studio.")
+                Text("Choose a plan to use flowcyCut.")
             } actions: {
                 Button("Choose a Plan") { onChoosePlan() }
                     .buttonStyle(.borderedProminent)

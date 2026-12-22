@@ -74,7 +74,7 @@ final class MotionService {
                 throw BlenderFailure("The reviewed 3D render changed. Review the latest version before export.")
             }
         } else if !review.outdated.isEmpty {
-            throw BlenderFailure("Review these outdated 3D renders in Film Studio before export: " + review.outdated.joined(separator: ", "))
+            throw BlenderFailure("Review these outdated 3D renders in flowcyCut before export: " + review.outdated.joined(separator: ", "))
         }
         resolver.blenderMovies = review.media
         var options = try Self.options(params)

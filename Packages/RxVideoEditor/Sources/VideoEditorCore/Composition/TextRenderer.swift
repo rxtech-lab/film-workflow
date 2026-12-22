@@ -1,4 +1,12 @@
+#if canImport(UIKit)
+import UIKit
+public typealias RendererFont = UIFont
+public typealias RendererColor = UIColor
+#else
 import AppKit
+public typealias RendererFont = NSFont
+public typealias RendererColor = NSColor
+#endif
 import CoreImage
 import Foundation
 
@@ -35,11 +43,20 @@ public final class TextRenderer: @unchecked Sendable {
 
     /// The font a style resolves to at `pointSize`: the named family with the
     /// bold and italic traits applied, or the system font when the name is unknown.
-    public static func font(for style: TextStyle, pointSize: CGFloat) -> NSFont {
-        var font = NSFont(name: style.fontName, size: pointSize)
-            ?? (style.bold ? NSFont.boldSystemFont(ofSize: pointSize) : NSFont.systemFont(ofSize: pointSize))
+    public static func font(for style: TextStyle, pointSize: CGFloat) -> RendererFont {
+        var font = RendererFont(name: style.fontName, size: pointSize)
+            ?? (style.bold ? RendererFont.boldSystemFont(ofSize: pointSize) : RendererFont.systemFont(ofSize: pointSize))
+        #if canImport(UIKit)
+        var traits = font.fontDescriptor.symbolicTraits
+        if style.bold { traits.insert(.traitBold) }
+        if style.italic { traits.insert(.traitItalic) }
+        if let descriptor = font.fontDescriptor.withSymbolicTraits(traits) {
+            font = UIFont(descriptor: descriptor, size: pointSize)
+        }
+        #else
         if style.bold { font = NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask) }
         if style.italic { font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask) }
+        #endif
         return font
     }
 
@@ -57,12 +74,12 @@ public final class TextRenderer: @unchecked Sendable {
         }
         var attributes: [NSAttributedString.Key: Any] = [
             .font: font,
-            .foregroundColor: NSColor(hex: style.colorHex) ?? .white,
+            .foregroundColor: RendererColor(hex: style.colorHex) ?? .white,
             .paragraphStyle: paragraph,
         ]
         if style.strokeWidth > 0 {
             // Negative width strokes and fills; positive would outline only.
-            attributes[.strokeColor] = NSColor(hex: style.strokeHex) ?? .black
+            attributes[.strokeColor] = RendererColor(hex: style.strokeHex) ?? .black
             attributes[.strokeWidth] = -(style.strokeWidth * 100)
         }
         let attributed = NSAttributedString(string: text, attributes: attributes)
@@ -70,7 +87,7 @@ public final class TextRenderer: @unchecked Sendable {
         let maxWidth = frameSize.width - margin * 2
         let bounds = attributed.boundingRect(
             with: CGSize(width: maxWidth, height: frameSize.height),
-            options: [.usesLineFragmentOrigin, .usesFontLeading]
+            options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil
         )
         let padding = pointSize * 0.35
         let boxSize = CGSize(width: ceil(bounds.width) + padding * 2, height: ceil(bounds.height) + padding * 2)
@@ -92,29 +109,35 @@ public final class TextRenderer: @unchecked Sendable {
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
         ) else { return nil }
 
+        #if canImport(UIKit)
+        UIGraphicsPushContext(context)
+        defer { UIGraphicsPopContext() }
+        #else
         let graphics = NSGraphicsContext(cgContext: context, flipped: true)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = graphics
-        // Flip so AppKit's top-left origin lands on CG's bottom-left bitmap.
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        #endif
         context.translateBy(x: 0, y: frameSize.height)
         context.scaleBy(x: 1, y: -1)
 
-        if style.backgroundOpacity > 0, let background = NSColor(hex: style.backgroundHex) {
+        if style.backgroundOpacity > 0, let background = RendererColor(hex: style.backgroundHex) {
             background.withAlphaComponent(style.backgroundOpacity).setFill()
-            NSBezierPath(roundedRect: CGRect(origin: boxOrigin, size: boxSize), xRadius: padding * 0.6, yRadius: padding * 0.6).fill()
+            context.addPath(CGPath(roundedRect: CGRect(origin: boxOrigin, size: boxSize),
+                                   cornerWidth: padding * 0.6, cornerHeight: padding * 0.6, transform: nil))
+            context.fillPath()
         }
         attributed.draw(
             with: CGRect(x: boxOrigin.x + padding, y: boxOrigin.y + padding, width: boxSize.width - padding * 2, height: boxSize.height - padding * 2),
-            options: [.usesLineFragmentOrigin, .usesFontLeading]
+            options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil
         )
-        NSGraphicsContext.restoreGraphicsState()
 
         guard let cgImage = context.makeImage() else { return nil }
         return CIImage(cgImage: cgImage)
     }
 }
 
-public extension NSColor {
+public extension RendererColor {
     /// `#RRGGBB` or `#RRGGBBAA`.
     convenience init?(hex: String) {
         var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -132,19 +155,29 @@ public extension NSColor {
             b = CGFloat(value & 0xFF) / 255
             a = 1
         }
+        #if canImport(UIKit)
+        self.init(red: r, green: g, blue: b, alpha: a)
+        #else
         self.init(srgbRed: r, green: g, blue: b, alpha: a)
+        #endif
     }
 
     /// `#RRGGBB` in sRGB; alpha is dropped because styles carry it separately.
     var hexString: String {
+        #if canImport(UIKit)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        getRed(&r, green: &g, blue: &b, alpha: nil)
+        #else
         let c = usingColorSpace(.sRGB) ?? self
+        let (r, g, b) = (c.redComponent, c.greenComponent, c.blueComponent)
+        #endif
         func byte(_ v: CGFloat) -> Int { Int((max(0, min(1, v)) * 255).rounded()) }
-        return String(format: "#%02X%02X%02X", byte(c.redComponent), byte(c.greenComponent), byte(c.blueComponent))
+        return String(format: "#%02X%02X%02X", byte(r), byte(g), byte(b))
     }
 }
 
 extension CGColor {
     static func fromHex(_ hex: String) -> CGColor {
-        NSColor(hex: hex)?.cgColor ?? CGColor(gray: 0, alpha: 1)
+        RendererColor(hex: hex)?.cgColor ?? CGColor(gray: 0, alpha: 1)
     }
 }

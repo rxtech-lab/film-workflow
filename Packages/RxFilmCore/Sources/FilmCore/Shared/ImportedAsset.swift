@@ -94,6 +94,7 @@ final class ImportedAsset: GroupableProject {
         if let relativePath {
             return ProjectStorage.for(model: self).absoluteURL(for: relativePath)
         }
+        #if os(macOS)
         if let bookmarkData {
             var stale = false
             let options: URL.BookmarkResolutionOptions = bookmarkIsSecurityScoped ? [.withSecurityScope] : []
@@ -107,6 +108,9 @@ final class ImportedAsset: GroupableProject {
         }
         let fallback = URL(fileURLWithPath: originalPath)
         return FileManager.default.fileExists(atPath: fallback.path) ? fallback : nil
+        #else
+        return nil // A Mac bookmark or absolute path cannot follow a film to iOS.
+        #endif
     }
 
     var dimensionsLabel: String {

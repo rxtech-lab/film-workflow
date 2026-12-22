@@ -170,7 +170,7 @@ import VideoEditorCore
             }
             guard phase == .preparing, !Task.isCancelled else { throw CancellationError() }
             guard CGPreflightScreenCaptureAccess(), CGPreflightListenEventAccess() else { throw RecordingError.message("Complete Screen Recording and Input Monitoring setup before recording.") }
-            if replay, !AXIsProcessTrusted() { throw RecordingError.message("Enable Accessibility access for RxFilmStudio in System Settings before replaying.") }
+            if replay, !AXIsProcessTrusted() { throw RecordingError.message("Enable Accessibility access for flowcyCut in System Settings before replaying.") }
             try await beginCapture(in: document)
             if replay, settings.sourceKind == .device { RecordingWindows.shared.showDevice(project: project) }
             try resolveSourceFrames()

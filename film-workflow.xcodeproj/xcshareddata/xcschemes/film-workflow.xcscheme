@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "DF4F80F92F9120D300DE82DA"
-               BuildableName = "film-workflow.app"
+               BuildableName = "flowcyCut.app"
                BlueprintName = "film-workflow"
                ReferencedContainer = "container:film-workflow.xcodeproj">
             </BuildableReference>
@@ -70,7 +70,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DF4F80F92F9120D300DE82DA"
-            BuildableName = "film-workflow.app"
+            BuildableName = "flowcyCut.app"
             BlueprintName = "film-workflow"
             ReferencedContainer = "container:film-workflow.xcodeproj">
          </BuildableReference>
@@ -87,7 +87,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DF4F80F92F9120D300DE82DA"
-            BuildableName = "film-workflow.app"
+            BuildableName = "flowcyCut.app"
             BlueprintName = "film-workflow"
             ReferencedContainer = "container:film-workflow.xcodeproj">
          </BuildableReference>

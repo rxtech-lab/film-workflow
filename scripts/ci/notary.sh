@@ -7,7 +7,7 @@
 # Requires APPLE_ID / APPLE_ID_PWD (an app-specific password) / APPLE_TEAM_ID.
 set -e
 
-APP_NAME="${APP_NAME:-./output/output.xcarchive/Products/Applications/film-workflow.app}"
+APP_NAME="${APP_NAME:-./output/output.xcarchive/Products/Applications/flowcyCut.app}"
 DMG_NAME="${DMG_NAME:-RxFilmStudio.dmg}"
 NOTARY_AUTH=(
   --apple-id "${APPLE_ID:?Missing notarization Apple ID}"

@@ -49,3 +49,11 @@ nonisolated enum CaptionTranslationEngineKind: String, CaseIterable, Identifiabl
         return [engineName, model].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
+
+#if FILM_CORE
+nonisolated enum CaptionTranslationAvailability {
+    static func displayName(_ code: String) -> String {
+        Locale.current.localizedString(forIdentifier: code) ?? code
+    }
+}
+#endif

@@ -143,7 +143,7 @@ final class StandaloneAuth: CoreAuthProvider {
                   let callback = URLComponents(string: String(parts[1])), callback.path == "/callback",
                   let items = callback.queryItems, items.first(where: { $0.name == "state" })?.value == state,
                   let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty else { continue }
-            let reply = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/plain\r\n\r\nReturn to Film Studio CLI to finish signing in."
+            let reply = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/plain\r\n\r\nReturn to flowcyCut CLI to finish signing in."
             _ = reply.withCString { write(connection, $0, reply.utf8.count) }
             return (code, redirect)
         }

@@ -37,7 +37,7 @@ struct BlenderMCPTests {
                 #expect(AgentToolPolicy.allows(name, policy: policy))
             }
             let remotion = try #require(tools.first { $0.name == "remotion_write_file" })
-            let routing = "Use Film Studio's 3D film tools for new 3D scenes"
+            let routing = "Use flowcyCut's 3D film tools for new 3D scenes"
             #expect(remotion.description.contains(routing))
             for prefix in ["", "mcp__\(AgentMCPBridge.serverKey)__"] {
                 let prompt = AgentPrompts.context(

@@ -56,7 +56,7 @@ struct BlenderExportSnapshot {
             guard let asset = try reader.fetch(descriptor).first ?? pending, asset.isBlender else { continue }
             guard let url = asset.resolveURL(), let link = asset.blenderLink, let movie = link.movie,
                   let file = BlenderFingerprint(url), file.size == movie.byteCount else {
-                throw BlenderFailure("Render “\(asset.name)” in Film Studio before exporting. Its rendered movie is unavailable.")
+                throw BlenderFailure("Render “\(asset.name)” in flowcyCut before exporting. Its rendered movie is unavailable.")
             }
             try movie.scene.validate()
             guard movie.timing == BlenderTiming(movie.scene, frameCount: movie.scene.frameCount) else {

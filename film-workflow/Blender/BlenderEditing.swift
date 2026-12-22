@@ -198,7 +198,7 @@ struct BlenderEditingHost: ViewModifier {
             .sheet(item: $editing.creation) { request in
                 BlenderCreationSheet(sequence: sequence, groupID: request.groupID) { asset in
                     state.select(asset.libraryItemID)
-                    editing.open(asset, in: state)
+                    if asset.isBlender { editing.open(asset, in: state) }
                 }
             }
             .sheet(isPresented: $editing.setup, onDismiss: {

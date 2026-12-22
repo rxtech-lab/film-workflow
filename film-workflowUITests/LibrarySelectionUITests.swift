@@ -93,6 +93,18 @@ final class LibrarySelectionUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    @MainActor
+    func test3DFilmEngineChoice() throws {
+        let app = try launchFilm()
+        emptySpace(in: app).rightClick()
+        app.menuItems["New"].hover()
+        app.menuItems["3D"].click()
+        XCTAssertTrue(app.buttons["blender.create"].waitForExistence(timeout: 8))
+        app.radioButtons["RealityKit"].firstMatch.click()
+        XCTAssertTrue(app.buttons["reality.render"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.images["RealityKit preview"].waitForExistence(timeout: 15))
+    }
+
     // MARK: - Steps
 
     /// Clicks a card's frames, where most of it is and where a click naturally

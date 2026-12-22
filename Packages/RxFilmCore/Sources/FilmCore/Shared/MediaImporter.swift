@@ -9,6 +9,7 @@ import SwiftData
 /// looks the same however it arrived.
 @MainActor
 enum MediaImporter {
+    #if os(macOS)
     /// Stage the entire selection before inserting any rows. A failed import
     /// can then retry without duplicating previously linked scenes.
     static func prepare(url: URL, kind: ImportedAssetKind, name: String, groupID: UUID?,
@@ -36,6 +37,8 @@ enum MediaImporter {
         context.insert(asset)
         return asset
     }
+
+    #endif
 
     /// Fills in dimensions, duration and the poster frame from the media itself.
     static func probe(_ asset: ImportedAsset, mediaURL: URL, kind: ImportedAssetKind, storage: ProjectStorage) async {

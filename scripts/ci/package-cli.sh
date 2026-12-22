@@ -1,7 +1,7 @@
 #!/bin/bash
 # Stage the CLI without the editor, reusing the archive's signed tools and resources.
 set -euo pipefail
-src="${APP_PATH:-output/output.xcarchive/Products/Applications/film-workflow.app}/Contents"
+src="${APP_PATH:-output/output.xcarchive/Products/Applications/flowcyCut.app}/Contents"
 out="${CLI_OUTPUT:-output/cli}"
 app="$out/FilmStudioCore.app"
 : "${SIGNING_CERTIFICATE_NAME:?Set the signing identity or - for local testing}"

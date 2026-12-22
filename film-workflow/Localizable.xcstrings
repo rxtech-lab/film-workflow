@@ -4194,7 +4194,7 @@
     "Choose a Plan" : {
 
     },
-    "Choose a plan to use RxFilm Studio." : {
+    "Choose a plan to use flowcyCut." : {
 
     },
     "Choose a project from the sidebar or create a new one." : {
@@ -4219,12 +4219,12 @@
         }
       }
     },
-    "Choose a release to install in Film Studio’s Application Support folder." : {
+    "Choose a release to install in flowcyCut’s Application Support folder." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择要安装到 Film Studio 应用支持目录中的版本。"
+            "value" : "选择要安装到 flowcyCut 应用支持目录中的版本。"
           }
         }
       }
@@ -7853,30 +7853,30 @@
         }
       }
     },
-    "Film Studio installs and runs this third-party ACP client on your Mac." : {
+    "flowcyCut installs and runs this third-party ACP client on your Mac." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Film Studio 会在你的 Mac 上安装并运行这个第三方 ACP 客户端。"
+            "value" : "flowcyCut 会在你的 Mac 上安装并运行这个第三方 ACP 客户端。"
           }
         }
       }
     },
-    "Film Studio opens linked scenes in this app and renders them in the background. Test Connection checks the version and renders a small frame." : {
+    "flowcyCut opens linked scenes in this app and renders them in the background. Test Connection checks the version and renders a small frame." : {
 
     },
-    "Film Studio will remove %@ and its managed files." : {
+    "flowcyCut will remove %@ and its managed files." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Film Studio 将移除 %@ 及其托管文件。"
+            "value" : "flowcyCut 将移除 %@ 及其托管文件。"
           }
         }
       }
     },
-    "Film Studio, Lyric Studio and RxCode reuse matching model weights on this Mac." : {
+    "flowcyCut, Lyric Studio and RxCode reuse matching model weights on this Mac." : {
 
     },
     "Filter" : {
@@ -9135,7 +9135,7 @@
     "I’ve Completed the Purchase" : {
 
     },
-    "If macOS asks you to quit and reopen RxFilmStudio, save your film and reopen the app. Access may not take effect until then." : {
+    "If macOS asks you to quit and reopen flowcyCut, save your film and reopen the app. Access may not take effect until then." : {
 
     },
     "If the configured port is in use, the next free port (up to base+9) will be used instead. The actual port is shown below." : {
@@ -9402,7 +9402,7 @@
         }
       }
     },
-    "In System Settings → Privacy & Security → %@, enable RxFilmStudio." : {
+    "In System Settings → Privacy & Security → %@, enable flowcyCut." : {
 
     },
     "In This Film" : {
@@ -9539,6 +9539,9 @@
           }
         }
       }
+    },
+    "Install Command-Line Tool…" : {
+
     },
     "Install in" : {
 
@@ -10471,12 +10474,12 @@
         }
       }
     },
-    "Lyric Studio will need to download this model again to use it. Files shared with other models and copies imported into Film Studio are kept." : {
+    "Lyric Studio will need to download this model again to use it. Files shared with other models and copies imported into flowcyCut are kept." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyric Studio 需要重新下载此模型才能再次使用。其他模型共用的文件以及已导入 Film Studio 的副本都会保留。"
+            "value" : "Lyric Studio 需要重新下载此模型才能再次使用。其他模型共用的文件以及已导入 flowcyCut 的副本都会保留。"
           }
         }
       }
@@ -11464,12 +11467,12 @@
         }
       }
     },
-    "New in RxFilmStudio" : {
+    "New in flowcyCut" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RxFilmStudio 新功能"
+            "value" : "flowcyCut 新功能"
           }
         }
       }
@@ -15608,7 +15611,7 @@
         }
       }
     },
-    "RxFilm Studio needs your RxLab account to check your subscription." : {
+    "flowcyCut needs your RxLab account to check your subscription." : {
 
     },
     "RxFilm subscription" : {
@@ -15632,7 +15635,7 @@
         }
       }
     },
-    "RxFilmStudio" : {
+    "flowcyCut" : {
 
     },
     "RxLab account" : {
@@ -15771,6 +15774,9 @@
           }
         }
       }
+    },
+    "Save My Draft" : {
+
     },
     "Save these settings without starting any outputs" : {
 
@@ -18715,7 +18721,7 @@
     "This build does not include the MLX worker, so models can be installed but not used yet." : {
 
     },
-    "This build of Film Studio does not include the MLX video worker." : {
+    "This build of flowcyCut does not include the MLX video worker." : {
 
     },
     "This caption and its translations will be permanently deleted from the current version." : {
@@ -18821,7 +18827,7 @@
         }
       }
     },
-    "This deletes the model and any partial download from Film Studio. Other apps’ files and generated videos are kept." : {
+    "This deletes the model and any partial download from flowcyCut. Other apps’ files and generated videos are kept." : {
 
     },
     "This effect cannot be loaded: %@" : {
@@ -20146,7 +20152,7 @@
     "Use 4–16,384 px, 1–240 fps and 1–1,048,574 frames." : {
 
     },
-    "Use a download from another app or choose a model folder. Film Studio keeps an independent copy and shares disk space on APFS." : {
+    "Use a download from another app or choose a model folder. flowcyCut keeps an independent copy and shares disk space on APFS." : {
 
     },
     "Use a fixed seed" : {
@@ -20271,6 +20277,9 @@
 
     },
     "Use saved key or enter a new one" : {
+
+    },
+    "Use Saved Version" : {
 
     },
     "Use terms as a spelling hint when transcribing" : {
@@ -20811,12 +20820,12 @@
         }
       }
     },
-    "Welcome to RxFilmStudio" : {
+    "Welcome to flowcyCut" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "欢迎使用 RxFilmStudio"
+            "value" : "欢迎使用 flowcyCut"
           }
         }
       }

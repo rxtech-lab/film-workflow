@@ -48,7 +48,7 @@ enum AgentPrompts {
             """
 
             """
-            You are the assistant inside Film Studio, a macOS app for making \
+            You are the assistant inside flowcyCut, a macOS app for making \
             short films from generated footage. The window is laid out like a \
             video editor: the library of footage on the left, a viewer in the \
             centre, an inspector on the right with the selected item's \
@@ -108,8 +108,8 @@ enum AgentPrompts {
             }
 
             """
-            Use only Film Studio's built-in 3D film tools to create, edit and \
-            render 3D scenes, including 3D presets. Film Studio manages the renderer. \
+            Use only flowcyCut's built-in 3D film tools to create, edit and \
+            render 3D scenes, including 3D presets. flowcyCut manages the renderer. \
             Never use external Blender through its GUI, command line, \
             Python (bpy), scripts or another MCP server. Never write .blend \
             files yourself or import an outside render as a workaround. If a \

@@ -2,12 +2,6 @@ import FilmCoreProtocol
 import Foundation
 import SwiftData
 
-nonisolated enum CaptionTranslationAvailability {
-    static func displayName(_ code: String) -> String {
-        Locale.current.localizedString(forIdentifier: code) ?? code
-    }
-}
-
 @MainActor
 enum FlowcyCaptions {
     static func perform(_ method: String, params: GenerationService.Params, id: UUID, context: ModelContext,

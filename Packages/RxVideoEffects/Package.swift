@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "RxVideoEffects",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
         .library(name: "VideoEffectsCore", targets: ["VideoEffectsCore"]),
         .library(name: "VideoEffectsUI", targets: ["VideoEffectsUI"]),

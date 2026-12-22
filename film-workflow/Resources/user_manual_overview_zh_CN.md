@@ -48,7 +48,7 @@ Application Support 目录内。除非你自己导出，否则不会往「文稿
 
 ## 开始之前
 
-在**设置 › 账户**中登录 RxLab 账户。生成图像、视频、音乐和旁白需要有效的 Flowcy 订阅。需要订阅时，Film Studio 会打开 Flowcy 账单页面。订阅后，返回应用并再次生成。也可以在**设置 › AI Provider** 中打开 **Manage Flowcy subscription**。
+在**设置 › 账户**中登录 RxLab 账户。生成图像、视频、音乐和旁白需要有效的 Flowcy 订阅。需要订阅时，flowcyCut 会打开 Flowcy 账单页面。订阅后，返回应用并再次生成。也可以在**设置 › AI Provider** 中打开 **Manage Flowcy subscription**。
 
 云端聊天和转写由 Flowcy 按使用量计费。可在**账户**中查看过去 5 小时、7 天和 30 天各自的额度使用百分比。没有限额的时段会显示为**无上限**。聊天也可以使用在 **AI Provider** 中配置的 OpenAI 兼容端点，密钥保存在系统钥匙串中。
 

@@ -47,7 +47,7 @@ struct WelcomeWindowView: View {
                     .frame(width: 60, height: 60)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("RxFilmStudio")
+                    Text("flowcyCut")
                         .font(.system(size: 24, weight: .bold, design: .rounded))
                     Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                         .font(.caption)

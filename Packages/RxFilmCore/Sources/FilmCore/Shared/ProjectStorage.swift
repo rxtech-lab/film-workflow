@@ -77,7 +77,13 @@ nonisolated final class ProjectStorage: Sendable {
     // MARK: - Path resolution
 
     func absoluteURL(for relativePath: String) -> URL {
-        packageURL.appendingPathComponent(relativePath)
+        #if os(iOS)
+        // Imported films are self-contained. Never resolve a stored path into a sibling film.
+        guard !relativePath.split(separator: "/").contains("..") else {
+            return packageURL.appendingPathComponent(".invalid-media-path")
+        }
+        #endif
+        return packageURL.appendingPathComponent(relativePath)
     }
 
     /// Package-relative path for a URL inside the package, or nil.

@@ -42,7 +42,7 @@ struct ExternalEditorSettingsView: View {
             } header: {
                 Text("Blender")
             } footer: {
-                Text("Film Studio opens linked scenes in this app and renders them in the background. Test Connection checks the version and renders a small frame.")
+                Text("flowcyCut opens linked scenes in this app and renders them in the background. Test Connection checks the version and renders a small frame.")
             }
 
             Section {

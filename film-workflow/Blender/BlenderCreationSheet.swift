@@ -2,6 +2,11 @@ import SwiftData
 import SwiftUI
 
 struct BlenderCreationSheet: View {
+    enum Engine { case blender, realityKit }
+    @State private var engine: Engine
+    @State private var renderingRealityFilm = false
+    let sequence: SequenceProject?
+
     private enum Template: String, CaseIterable {
         case turntable, cube, empty
 
@@ -45,7 +50,9 @@ struct BlenderCreationSheet: View {
     let groupID: UUID?
     let created: (ImportedAsset) -> Void
 
-    init(sequence: SequenceProject?, groupID: UUID?, created: @escaping (ImportedAsset) -> Void) {
+    init(sequence: SequenceProject?, groupID: UUID?, engine: Engine = .blender, created: @escaping (ImportedAsset) -> Void) {
+        _engine = State(initialValue: engine)
+        self.sequence = sequence
         self.groupID = groupID
         self.created = created
         let fps = max(1, min(240, sequence?.fps ?? 30))
@@ -54,6 +61,23 @@ struct BlenderCreationSheet: View {
     }
 
     var body: some View {
+        VStack(spacing: 0) {
+            Picker("Engine", selection: $engine) {
+                Text("Blender").tag(Engine.blender)
+                Text("RealityKit").tag(Engine.realityKit)
+            }
+            .pickerStyle(.radioGroup).horizontalRadioGroupLayout().padding()
+            .disabled(creating != nil || renderingRealityFilm)
+            Divider()
+            switch engine {
+            case .blender: blenderForm
+            case .realityKit:
+                RealityFilmSheet(sequence: sequence, groupID: groupID, isRendering: $renderingRealityFilm, created: created)
+            }
+        }
+    }
+
+    private var blenderForm: some View {
         NavigationStack {
             Form {
                 Section {

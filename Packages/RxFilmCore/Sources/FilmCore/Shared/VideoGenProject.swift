@@ -176,6 +176,7 @@ nonisolated struct LocalRenderRecord: Codable, Equatable, Sendable {
     var failureMessage: String?
 }
 
+#if os(macOS)
 extension VideoGenProject {
     /// Take a private copy, including when the agent points to another take.
     @MainActor
@@ -192,3 +193,4 @@ extension VideoGenProject {
         }
     }
 }
+#endif

@@ -18,7 +18,7 @@ struct LocalModelImportSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Use a download from another app or choose a model folder. Film Studio keeps an independent copy and shares disk space on APFS.")
+                Text("Use a download from another app or choose a model folder. flowcyCut keeps an independent copy and shares disk space on APFS.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding()

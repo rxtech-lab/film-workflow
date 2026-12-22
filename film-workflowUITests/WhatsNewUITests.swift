@@ -128,7 +128,7 @@ final class WhatsNewUITests: XCTestCase {
         XCTAssertTrue(app.windows.firstMatch.waitForNonExistence(timeout: 5))
         showWhatsNew(in: app)
         XCTAssertTrue(close.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.windows["Welcome to RxFilmStudio"].exists)
+        XCTAssertTrue(app.windows["Welcome to flowcyCut"].exists)
         close.click()
     }
 

@@ -1,0 +1,68 @@
+name: FilmStudio
+options:
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  RxVideoEditor:
+    path: ../Packages/RxVideoEditor
+settings:
+  DEVELOPMENT_TEAM: P9KK452K8P
+  SWIFT_VERSION: "5.0"
+  SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+  TARGETED_DEVICE_FAMILY: "1,2"
+  GENERATE_INFOPLIST_FILE: YES
+targets:
+  FilmStudio:
+    type: application
+    productName: flowcyCut
+    platform: iOS
+    sources:
+      - FilmStudio
+      - ../film-workflow/RealityFilm
+      - ../appicon.icon
+      - path: ../Packages/RxFilmCore/Sources/FilmCore/Shared
+        excludes: [Flowcy, Motion, FilmColumns.swift, FilmMediaStaging.swift, FilmRecords.swift]
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Motion/DocumentMediaResolver.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/VideoThumbnailer.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionDomain.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionTokenizer.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionText.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionTranscript.swift
+    dependencies:
+      - package: RxVideoEditor
+        product: VideoEditorCore
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: rxlab.film-workflow.ios
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FILM_CORE"
+      ASSETCATALOG_COMPILER_APPICON_NAME: appicon
+      INFOPLIST_FILE: Info.plist
+      PRODUCT_NAME: flowcyCut
+      PRODUCT_MODULE_NAME: FilmStudio
+      INFOPLIST_KEY_CFBundleDisplayName: flowcyCut
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+      MARKETING_VERSION: 1.15.0
+      CURRENT_PROJECT_VERSION: 1
+  FilmStudioTests:
+    type: bundle.unit-test
+    platform: iOS
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: rxlab.film-workflow.ios.tests
+    sources: [Tests]
+    dependencies:
+      - target: FilmStudio
+  FilmStudioUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: rxlab.film-workflow.ios.uitests
+    sources: [UITests]
+    dependencies:
+      - target: FilmStudio
+schemes:
+  FilmStudio:
+    build:
+      targets:
+        FilmStudio: all
+    test:
+      targets: [FilmStudioTests, FilmStudioUITests]

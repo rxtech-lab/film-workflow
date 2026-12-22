@@ -8,20 +8,20 @@ if [[ $# != 3 || -z ${SIGNING_CERTIFICATE_NAME:-} ]]; then
 fi
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="$3"
-app="$out/Film Studio Validation.app"
+app="$out/flowcyCut Validation.app"
 extension="$app/Contents/PlugIns/FilmStudioFinalCutExtension.appex"
 bundle=rxlab.film-workflow.validation
 host="$app/Contents/Info.plist"
 permissions="$out/Validation.entitlements"
 extension_permissions="$root/FilmStudioFinalCutExtension/Workflow.entitlements"
-[[ -x "$1/Contents/MacOS/film-workflow" && -x "$2/Contents/MacOS/FilmStudioFinalCutExtension" ]]
+[[ -x "$1/Contents/MacOS/flowcyCut" && -x "$2/Contents/MacOS/FilmStudioFinalCutExtension" ]]
 mkdir "$out"
 ditto "$1" "$app"
 ditto "$2" "$extension"
 
 # The prototype must not handle documents, links or updates for the installed app.
 plutil -replace CFBundleIdentifier -string "$bundle" "$host"
-plutil -replace CFBundleDisplayName -string "Film Studio Validation" "$host"
+plutil -replace CFBundleDisplayName -string "flowcyCut Validation" "$host"
 plutil -replace CFBundleIdentifier -string "$bundle.finalcut" "$extension/Contents/Info.plist"
 for key in CFBundleDocumentTypes CFBundleURLTypes UTExportedTypeDeclarations UTImportedTypeDeclarations; do
     plutil -remove "$key" "$host" 2>/dev/null || true

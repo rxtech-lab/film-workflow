@@ -1,7 +1,7 @@
-# film-workflow
+# flowcyCut
 
-`film-workflow` (RxFilmStudio) is a macOS app for making short films from
-generated footage. It generates music, narration, captions, images, video
+flowcyCut runs on macOS, iPhone, iPhone Duo and iPad. The Mac app
+generates music, narration, captions, images, video
 clips and Remotion compositions, and assembles them on a timeline that renders
 to mp4 — laid out like Final Cut Pro: a footage library on the left, a viewer
 in the centre, an inspector with each workflow's parameters, Generate button
@@ -10,7 +10,30 @@ and versions on the right, and the sequence timeline along the bottom.
 Each film is a `.rxfilmstudio` package holding its own SwiftData store and all
 generated media. See `docs/document-package.md`.
 
-## Features
+## iPhone and iPad
+
+Open `iOS/FilmStudio.xcodeproj` or choose **FilmStudio** in the workspace.
+The app targets iOS and iPadOS 26 or later. Xcode 27.2 includes the Duo
+simulator and hinge APIs. The project is generated with
+`xcodegen generate --spec iOS/project.yml`.
+
+Create a film or use **Import Film** to edit a local copy from Files.
+Copy referenced media into the package on Mac before transferring it.
+In the library, import from Photos or Files and tap a take to append it.
+Select a clip to trim it, adjust framing or change volume. Pinch the
+timeline to zoom, tap the ruler to seek and use Export to share a movie.
+Use **Share Film** from My Films to send the editable package back.
+
+**3D Film** uses RealityKit on mobile. On Mac, choose **New → 3D** and
+select Blender or RealityKit. A RealityKit take includes its scene settings
+and a rendered movie. To change it, long-press the take on mobile or open
+its inspector on Mac and choose **Edit as New Take**.
+
+Streaming, AI generation, Blender authoring and live Remotion compositions
+require the Mac app. For mobile editing, use rendered movies in place of
+live compositions.
+
+## Mac features
 
 - One document per film: New/Open/Recent, Finder double-click, several films open at once
 - Footage kinds: Music (Lyria), Narration (Gemini/Azure TTS), Captions
@@ -47,7 +70,7 @@ generated media. See `docs/document-package.md`.
 
 - Apple Silicon Mac (ARM64); Debug builds and Release archives target ARM64.
 - macOS 26.2 or later with Xcode 26
-- An RxLab account with an active Flowcy subscription for image, video, music and narration generation. Film Studio opens Flowcy billing when a plan is needed. Flowcy meters hosted chat and transcription, and Settings › Account shows the percentage of each rolling allowance used.
+- An RxLab account with an active Flowcy subscription for image, video, music and narration generation. flowcyCut opens Flowcy billing when a plan is needed. Flowcy meters hosted chat and transcription, and Settings › Account shows the percentage of each rolling allowance used.
 
 ## Getting Started
 
@@ -102,7 +125,7 @@ Cutting a release:
    - uploads the DMG, `filmstudio-core-macos-arm64.zip` and `filmstudio-core.json`
      to the release and deploys the appcast to GitHub Pages.
 
-Users get the update on next launch, or via **RxFilmStudio → Check for
+Users get the update on next launch, or via **flowcyCut → Check for
 Updates...**.
 
 Dispatch with `gh workflow run create-release.yaml --ref main`. Check both runs

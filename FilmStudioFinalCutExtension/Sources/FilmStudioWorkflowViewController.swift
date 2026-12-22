@@ -22,7 +22,7 @@ private struct WorkflowPanel: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack {
-                Label("Film Studio", systemImage: "film.stack").font(.headline)
+                Label("flowcyCut", systemImage: "film.stack").font(.headline)
                 Spacer()
                 if let run {
                     Menu("Version \(run.revision)") {
@@ -55,7 +55,7 @@ private struct WorkflowPanel: View {
                 Text("Drag a clip into the browser or timeline.").foregroundStyle(.secondary)
             } else {
                 ContentUnavailableView("No test clips", systemImage: "film",
-                                       description: Text("Publish a test pair from Film Studio’s File menu."))
+                                       description: Text("Publish a test pair from flowcyCut’s File menu."))
             }
         }
         .padding(16)
