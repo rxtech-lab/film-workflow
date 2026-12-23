@@ -12,7 +12,7 @@ for helper in filmstudio-core MLXVideoWorker; do
   ditto "$src/MacOS/$helper" "$app/Contents/MacOS/$helper"
 done
 for resource in MotionSwift_Motion{Compiler,Portable,Runtime}.bundle \
-    RxVideoEditor_VideoEditorCore.bundle RxVideoEffects_VideoEffectsCore.bundle \
+    RxVideoEditor_VideoEditorCore.bundle RxVideoEditor_VideoEffectsCore.bundle \
     mlx-swift_Cmlx.bundle {Wan,Diffusers}{Dependencies.txt,Worker.py} WanCheckpoints.json; do
   ditto "$src/Resources/$resource" "$app/Contents/Resources/$resource"
 done

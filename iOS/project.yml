@@ -4,7 +4,8 @@ options:
     iOS: "26.0"
 packages:
   RxVideoEditor:
-    path: ../Packages/RxVideoEditor
+    url: https://github.com/rxtech-lab/RxVideoEditor
+    minorVersion: 0.1.0
   RxAgentSDK:
     url: https://github.com/rxtech-lab/RxAgentSDK
     minVersion: 1.0.0

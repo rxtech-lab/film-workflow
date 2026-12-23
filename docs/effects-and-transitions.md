@@ -46,7 +46,8 @@ tab. Selecting ordinary footage returns to that preference.
 
 ## Rendering and persistence
 
-`RxVideoEffects` supplies definitions and reusable controls. `RxVideoEditor`
+In the [RxVideoEditor](https://github.com/rxtech-lab/RxVideoEditor) package,
+`VideoEffectsCore` and `VideoEffectsUI` supply definitions and reusable controls. `VideoEditorCore`
 owns timeline instances, attachments and atomic operations. Clip effects are
 ordered arrays; transitions are timeline instances that reference clip IDs.
 Older documents decode both collections as empty. Unrecognized definitions and

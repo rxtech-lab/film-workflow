@@ -120,7 +120,6 @@
 		058401AED7512586D391FDDA /* VideoThumbnailer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoThumbnailer.swift; sourceTree = "<group>"; };
 		085A831A0F3210B53BB1D614 /* MusicProject.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicProject.swift; sourceTree = "<group>"; };
 		0A6C6F0FA175A444E5EE103E /* FlowcyCutMobileUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = FlowcyCutMobileUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		0D47B3F8DCA9344B7EBF2BEF /* RxVideoEditor */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RxVideoEditor; path = ../Packages/RxVideoEditor; sourceTree = SOURCE_ROOT; };
 		104707E2718AC831A4BD355B /* GeneratedVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneratedVideo.swift; sourceTree = "<group>"; };
 		1076BAFAFE944AB960C204E9 /* LyriaTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyriaTypes.swift; sourceTree = "<group>"; };
 		110E8245A49B5D6928212BCE /* FilmStudioUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmStudioUITests.swift; sourceTree = "<group>"; };
@@ -362,14 +361,6 @@
 			path = ../Packages/RxFilmCore/Sources/FilmCore/Shared;
 			sourceTree = "<group>";
 		};
-		8657487308418C15441F0C4B /* Packages */ = {
-			isa = PBXGroup;
-			children = (
-				0D47B3F8DCA9344B7EBF2BEF /* RxVideoEditor */,
-			);
-			name = Packages;
-			sourceTree = "<group>";
-		};
 		88AC9C88A2D8448FAEE816BB /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -389,7 +380,6 @@
 				1DA69AA1A28E36DA8CF6BFF9 /* FilmStudio */,
 				5DAE285348DD1FCBCA59EC07 /* Flowcy */,
 				29575CD1F27B68975125E376 /* Motion */,
-				8657487308418C15441F0C4B /* Packages */,
 				E24B17C2FA746AE403D2E89B /* RealityFilm */,
 				70E4616D48387ECE7258285A /* Shared */,
 				E66B0F588D4874B13FB4BD68 /* Tests */,
@@ -530,7 +520,7 @@
 			packageReferences = (
 				FDEB21713C42408A72CC9C88 /* XCRemoteSwiftPackageReference "RxAgentSDK" */,
 				0F9D57941F950B6667FE2EA9 /* XCRemoteSwiftPackageReference "RxAuthSwift" */,
-				7C87D47309406F2B0DEA65DB /* XCLocalSwiftPackageReference "../Packages/RxVideoEditor" */,
+				CBEFDEF28FF410BE94A4F80B /* XCRemoteSwiftPackageReference "RxVideoEditor" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 88AC9C88A2D8448FAEE816BB /* Products */;
@@ -960,13 +950,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		7C87D47309406F2B0DEA65DB /* XCLocalSwiftPackageReference "../Packages/RxVideoEditor" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../Packages/RxVideoEditor;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
 		0F9D57941F950B6667FE2EA9 /* XCRemoteSwiftPackageReference "RxAuthSwift" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -974,6 +957,14 @@
 			requirement = {
 				kind = exactVersion;
 				version = 1.3.1;
+			};
+		};
+		CBEFDEF28FF410BE94A4F80B /* XCRemoteSwiftPackageReference "RxVideoEditor" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rxtech-lab/RxVideoEditor";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.1.0;
 			};
 		};
 		FDEB21713C42408A72CC9C88 /* XCRemoteSwiftPackageReference "RxAgentSDK" */ = {
@@ -1005,6 +996,7 @@
 		};
 		B3340FA509BBB51AC5913A5C /* VideoEditorCore */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = CBEFDEF28FF410BE94A4F80B /* XCRemoteSwiftPackageReference "RxVideoEditor" */;
 			productName = VideoEditorCore;
 		};
 /* End XCSwiftPackageProductDependency section */

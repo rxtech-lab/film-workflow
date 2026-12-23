@@ -73,7 +73,7 @@ first tags.
 - Fonts are registered in the process at launch and after install
   (`MarketplaceFonts`), so they appear in the caption Text Style picker.
 - Effects and transitions are JSON descriptors over a built-in Core Image
-  filter (`CIFilterModifierDescriptor` in `RxVideoEffects`). `InstalledModifierLoader`
+  filter (`CIFilterModifierDescriptor` in `VideoEffectsCore`). `InstalledModifierLoader`
   validates each one against the filters this system has and merges them into
   `ModifierCatalog.current`, so they show up in the Effects & Transitions
   browser with their own preview still.

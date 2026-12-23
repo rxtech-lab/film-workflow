@@ -64,11 +64,11 @@ live compositions.
 - `film-workflow/` – app source (SwiftUI views, models, clients, document layer)
 - [MotionSwift v1.2.0](https://github.com/rxtech-lab/MotionSwift/releases/tag/v1.2.0) –
   native Remotion compiler, renderer and element editor, linked as a pinned Swift package
-- `Packages/RxVideoEditor/` – the video editor package: `VideoEditorCore`
+- [RxVideoEditor](https://github.com/rxtech-lab/RxVideoEditor) – the video editor, a Swift package shared with other apps: `VideoEditorCore`
   (timeline model, the MotionSwift sequence composer and processor, and the AVFoundation
   compositor kept as a fallback) and `VideoEditorUI`
   (timeline, viewer, inspectors)
-- `film-workflowTests/` – app unit tests; `Packages/RxVideoEditor/Tests` – package tests
+- `film-workflowTests/` – app unit tests; `Packages/RxFilmCore/Tests` – package tests
 - `film-workflow.xcodeproj/` – Xcode project
 - `scripts/ci/` – release scripts (signing, notarization, Sparkle appcast)
 - `Info.plist` – extra keys merged into the generated Info.plist (Sparkle feed, document types)
@@ -102,7 +102,7 @@ is useful for unattended debug launches.
 
 ```bash
 xcodebuild test -project film-workflow.xcodeproj -scheme FlowcyCut -destination 'platform=macOS' -only-testing:FlowcyCutTests
-swift test --package-path Packages/RxVideoEditor
+swift test --package-path Packages/RxFilmCore
 ```
 
 ## Releases & Auto-Update

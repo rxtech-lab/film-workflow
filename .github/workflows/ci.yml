@@ -24,19 +24,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
   test-video-editor:
+    # main requires a check with this name.
     name: Test RxVideoEditor package
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v7
 
-      - name: Run package tests
-        run: swift test --package-path Packages/RxVideoEditor --no-parallel
-
       - name: Test film core package
         run: swift test --package-path Packages/RxFilmCore --no-parallel
-
-      - name: Test effects package
-        run: swift test --package-path Packages/RxVideoEffects --no-parallel
 
   sign-macos:
     name: Sign macOS App

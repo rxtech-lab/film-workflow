@@ -23,7 +23,7 @@ struct RecordingCaptureTests {
         let screenID = UUID()
         let audioID = UUID()
         let movie = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "Packages/RxVideoEditor/Sources/VideoEditorCore/Resources/blank.mov")
+            .appending(path: "scripts/fixtures/blank.mov")
         let relative = "Media/ScreenRecordings/\(screen.id)/\(screenID)/screen.mov"
         do {
             let screenCapture = try await RecordingCapture.begin(document, operationID: screenID, under: root)

@@ -43,7 +43,7 @@ def verify_flush(film):
 
 def edit_pass(root, launch, invoke, render):
     """Exercise SwiftData and editing after real process boundaries."""
-    movie = Path(__file__).resolve().parents[1] / "Packages/RxVideoEditor/Sources/VideoEditorCore/Resources/blank.mov"
+    movie = Path(__file__).with_name("fixtures") / "blank.mov"
     film = root / "Refinement.rxfilmstudio"
     film_id = str(uuid.uuid4()).upper()
     created = invoke("film", "create", "--film", film, "--film-id", film_id)

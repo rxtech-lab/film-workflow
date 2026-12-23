@@ -52,8 +52,7 @@ class Flowcy(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/video":
-            return self.respond((Path(__file__).resolve().parents[1] /
-                "Packages/RxVideoEditor/Sources/VideoEditorCore/Resources/blank.mov").read_bytes())
+            return self.respond((Path(__file__).with_name("fixtures") / "blank.mov").read_bytes())
         if self.path == "/music":
             return self.respond(audio_sample())
         if not self.authorize():

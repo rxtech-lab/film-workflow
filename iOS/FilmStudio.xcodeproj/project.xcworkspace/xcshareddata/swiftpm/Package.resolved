@@ -1,5 +1,5 @@
 {
-  "originHash" : "ee7158912d704b29d28858c711588dba888d2cf88632b0e1f6c8fc6b9414606d",
+  "originHash" : "85187fb3402a6c8b8bd137c3eb03a933299201276f0405a56adc90ed2c3a2415",
   "pins" : [
     {
       "identity" : "h",
@@ -26,6 +26,15 @@
       "state" : {
         "revision" : "c917e47df83292b9f4d6d03a80218d33da8f4886",
         "version" : "1.3.1"
+      }
+    },
+    {
+      "identity" : "rxvideoeditor",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rxtech-lab/RxVideoEditor",
+      "state" : {
+        "revision" : "b4a85f8b559f3e2d1761f784443b3993e70ea719",
+        "version" : "0.1.0"
       }
     },
     {
