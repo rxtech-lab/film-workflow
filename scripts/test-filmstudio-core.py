@@ -175,6 +175,37 @@ def edit_pass(root, launch, invoke, render):
             assert Path(screenshot["path"]).read_bytes().startswith(b"\x89PNG")
             print("Remotion screenshot passed", flush=True)
 
+            # Split a composition into files. A file that doesn't compile is kept and repaired in place.
+            target = {"footageID": item["id"]}
+            listed = call("remotion.readFiles", target)["files"]
+            assert {"src/Composition.tsx", "src/Root.tsx", "src/index.ts"} <= {f["path"] for f in listed}, listed
+            entry = next(f["source"] for f in listed if f["path"] == "src/Composition.tsx")
+            head = entry[:entry.index("export const MyComposition")]
+            files = [
+                {"path": "src/theme.ts", "source": "export const accent = '#ff0000';\n"},
+                {"path": "src/scenes/City.tsx", "source": "import {AbsoluteFill} from 'remotion';\nimport {accent} from '../theme';\n"
+                 "const scale = 1;\nexport const City = () => <AbsoluteFill style={{backgroundColor: accent, opacity: scale}}>;\n"},
+                {"path": "src/Composition.tsx", "source": "import {City} from './scenes/City';\n" + head
+                 + "const scale = 2;\nexport const MyComposition = () => scale === 2 ? <City /> : null;\n"},
+            ]
+            before = call("document.snapshot")["revision"]
+            assert call("remotion.writeFiles", dict(target, files=files))["paths"] == [f["path"] for f in files]
+            shot = dict(target, frame=0, outputDir=str(root))
+            failure = call("remotion.screenshot", shot, -32603)
+            assert "City.tsx" in failure["message"], failure
+            assert call("remotion.readFiles", dict(target, paths=["src/scenes/City.tsx"]))["files"] == [files[1]]
+            call("remotion.editFiles", dict(target, edits=[
+                {"path": "src/theme.ts", "oldString": "#ff0000", "newString": "#00ff00"},
+                {"path": "src/scenes/City.tsx", "oldString": "missing", "newString": ""}]), -32602)
+            assert call("remotion.readFiles", dict(target, paths=["src/theme.ts"]))["files"] == [files[0]]
+            invoke("remotion", "edit-files", "--film", film, "--footage-id", item["id"], "--edits", json.dumps([
+                {"path": "src/scenes/City.tsx", "oldString": "scale}}>;", "newString": "scale}} />;"}]))
+            assert Path(call("remotion.screenshot", shot)["path"]).read_bytes().startswith(b"\x89PNG")
+            row = call("document.snapshot")
+            assert row["revision"] > before and row["records"][item["id"]]["fields"]["compositionSource"] == files[2]["source"]
+            call("remotion.writeFiles", dict(target, files=[], deletePaths=["src/Composition.tsx"]), -32602)
+            print("Multiple composition files, failed compile, repair and atomic edits passed", flush=True)
+
         final = call("document.snapshot")
         call("session.disconnect")
         assert process.wait(timeout=5) == 0

@@ -58,6 +58,18 @@ filmstudio-core sequence render --film "$film" --sequence-id "$sequence" --outpu
 
 For targeted caption edits, find the caption ID in `footage list`, then use `caption list-segments --caption-id …` and `caption update-segment --caption-id … --segment-id … --text …`. Include `--film "$film"` with each command. Set `--language` on the relevant commands for localized cuts. Export captions using `caption export --path output.srt --caption-id …`.
 
+### Compositions with several files
+
+A composition's source is a small project below `src/`. `src/Composition.tsx` exports `MyComposition` and can import other files, such as `./theme` or `./scenes/City`. Three methods work on these files:
+
+| Method | Behavior |
+| --- | --- |
+| `remotion.readFiles` | Returns every source file, or only the given `paths`. |
+| `remotion.writeFiles` | Creates or replaces `files` (`[{path, source}]`) and removes `deletePaths`. |
+| `remotion.editFiles` | Applies `edits` (`[{path, oldString, newString}]`) in order. Each `oldString` must match exactly one place in its file. |
+
+Every call is applied completely or not at all. Files are saved without compiling them, so a file with a mistake stays in the project and can be repaired with a small edit. Use `remotion.screenshot` to compile the project and see its errors. These methods need `coreVersion` 1.16.0 or later.
+
 ### Auth, budgets and retries
 
 By default scripts read `FLOWCY_ACCESS_TOKEN`. The caller owns token refresh. Run `filmstudio-core auth login` for browser sign-in and specify `--auth standalone` on subsequent commands to use the CLI's own credentials. Model defaults can be set via `--models '{"image":"…","video":"…"}'`. Host clients send credentials only in the JSON-RPC connection, using `initialize` and `auth.setToken`.

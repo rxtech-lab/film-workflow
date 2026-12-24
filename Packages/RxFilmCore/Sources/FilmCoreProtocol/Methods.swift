@@ -35,7 +35,7 @@ public struct FilmMethod: Codable, Sendable {
             let type = parts.count == 2 ? String(parts[1]) : "string"
             var definition: [String: JSONValue] = ["type": .string(type)]
             if type == "array" {
-                let element = ["entityIDs", "segmentIDs"].contains(key) ? "string" : "object"
+                let element = ["entityIDs", "segmentIDs", "paths", "deletePaths"].contains(key) ? "string" : "object"
                 definition["items"] = .object(["type": .string(element)])
             }
             properties[key] = .object(definition)
@@ -98,6 +98,14 @@ public struct FilmMethod: Codable, Sendable {
               "footageID width?:integer height?:integer fps?:integer language? preserveAlpha?:boolean force?:boolean"),
         .init("remotion.screenshot", "Capture a composition frame.", changes: true, "footageID frame?:integer language? outputDir?"),
         .init("remotion.edit", "Replace the Composition.tsx source.", changes: true, "footageID source language?"),
+        .init("remotion.readFiles", "Read a composition's source files below src/. Omit paths to read all of them.",
+              "footageID paths?:array language?"),
+        .init("remotion.writeFiles", "Create or replace source files below src/, and delete deletePaths, as one change. "
+              + "Each entry of files is {path, source}. Files are saved without compiling them; use remotion.screenshot to check them.",
+              changes: true, "footageID files:array deletePaths?:array language?"),
+        .init("remotion.editFiles", "Edit source files below src/ as one change. Each entry of edits is {path, oldString, newString}, "
+              + "applied in order. oldString must match exactly one place. If one doesn't, no file changes.",
+              changes: true, "footageID edits:array language?"),
         .init("models.list", "List Flowcy models.", "capability?")
     ]
 

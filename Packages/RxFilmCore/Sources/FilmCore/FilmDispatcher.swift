@@ -127,7 +127,8 @@ final class FilmDispatcher {
                     mediaPaths = Set(files.map(\.path))
                 }
                 result = .object([:])
-            case "sequence.previewSnapshot", "sequence.render", "remotion.edit", "remotion.screenshot", "remotion.render":
+            case "sequence.previewSnapshot", "sequence.render", "remotion.edit", "remotion.screenshot", "remotion.render",
+                 "remotion.readFiles", "remotion.writeFiles", "remotion.editFiles":
                 var arguments = params
                 arguments["sequenceRevision"] = .int(version)
                 arguments["previewRevision"] = .int(previewRevisions[sequenceID, default: 0])

@@ -37,7 +37,8 @@ final class MotionService {
             throw RPCError.invalidParams("Expected a language code.")
         }
         switch method {
-        case "remotion.edit", "remotion.screenshot", "remotion.render":
+        case "remotion.edit", "remotion.screenshot", "remotion.render",
+             "remotion.readFiles", "remotion.writeFiles", "remotion.editFiles":
             return try await remotion(method, params: params, notify: notify)
         case "sequence.render", "sequence.previewSnapshot": break
         default: throw RPCError(-32601, "method.notFound")
@@ -139,28 +140,19 @@ final class MotionService {
         }
         let language = params["language"]?.string ?? project.activeLanguage
         let fm = FileManager.default
-        if method == "remotion.edit" {
-            guard let source = params["source"]?.string, !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                throw RPCError.invalidParams("A nonempty source is required.")
-            }
-            try RemotionRuntime.scaffold(at: project.projectDir, includeComposition: false)
-            let directory = try project.prepareTranslationDirectory(for: language)
-            let folder = directory.appendingPathComponent("src")
-            let url = folder.appendingPathComponent("Composition.tsx")
-            let previous = fm.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
-            try RemotionCodeBuilder.writeComposition(source: source, to: folder)
-            do {
-                project.upsertTranslation(languageCode: language, compositionSource: source)
-                try context.save()
-            } catch {
-                if let previous { try previous.write(to: url, options: .atomic) }
-                else { try? fm.removeItem(at: url) }
-                throw error
-            }
-            return .object(["footageID": .string(id.uuidString), "language": .string(language), "path": .string(url.path)])
+        if ["remotion.edit", "remotion.writeFiles", "remotion.editFiles"].contains(method) {
+            return try changeFiles(of: project, language: language, method: method, params: params)
         }
         let effective = project.effectiveLanguage(language)
-        _ = try MotionSequenceEngine.nestedProject(project, language: effective)
+        let sources = try MotionSequenceEngine.nestedProject(project, language: effective).files
+        if method == "remotion.readFiles" {
+            let paths = params["paths"]?.array?.compactMap(\.string) ?? sources.keys.sorted()
+            let files: [JSONValue] = try paths.map { path in
+                guard let source = sources[path] else { throw RPCError.invalidParams("File not found: \(path)") }
+                return .object(["path": .string(path), "source": .string(source)])
+            }
+            return .object(["footageID": .string(id.uuidString), "language": .string(effective), "files": .array(files)])
+        }
         if method == "remotion.render" {
             return try await renderProject(project, language: effective, params: params, notify: notify)
         }
@@ -178,6 +170,50 @@ final class MotionService {
         try Task.checkCancellation()
         try fm.moveItem(at: temporary, to: output)
         return .object(["footageID": .string(id.uuidString), "language": .string(effective), "path": .string(output.path)])
+    }
+
+    /// Files may not compile yet. The document keeps a copy of Composition.tsx, so save both or neither.
+    private func changeFiles(of project: RemotionProject, language: String, method: String, params: Parameters) throws -> JSONValue {
+        func text(_ item: JSONValue, _ key: String) throws -> String {
+            guard let value = item[key]?.string else { throw RPCError.invalidParams("Expected \(key) for each file.") }
+            return value
+        }
+        try RemotionRuntime.scaffold(at: project.projectDir, includeComposition: false)
+        let fm = FileManager.default
+        let original = project.projectDir.appendingPathComponent(CompositionFiles.entry)
+        if !fm.fileExists(atPath: original.path), !project.compositionSource.isEmpty {
+            try RemotionCodeBuilder.writeComposition(project: project, source: project.compositionSource)
+        }
+        let root = try project.prepareTranslationDirectory(for: language)
+        let composition = CompositionFiles(root: root)
+        var deleted: [String] = []
+        let files: [(path: String, source: String)]
+        switch method {
+        case "remotion.edit":
+            files = [(CompositionFiles.entry, try text(.object(params), "source"))]
+        case "remotion.writeFiles":
+            files = try (params["files"]?.array ?? []).map { (try text($0, "path"), try text($0, "source")) }
+            deleted = params["deletePaths"]?.array?.compactMap(\.string) ?? []
+        default:
+            files = try composition.edited((params["edits"]?.array ?? []).map {
+                .init(path: try text($0, "path"), oldString: try text($0, "oldString"), newString: try text($0, "newString"))
+            })
+        }
+        try composition.write(files, deleting: deleted) {
+            let entry = root.appendingPathComponent(CompositionFiles.entry)
+            let source = fm.fileExists(atPath: entry.path) ? try String(contentsOf: entry, encoding: .utf8) : ""
+            // Also marks the composition as changed when only other files were, so previews refresh.
+            project.upsertTranslation(languageCode: language, compositionSource: source)
+            try context.save()
+        }
+        var result: Parameters = ["footageID": .string(project.id.uuidString), "language": .string(language)]
+        if method == "remotion.edit" {
+            result["path"] = .string(root.appendingPathComponent(CompositionFiles.entry).path)
+        } else {
+            result["paths"] = .array(files.map { .string($0.path) })
+            result["deletedPaths"] = .array(deleted.map { .string($0) })
+        }
+        return .object(result)
     }
 
     private func pinProject(_ project: RemotionProject, language: String, in work: URL) throws -> URL {
