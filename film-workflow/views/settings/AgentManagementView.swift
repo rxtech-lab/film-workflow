@@ -106,7 +106,7 @@ struct AgentManagementView: View {
                 }
             }
             Button("Cancel", role: .cancel) {}
-        } message: { client in Text("Film Studio will remove \(client.name) and its managed files.") }
+        } message: { client in Text("FlowcyCut will remove \(client.name) and its managed files.") }
         .disabled(operation != nil)
         .overlay { if let operation { AgentOperationIndicator(title: operation) } }
         .overlay(alignment: .bottom) {

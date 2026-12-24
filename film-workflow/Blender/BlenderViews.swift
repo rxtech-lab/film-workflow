@@ -1,9 +1,11 @@
 import AppKit
 import SwiftData
 import SwiftUI
+import VideoEditorCore
 
 struct BlenderHost: ViewModifier {
     @Bindable var workspace: BlenderWorkspace
+    let editing: BlenderEditing
     let assets: [ImportedAsset]
     @State private var resume: BlenderWorkspace.Request?
 
@@ -12,10 +14,10 @@ struct BlenderHost: ViewModifier {
             .environment(workspace)
             .task(id: assets.map(\.id)) { await workspace.observe(assets) }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                if !assets.isEmpty { BlenderInstallationService.shared.refresh() }
+                if assets.contains(where: \.isBlender) { BlenderInstallationService.shared.refresh() }
             }
             .sheet(item: $workspace.setup, onDismiss: {
-                if let resume { workspace.perform(resume.action, on: resume.asset) }
+                if let resume { workspace.perform(resume.action, on: resume.asset, editing: editing) }
                 resume = nil
             }) { request in
                 BlenderSetupView { resume = request }
@@ -45,7 +47,7 @@ struct BlenderHost: ViewModifier {
                 get: { workspace.error != nil && !workspace.progressVisible }, set: { if !$0 { workspace.error = nil } }
             )) {
                 if let retry = workspace.retry {
-                    Button("Retry Render") { workspace.perform(retry.action, on: retry.asset) }
+                    Button("Retry Render") { workspace.perform(retry.action, on: retry.asset, editing: editing) }
                 }
                 Button("OK", role: .cancel) {}
             } message: { Text(workspace.error ?? "") }
@@ -100,9 +102,11 @@ struct BlenderClipActions: View {
             BlenderBadge()
             Spacer()
             Button("Edit 3D Scene", systemImage: "cube", action: edit)
-            Button("Open in Blender", systemImage: "arrow.up.forward.app") { workspace.perform(.open, on: asset) }
-                .labelStyle(.iconOnly).help("Open in Blender")
-                .accessibilityIdentifier("blender.clip.open")
+            if asset.isBlender {
+                Button("Open in Blender", systemImage: "arrow.up.forward.app") { workspace.perform(.open, on: asset) }
+                    .labelStyle(.iconOnly).help("Open in Blender")
+                    .accessibilityIdentifier("blender.clip.open")
+            }
         }.padding(12)
         Divider()
     }
@@ -120,28 +124,80 @@ struct BlenderInspector: View {
     @State private var showDetails = false
     private var workspace: BlenderWorkspace { context.document.blender }
 
+    private var sceneStatus: some View {
+        let status = workspace.status(asset)
+        return HStack {
+            BlenderBadge()
+            Spacer()
+            Text(status)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(status == "Ready" ? Color.secondary : Color.orange)
+                .accessibilityIdentifier("blender.status")
+        }
+    }
+
+    private var editButton: some View {
+        Button("Edit 3D Scene", systemImage: "cube") {
+            let clip = context.state.selectedClipID.flatMap { context.sequence?.timeline.clip(id: $0) }
+            context.state.blenderEditing.open(asset, in: context.state, clip: clip)
+        }
+        .accessibilityIdentifier("blender.file.edit")
+    }
+
+    private var renderButton: some View {
+        let active = workspace.job?.asset.id == asset.id
+        let title = active ? "Show Progress" : (asset.blenderLink?.failure != nil ? "Retry Render" : asset.canDrag ? "Render Again" : "Render")
+        return Button {
+            workspace.perform(.render, on: asset, editing: context.state.blenderEditing)
+        } label: {
+            Label(title, systemImage: active ? "chart.bar" : "film")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent).controlSize(.large).padding(12)
+        .disabled(workspace.inspecting == asset.id)
+        .accessibilityIdentifier("blender.render")
+    }
+
+    private var realitySettings: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                sceneStatus
+                Text(asset.name).font(.headline).lineLimit(2)
+                editButton
+                Divider()
+                LabeledContent("Engine", value: "RealityKit")
+                LabeledContent("Resolution", value: "\(asset.width) × \(asset.height)")
+                if let fps = asset.realityFrameRate {
+                    LabeledContent("Frame Rate", value: "\(fps) fps")
+                }
+                LabeledContent("Duration", value: "\(asset.durationSeconds.formatted()) s")
+                if asset.canDrag, let url = asset.resolveURL() {
+                    Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    if asset.realityNeedsRender {
+                        Text("Preview and export use the last successful render.").font(.caption).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text("Render the scene to add it to a sequence.").font(.caption).foregroundStyle(.secondary)
+                }
+            }.padding(16)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            if let link = asset.blenderLink {
-                let status = workspace.status(asset)
+            if asset.isRealityFilm {
+                realitySettings
+                Divider()
+                renderButton
+            } else if let link = asset.blenderLink {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        HStack {
-                            BlenderBadge()
-                            Spacer()
-                            Text(status)
-                                .font(.callout.weight(.medium))
-                                .foregroundStyle(status == "Ready" ? Color.secondary : Color.orange)
-                                .accessibilityIdentifier("blender.status")
-                        }
+                        sceneStatus
                         let path = asset.blenderSourceURL()?.path ?? asset.originalPath
                         Text(link.managedSource == nil ? (path as NSString).lastPathComponent : asset.name + ".blend").font(.headline)
                             .lineLimit(1).truncationMode(.middle).help(path)
                         HStack {
-                            Button("Edit 3D Scene", systemImage: "cube") {
-                                context.state.blenderEditing.open(asset, in: context.state)
-                            }
-                            .accessibilityIdentifier("blender.file.edit")
+                            editButton
                             Button("Open in Blender", systemImage: "arrow.up.forward.app") { workspace.perform(.open, on: asset) }
                                 .labelStyle(.iconOnly).help("Open in Blender")
                                 .accessibilityIdentifier("blender.file.open")
@@ -219,7 +275,7 @@ struct BlenderInspector: View {
                             }
                             Button("Import as Separate Asset…") { confirmSeparate = true }
                         }
-                        if link.movie != nil && asset.canDrag && (link.needsRender || status != "Ready") {
+                        if link.movie != nil && asset.canDrag && (link.needsRender || workspace.status(asset) != "Ready") {
                             Text("Preview and export use the last successful render.").font(.caption).foregroundStyle(.secondary)
                         }
                         Divider()
@@ -229,17 +285,7 @@ struct BlenderInspector: View {
                     }.padding(16)
                 }
                 Divider()
-                let active = workspace.job?.asset.id == asset.id
-                let title = active ? "Show Progress" : (link.failure != nil ? "Retry Render" : link.movie == nil ? "Render" : "Render Again")
-                Button {
-                    if active { workspace.progressVisible = true } else { workspace.perform(.render, on: asset) }
-                } label: {
-                    Label(title, systemImage: active ? "chart.bar" : "film")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent).controlSize(.large).padding(12)
-                .disabled(workspace.inspecting == asset.id)
-                .accessibilityIdentifier("blender.render")
+                renderButton
             } else {
                 ContentUnavailableView("Unreadable 3D Film Link", systemImage: "exclamationmark.triangle")
             }
@@ -413,7 +459,9 @@ private struct BlenderProgressSheet: View {
                 }.frame(height: 270).clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(spacing: 8) {
                     HStack {
-                        Text("Frame \(progress?.frame ?? 0) of \(progress?.total ?? job.asset.blenderLink?.scene?.frameCount ?? 0)")
+                        if let total = progress?.total ?? job.asset.blenderLink?.scene?.frameCount {
+                            Text("Frame \(progress?.frame ?? 0) of \(total)")
+                        }
                         Spacer()
                         Text(fraction, format: .percent.precision(.fractionLength(1))).bold()
                     }

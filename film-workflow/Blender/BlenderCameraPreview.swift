@@ -10,6 +10,11 @@ extension BlenderEditorSession {
     /// The editor works on the source language. A library language selection
     /// must never substitute another translation for the text being edited.
     var currentRender: (url: URL, scene: BlenderScene)? {
+        if let realityRevision {
+            guard !isDirty, let url = realityMovie(for: realityRevision),
+                  FileManager.default.isReadableFile(atPath: url.path) else { return nil }
+            return (url, design.scene)
+        }
         guard !isDirty, let sourceFingerprint, let link = asset.blenderLink,
               link.selected == design.scene.name, !link.needsRender, !link.incompatible,
               let movie = link.movie, movie.fingerprint == sourceFingerprint,

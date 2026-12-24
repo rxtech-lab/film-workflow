@@ -63,12 +63,16 @@ final class BlenderWorkspace {
     static func linkedAsset(for source: ClipSource, in context: ModelContext) -> ImportedAsset? {
         guard let (prefix, id) = DocumentMediaResolver.parse(source.id), prefix == .imported,
               let asset = try? context.fetch(FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })).first,
-              asset.isBlender else { return nil }
+              asset.is3DFilm else { return nil }
         return asset
     }
 
     func status(_ asset: ImportedAsset) -> String {
         if job?.asset.id == asset.id { return "Rendering" }
+        if asset.isRealityFilm {
+            guard asset.canDrag else { return asset.relativePath == nil ? "Not Rendered" : "Movie Missing" }
+            return asset.realityNeedsRender ? "Scene Changed" : "Ready"
+        }
         if sourceStates[asset.id] == .missing { return "Source Missing" }
         guard let link = asset.blenderLink else { return "Unreadable Link" }
         if inspecting == asset.id { return "Reading Scene" }
@@ -125,6 +129,7 @@ final class BlenderWorkspace {
 
     func observe(_ assets: [ImportedAsset]) async {
         self.assets = Dictionary(uniqueKeysWithValues: assets.map { ($0.id, $0) })
+        let assets = assets.filter(\.isBlender)
         guard !assets.isEmpty else { return }
         let service = BlenderInstallationService.shared
         await service.refresh().value
@@ -244,8 +249,19 @@ final class BlenderWorkspace {
         }
     }
 
-    func perform(_ action: Action, on asset: ImportedAsset) {
+    func perform(_ action: Action, on asset: ImportedAsset, editing: BlenderEditing? = nil) {
         guard asset.modelContext != nil, !asset.isDeleted else { return }
+        if action == .render, job?.asset.id == asset.id { progressVisible = true; return }
+        // A library menu or retry can be used while the timeline has a dirty
+        // scene. Render that window's edits only after the save succeeds.
+        if action == .render, let editing, let session = editing.session, session.asset.id == asset.id {
+            editing.save { [weak self] in self?.perform(.render, on: session.asset) }
+            return
+        }
+        if asset.isRealityFilm {
+            if action == .render { renderRealityFilm(asset) }
+            return
+        }
         if let resolveInstallation {
             perform(action, on: asset, installation: resolveInstallation())
             return
@@ -395,17 +411,43 @@ final class BlenderWorkspace {
         } catch { self.error = error.localizedDescription }
     }
 
+    private func renderRealityFilm(_ asset: ImportedAsset) {
+        guard Self.activeRender == nil else {
+            error = String(localized: "Another 3D render is running. Wait for it to finish or cancel it first.")
+            return
+        }
+        let id = UUID()
+        Self.activeRender = id
+        job = Job(id: id, asset: asset)
+        progressVisible = true
+        renderTask = Task {
+            defer { finishRender(id) }
+            do {
+                try await RealityFilmAuthoring.render(asset, id: id, preview: { [weak self] image in
+                    self?.job?.preview = NSImage(cgImage: image, size: .zero)
+                }) { job?.progress = $0 }
+                revision += 1
+            } catch {
+                guard !Task.isCancelled, !asset.isDeleted, asset.modelContext != nil else { return }
+                retry = Request(asset: asset, action: .render)
+                self.error = Self.summary(error.localizedDescription)
+            }
+        }
+    }
+
+    private func finishRender(_ id: UUID) {
+        if Self.activeRender == id { Self.activeRender = nil }
+        if job?.id == id {
+            job = nil
+            renderTask = nil
+            progressVisible = false
+        }
+    }
+
     private func render(_ asset: ImportedAsset, id: UUID, installation: BlenderInstallation,
                         url: URL, fingerprint: BlenderFingerprint, settings: BlenderLink, language: String? = nil) async {
         let quiet = job?.id == id && job?.quiet == true
-        defer {
-            if Self.activeRender == id { Self.activeRender = nil }
-            if job?.id == id {
-                job = nil
-                renderTask = nil
-                progressVisible = false
-            }
-        }
+        defer { finishRender(id) }
         guard !Task.isCancelled, let context = asset.modelContext, !asset.isDeleted else { return }
         var link = settings
         do {

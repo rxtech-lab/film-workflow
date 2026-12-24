@@ -14,17 +14,17 @@ struct FilmstripLayout {
     let length: CGFloat
     var rowCount: Int { max(1, Int(ceil(length / width))) }
 
-    init(duration: TimeInterval?, availableWidth: CGFloat, isTemporal: Bool, isBlender: Bool = false) {
+    init(duration: TimeInterval?, availableWidth: CGFloat, isTemporal: Bool, is3DFilm: Bool = false) {
         width = max(1, availableWidth)
-        let preferred = Self.preferredWidth(duration: duration, isTemporal: isTemporal, isBlender: isBlender)
+        let preferred = Self.preferredWidth(duration: duration, isTemporal: isTemporal, is3DFilm: is3DFilm)
         length = isTemporal ? preferred : min(width, preferred)
     }
 
-    static func preferredWidth(duration: TimeInterval?, isTemporal: Bool, isBlender: Bool = false) -> CGFloat {
+    static func preferredWidth(duration: TimeInterval?, isTemporal: Bool, is3DFilm: Bool = false) -> CGFloat {
         let seconds = duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 0
         // Sample short 3D shots every four seconds so their motion is visible
         // even when the default library scale would show just one poster.
-        let scale = isBlender ? posterWidth / 4 : pointsPerSecond
+        let scale = is3DFilm ? posterWidth / 4 : pointsPerSecond
         return isTemporal ? max(posterWidth, seconds * scale) : posterWidth
     }
 
@@ -58,7 +58,7 @@ struct FootageFilmstrip: View {
 
     var body: some View {
         let layout = FilmstripLayout(duration: duration, availableWidth: availableWidth,
-                                     isTemporal: temporal, isBlender: cell.isBlender)
+                                     isTemporal: temporal, is3DFilm: cell.is3DFilm)
         LazyVStack(alignment: .leading, spacing: 8) {
             ForEach(0..<layout.rowCount, id: \.self) { row in
                 strip(row: row, layout: layout)
@@ -130,7 +130,7 @@ struct FootageFilmstrip: View {
             .gesture(SpatialTapGesture().onEnded { tap in
                 skimFraction = nil
                 onSeek(layout.fraction(row: row, x: tap.location.x))
-            }, isEnabled: skimmable && !cell.isBlenderDraft)
+            }, isEnabled: skimmable && !cell.is3DDraft)
             .background {
                 if skimmable {
                     FilmstripSwipeSurface { delta in

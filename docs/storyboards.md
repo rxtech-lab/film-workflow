@@ -19,7 +19,7 @@ Use a scratch directory in `STORYBOARD_FIXTURES`. The integration test depends o
 
 ```sh
 bash scripts/storyboard-fixtures.sh "$STORYBOARD_FIXTURES"
-TEST_RUNNER_STORYBOARD_FIXTURES="$STORYBOARD_FIXTURES" xcodebuild -project film-workflow.xcodeproj -scheme film-workflow -destination 'platform=macOS,arch=arm64' -parallel-testing-enabled NO -only-testing:film-workflowTests/StoryboardTests test
+TEST_RUNNER_STORYBOARD_FIXTURES="$STORYBOARD_FIXTURES" xcodebuild -project film-workflow.xcodeproj -scheme FlowcyCut -destination 'platform=macOS,arch=arm64' -parallel-testing-enabled NO -only-testing:FlowcyCutTests/StoryboardTests test
 python3 scripts/check-storyboard-export.py "$STORYBOARD_FIXTURES"
 ```
 

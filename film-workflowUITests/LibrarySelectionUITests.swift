@@ -93,6 +93,42 @@ final class LibrarySelectionUITests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
     }
 
+    @MainActor
+    func test3DFilmEngineChoice() throws {
+        let app = try launchFilm()
+        emptySpace(in: app).rightClick()
+        app.menuItems["New"].hover()
+        app.menuItems["3D"].click()
+        XCTAssertTrue(app.buttons["blender.create"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.images["Blender preview"].waitForExistence(timeout: 15))
+        attach(app, name: "New 3D Film with Blender")
+        app.radioButtons["RealityKit"].firstMatch.click()
+        let create = app.buttons["reality.create"]
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.images["RealityKit preview"].waitForExistence(timeout: 15))
+        attach(app, name: "New 3D Film with RealityKit")
+
+        create.click()
+        let key = app.buttons["blender.keyframe"]
+        XCTAssertTrue(key.waitForExistence(timeout: 12), app.debugDescription)
+        XCTAssertTrue(app.buttons["blender.render"].exists)
+        attach(app, name: "RealityKit scene editor")
+        key.click()
+        let save = app.buttons["blender.save"]
+        XCTAssertTrue(save.isEnabled)
+        save.click()
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: false, timeout: 8))
+        app.buttons["blender.back"].click()
+        XCTAssertTrue(key.waitForNonExistence(timeout: 8))
+        let card = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier BEGINSWITH 'library.item.' AND label CONTAINS '3D Film'"
+        )).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 8), app.debugDescription)
+        card.doubleClick()
+        XCTAssertTrue(key.waitForExistence(timeout: 8))
+        XCTAssertFalse(save.isEnabled)
+    }
+
     // MARK: - Steps
 
     /// Clicks a card's frames, where most of it is and where a click naturally

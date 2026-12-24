@@ -1035,6 +1035,9 @@
         }
       }
     },
+    "%lld s" : {
+
+    },
     "%lld scenes" : {
 
     },
@@ -1186,15 +1189,8 @@
         }
       }
     },
-    "%lld×%lld · %@ fps" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld×%2$lld · %3$@ fps"
-          }
-        }
-      }
+    "%lld°" : {
+
     },
     "%lld×%lld · %lld fps" : {
       "localizations" : {
@@ -2447,6 +2443,9 @@
     "Animation · %lld keys" : {
 
     },
+    "Another 3D render is running. Wait for it to finish or cancel it first." : {
+
+    },
     "Aperture" : {
 
     },
@@ -3165,6 +3164,9 @@
     "Blender files (.blend) become 3D films and stay linked at their original location. Rendered movies are stored inside the film." : {
 
     },
+    "Blender preview" : {
+
+    },
     "Blender Required" : {
 
     },
@@ -3562,6 +3564,9 @@
 
     },
     "Camera access is required for Webcam recording." : {
+
+    },
+    "Camera and animation" : {
 
     },
     "Camera and Light" : {
@@ -4017,6 +4022,9 @@
     "Check that the installed Diffusers pipeline accepts the required inputs." : {
 
     },
+    "Check the output settings" : {
+
+    },
     "Checking a command…" : {
 
     },
@@ -4194,7 +4202,7 @@
     "Choose a Plan" : {
 
     },
-    "Choose a plan to use RxFilm Studio." : {
+    "Choose a plan to use FlowcyCut." : {
 
     },
     "Choose a project from the sidebar or create a new one." : {
@@ -4219,12 +4227,12 @@
         }
       }
     },
-    "Choose a release to install in Film Studio’s Application Support folder." : {
+    "Choose a release to install in FlowcyCut’s Application Support folder." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择要安装到 Film Studio 应用支持目录中的版本。"
+            "value" : "选择要安装到 FlowcyCut 应用支持目录中的版本。"
           }
         }
       }
@@ -6504,6 +6512,9 @@
     "Displayed Translation" : {
 
     },
+    "Distance" : {
+
+    },
     "Distribute Evenly" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6841,6 +6852,9 @@
           }
         }
       }
+    },
+    "Duration · %lld s" : {
+
     },
     "Duration (seconds)" : {
       "localizations" : {
@@ -7209,6 +7223,9 @@
     "Elements (%lld)" : {
 
     },
+    "Elevation" : {
+
+    },
     "Embedding captions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7228,6 +7245,9 @@
           }
         }
       }
+    },
+    "Empty scene" : {
+
     },
     "Enable MCP server" : {
       "localizations" : {
@@ -7853,32 +7873,6 @@
         }
       }
     },
-    "Film Studio installs and runs this third-party ACP client on your Mac." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Film Studio 会在你的 Mac 上安装并运行这个第三方 ACP 客户端。"
-          }
-        }
-      }
-    },
-    "Film Studio opens linked scenes in this app and renders them in the background. Test Connection checks the version and renders a small frame." : {
-
-    },
-    "Film Studio will remove %@ and its managed files." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Film Studio 将移除 %@ 及其托管文件。"
-          }
-        }
-      }
-    },
-    "Film Studio, Lyric Studio and RxCode reuse matching model weights on this Mac." : {
-
-    },
     "Filter" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7923,6 +7917,9 @@
           }
         }
       }
+    },
+    "Finish" : {
+
     },
     "Finish Captured Revision" : {
 
@@ -8020,6 +8017,38 @@
           }
         }
       }
+    },
+    "FlowcyCut" : {
+
+    },
+    "FlowcyCut installs and runs this third-party ACP client on your Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlowcyCut 会在你的 Mac 上安装并运行这个第三方 ACP 客户端。"
+          }
+        }
+      }
+    },
+    "FlowcyCut needs your RxLab account to check your subscription." : {
+
+    },
+    "FlowcyCut opens linked scenes in this app and renders them in the background. Test Connection checks the version and renders a small frame." : {
+
+    },
+    "FlowcyCut will remove %@ and its managed files." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FlowcyCut 将移除 %@ 及其托管文件。"
+          }
+        }
+      }
+    },
+    "FlowcyCut, Lyric Studio and RxCode reuse matching model weights on this Mac." : {
+
     },
     "Flute" : {
       "localizations" : {
@@ -9135,7 +9164,7 @@
     "I’ve Completed the Purchase" : {
 
     },
-    "If macOS asks you to quit and reopen RxFilmStudio, save your film and reopen the app. Access may not take effect until then." : {
+    "If macOS asks you to quit and reopen FlowcyCut, save your film and reopen the app. Access may not take effect until then." : {
 
     },
     "If the configured port is in use, the next free port (up to base+9) will be used instead. The actual port is shown below." : {
@@ -9402,7 +9431,7 @@
         }
       }
     },
-    "In System Settings → Privacy & Security → %@, enable RxFilmStudio." : {
+    "In System Settings → Privacy & Security → %@, enable FlowcyCut." : {
 
     },
     "In This Film" : {
@@ -9539,6 +9568,9 @@
           }
         }
       }
+    },
+    "Install Command-Line Tool…" : {
+
     },
     "Install in" : {
 
@@ -10471,12 +10503,12 @@
         }
       }
     },
-    "Lyric Studio will need to download this model again to use it. Files shared with other models and copies imported into Film Studio are kept." : {
+    "Lyric Studio will need to download this model again to use it. Files shared with other models and copies imported into FlowcyCut are kept." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyric Studio 需要重新下载此模型才能再次使用。其他模型共用的文件以及已导入 Film Studio 的副本都会保留。"
+            "value" : "Lyric Studio 需要重新下载此模型才能再次使用。其他模型共用的文件以及已导入 FlowcyCut 的副本都会保留。"
           }
         }
       }
@@ -11464,12 +11496,12 @@
         }
       }
     },
-    "New in RxFilmStudio" : {
+    "New in FlowcyCut" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RxFilmStudio 新功能"
+            "value" : "FlowcyCut 新功能"
           }
         }
       }
@@ -13506,6 +13538,9 @@
         }
       }
     },
+    "Preview time" : {
+
+    },
     "Preview truncated for display. The full transcript will still be generated." : {
       "localizations" : {
         "zh-Hans" : {
@@ -13515,6 +13550,9 @@
           }
         }
       }
+    },
+    "Preview unavailable" : {
+
     },
     "Preview video" : {
       "localizations" : {
@@ -14006,6 +14044,12 @@
       }
     },
     "Ready to record" : {
+
+    },
+    "RealityKit" : {
+
+    },
+    "RealityKit preview" : {
 
     },
     "REC" : {
@@ -14880,6 +14924,9 @@
     "Render the Remotion clips that need updating for this sequence's size. This prepares those clips without exporting the entire film." : {
 
     },
+    "Render the scene to add it to a sequence." : {
+
+    },
     "Render the sequence to create version 1." : {
       "localizations" : {
         "zh-Hans" : {
@@ -14934,6 +14981,9 @@
       }
     },
     "Rendering “%@” on this Mac. One local render runs at a time." : {
+
+    },
+    "Rendering %@" : {
 
     },
     "Rendering %lld item(s) in the background" : {
@@ -15608,9 +15658,6 @@
         }
       }
     },
-    "RxFilm Studio needs your RxLab account to check your subscription." : {
-
-    },
     "RxFilm subscription" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -15631,9 +15678,6 @@
           }
         }
       }
-    },
-    "RxFilmStudio" : {
-
     },
     "RxLab account" : {
       "localizations" : {
@@ -15771,6 +15815,9 @@
           }
         }
       }
+    },
+    "Save My Draft" : {
+
     },
     "Save these settings without starting any outputs" : {
 
@@ -17854,6 +17901,9 @@
     "Style edits here set the project's defaults. Use this button to copy them to the caption clips already on the timeline." : {
 
     },
+    "Subject" : {
+
+    },
     "Submitting…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18098,7 +18148,7 @@
         }
       }
     },
-    "The .blend file is saved inside this film. Edit objects and keyframes on the timeline, then render to use the footage in a sequence." : {
+    "The .blend file is saved inside this film." : {
 
     },
     "The %@ script and its generated audio takes will be deleted. The original narration stays untouched." : {
@@ -18544,6 +18594,9 @@
         }
       }
     },
+    "The scene opens in the 3D editor. Render it when you’re ready to add it to a sequence." : {
+
+    },
     "The selected model" : {
 
     },
@@ -18715,7 +18768,7 @@
     "This build does not include the MLX worker, so models can be installed but not used yet." : {
 
     },
-    "This build of Film Studio does not include the MLX video worker." : {
+    "This build of FlowcyCut does not include the MLX video worker." : {
 
     },
     "This caption and its translations will be permanently deleted from the current version." : {
@@ -18821,7 +18874,7 @@
         }
       }
     },
-    "This deletes the model and any partial download from Film Studio. Other apps’ files and generated videos are kept." : {
+    "This deletes the model and any partial download from FlowcyCut. Other apps’ files and generated videos are kept." : {
 
     },
     "This effect cannot be loaded: %@" : {
@@ -19675,6 +19728,12 @@
         }
       }
     },
+    "Turns" : {
+
+    },
+    "Turns · %@" : {
+
+    },
     "Turntable" : {
 
     },
@@ -19868,7 +19927,7 @@
     "Unsaved changes" : {
 
     },
-    "Untitled 3D Scene" : {
+    "Untitled 3D Film" : {
 
     },
     "Untitled Broadcast" : {
@@ -20146,7 +20205,7 @@
     "Use 4–16,384 px, 1–240 fps and 1–1,048,574 frames." : {
 
     },
-    "Use a download from another app or choose a model folder. Film Studio keeps an independent copy and shares disk space on APFS." : {
+    "Use a download from another app or choose a model folder. FlowcyCut keeps an independent copy and shares disk space on APFS." : {
 
     },
     "Use a fixed seed" : {
@@ -20237,6 +20296,9 @@
         }
       }
     },
+    "Use even dimensions from 64 to 4,096 px and 1–120 fps." : {
+
+    },
     "Use Film Footage…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -20271,6 +20333,9 @@
 
     },
     "Use saved key or enter a new one" : {
+
+    },
+    "Use Saved Version" : {
 
     },
     "Use terms as a spelling hint when transcribing" : {
@@ -20811,12 +20876,12 @@
         }
       }
     },
-    "Welcome to RxFilmStudio" : {
+    "Welcome to FlowcyCut" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "欢迎使用 RxFilmStudio"
+            "value" : "欢迎使用 FlowcyCut"
           }
         }
       }

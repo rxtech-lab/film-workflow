@@ -1,0 +1,91 @@
+name: FilmStudio
+options:
+  deploymentTarget:
+    iOS: "26.0"
+packages:
+  RxVideoEditor:
+    url: https://github.com/rxtech-lab/RxVideoEditor
+    minorVersion: 0.1.0
+  RxAgentSDK:
+    url: https://github.com/rxtech-lab/RxAgentSDK
+    minVersion: 1.0.0
+    maxVersion: 2.0.0
+  RxAuthSwift:
+    url: https://github.com/rxtech-lab/RxAuthSwift
+    exactVersion: 1.3.1
+settings:
+  DEVELOPMENT_TEAM: P9KK452K8P
+  SWIFT_VERSION: "5.0"
+  SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+  TARGETED_DEVICE_FAMILY: "1,2"
+  GENERATE_INFOPLIST_FILE: YES
+targets:
+  FlowcyCutMobile:
+    type: application
+    productName: FlowcyCut
+    platform: iOS
+    configFiles:
+      Debug: ../film-workflow/config/Debug.xcconfig
+      Release: ../film-workflow/config/Release.xcconfig
+    sources:
+      - FilmStudio
+      - ../film-workflow/auth/AccountTokenStorage.swift
+      - ../film-workflow/RealityFilm
+      - ../appicon.icon
+      - path: ../Packages/RxFilmCore/Sources/FilmCore/Shared
+        excludes: [Flowcy, Motion, FilmColumns.swift, FilmMediaStaging.swift, FilmRecords.swift]
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Motion/DocumentMediaResolver.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Motion/BlenderExportSnapshot.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/VideoThumbnailer.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionDomain.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionTokenizer.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionText.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionTranscript.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/AIBackend.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/AuthSessionClient.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/BackendClient.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/BackendConfig.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/BackendError.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/BackendModelCatalog.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CoreEnvironmentConfig.swift
+    dependencies:
+      - package: RxVideoEditor
+        product: VideoEditorCore
+      - package: RxAgentSDK
+      - package: RxAuthSwift
+        products: [RxAuthSwift, RxAuthSwiftUI]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: rxlab.film-workflow.ios
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FILM_CORE"
+      ASSETCATALOG_COMPILER_APPICON_NAME: appicon
+      INFOPLIST_FILE: Info.plist
+      PRODUCT_NAME: FlowcyCut
+      PRODUCT_MODULE_NAME: FilmStudio
+      INFOPLIST_KEY_CFBundleDisplayName: FlowcyCut
+      INFOPLIST_KEY_UILaunchScreen_Generation: YES
+      INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+      MARKETING_VERSION: 1.15.0
+      CURRENT_PROJECT_VERSION: 1
+  FlowcyCutMobileTests:
+    type: bundle.unit-test
+    platform: iOS
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: rxlab.film-workflow.ios.tests
+    sources: [Tests]
+    dependencies:
+      - target: FlowcyCutMobile
+  FlowcyCutMobileUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: rxlab.film-workflow.ios.uitests
+    sources: [UITests]
+    dependencies:
+      - target: FlowcyCutMobile
+schemes:
+  FlowcyCutMobile:
+    build:
+      targets:
+        FlowcyCutMobile: all
+    test:
+      targets: [FlowcyCutMobileTests, FlowcyCutMobileUITests]

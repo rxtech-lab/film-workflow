@@ -1,7 +1,7 @@
 #!/bin/bash
 # Stage the CLI without the editor, reusing the archive's signed tools and resources.
 set -euo pipefail
-src="${APP_PATH:-output/output.xcarchive/Products/Applications/film-workflow.app}/Contents"
+src="${APP_PATH:-output/output.xcarchive/Products/Applications/FlowcyCut.app}/Contents"
 out="${CLI_OUTPUT:-output/cli}"
 app="$out/FilmStudioCore.app"
 : "${SIGNING_CERTIFICATE_NAME:?Set the signing identity or - for local testing}"
@@ -12,7 +12,7 @@ for helper in filmstudio-core MLXVideoWorker; do
   ditto "$src/MacOS/$helper" "$app/Contents/MacOS/$helper"
 done
 for resource in MotionSwift_Motion{Compiler,Portable,Runtime}.bundle \
-    RxVideoEditor_VideoEditorCore.bundle RxVideoEffects_VideoEffectsCore.bundle \
+    RxVideoEditor_VideoEditorCore.bundle RxVideoEditor_VideoEffectsCore.bundle \
     mlx-swift_Cmlx.bundle {Wan,Diffusers}{Dependencies.txt,Worker.py} WanCheckpoints.json; do
   ditto "$src/Resources/$resource" "$app/Contents/Resources/$resource"
 done

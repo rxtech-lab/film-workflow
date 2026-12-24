@@ -135,7 +135,7 @@ struct RecordingPermissionGuide: View {
                         Text(permission.title).font(.headline)
                         Text(permission.explanation).font(.callout).foregroundStyle(.secondary)
                         if !permissions.granted.contains(permission) {
-                            Text("In System Settings → Privacy & Security → \(permission.title), enable RxFilmStudio.").font(.caption)
+                            Text("In System Settings → Privacy & Security → \(permission.title), enable FlowcyCut.").font(.caption)
                             ViewThatFits(in: .horizontal) {
                                 HStack { permissionButtons(permission) }
                                 VStack(alignment: .leading) { permissionButtons(permission) }
@@ -144,7 +144,7 @@ struct RecordingPermissionGuide: View {
                     }
                 }
             }
-            Text("If macOS asks you to quit and reopen RxFilmStudio, save your film and reopen the app. Access may not take effect until then.")
+            Text("If macOS asks you to quit and reopen FlowcyCut, save your film and reopen the app. Access may not take effect until then.")
                 .font(.caption).foregroundStyle(.secondary)
             Button("Check Again", systemImage: "arrow.clockwise") { permissions.refresh() }
         }.padding(20).task { permissions.refresh() }

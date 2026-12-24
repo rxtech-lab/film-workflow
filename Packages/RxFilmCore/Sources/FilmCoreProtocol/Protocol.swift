@@ -233,13 +233,10 @@ public enum FilmProtocol {
         }
         return version
     }()
-    // An attached host without an explicit endpoint uses its own build's
-    // default. Never send its credentials to the first process's override.
-    #if DEBUG
-    public static let defaultFlowcyURL = "http://localhost:3000"
-    #else
+    // Debug and Release both use Flowcy cloud. An attached host without an
+    // explicit endpoint uses this default. Never send its credentials to the
+    // first process's override.
     public static let defaultFlowcyURL = "https://flowcy.dev"
-    #endif
     public static let notifications = ["job.progress", "render.progress", "document.changed", "session.closing"]
 
     public static func isCompatible(_ version: String) -> Bool {

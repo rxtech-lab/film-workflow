@@ -4,7 +4,7 @@ import PackageDescription
 let motion: [Target.Dependency] = [
     "FilmCoreProtocol",
     .product(name: "VideoEditorCore", package: "RxVideoEditor"),
-    .product(name: "VideoEffectsCore", package: "RxVideoEffects"),
+    .product(name: "VideoEffectsCore", package: "RxVideoEditor"),
     .product(name: "MotionSwift", package: "MotionSwift"),
     .product(name: "MotionCompiler", package: "MotionSwift"),
 ]
@@ -17,8 +17,7 @@ let package = Package(
         .library(name: "FilmCore", targets: ["FilmCore"]),
     ],
     dependencies: [
-        .package(path: "../RxVideoEditor"),
-        .package(path: "../RxVideoEffects"),
+        .package(url: "https://github.com/rxtech-lab/RxVideoEditor", .upToNextMinor(from: "0.1.0")),
         .package(path: "../RxFilmTemplates"),
         .package(path: "../RxMLXVideo"),
         .package(url: "https://github.com/rxtech-lab/MotionSwift.git", from: "1.0.0"),

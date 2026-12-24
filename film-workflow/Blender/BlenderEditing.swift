@@ -43,6 +43,15 @@ final class BlenderEditing {
         operation = Task {
             defer { busy = nil; operation = nil }
             do {
+                try Task.checkCancellation()
+                if asset.isRealityFilm {
+                    let draft = try RealityFilmAuthoring.load(asset)
+                    let frame = Self.initialFrame(clip: clip, playhead: time, scene: draft.realityKit.scene, rendered: nil)
+                    clipID = clip?.id
+                    session = BlenderEditorSession(asset: asset, design: draft.realityKit, frame: frame,
+                                                   realityRevision: draft.revision)
+                    return
+                }
                 let draft = try await BlenderAuthoring.load(asset)
                 try Task.checkCancellation()
                 let frame = Self.initialFrame(clip: clip, playhead: time,
@@ -68,27 +77,36 @@ final class BlenderEditing {
         }
     }
 
-    // Agent edits publish a new source for the same asset. Leave unsaved
+    // Other editors can publish a new source for the same asset. Leave unsaved
     // changes on their original baseline so the conflict check still applies.
     var cleanRevision: UUID? {
-        guard let session, !session.isDirty else { return nil }
+        guard busy == nil, let session, !session.isDirty else { return nil }
+        if session.usesRealityKit { return session.asset.realityDraft?.revision ?? session.asset.id }
         return session.asset.blenderLink?.managedSource?.revision
     }
 
     func refreshIfNeeded() async {
-        guard let revision = cleanRevision, let session, let baseline, busy == nil,
-              BlenderFingerprint(session.asset.blenderSourceURL()) != baseline.fingerprint else { return }
+        guard let revision = cleanRevision, let session, !Task.isCancelled else { return }
         do {
-            let draft = try await BlenderAuthoring.load(session.asset)
-            guard !Task.isCancelled, self.session === session, cleanRevision == revision, busy == nil else { return }
-            session.pause()
-            let updated = BlenderEditorSession(asset: session.asset, design: draft.design, frame: session.frame,
+            let updated: BlenderEditorSession
+            if let current = session.realityRevision {
+                guard current != revision else { return }
+                let draft = try RealityFilmAuthoring.load(session.asset)
+                updated = BlenderEditorSession(asset: session.asset, design: draft.realityKit, frame: session.frame,
+                                               realityRevision: draft.revision)
+            } else {
+                guard let baseline, BlenderFingerprint(session.asset.blenderSourceURL()) != baseline.fingerprint else { return }
+                let draft = try await BlenderAuthoring.load(session.asset)
+                guard !Task.isCancelled, self.session === session, cleanRevision == revision else { return }
+                updated = BlenderEditorSession(asset: session.asset, design: draft.design, frame: session.frame,
                                                fingerprint: draft.fingerprint)
-            if draft.design.nodes.contains(where: { $0.id == session.selection }) {
+                self.baseline = draft
+            }
+            session.pause()
+            if updated.design.nodes.contains(where: { $0.id == session.selection }) {
                 updated.selection = session.selection
             }
             updated.cameraView = session.cameraView && updated.camera != nil
-            self.baseline = draft
             self.session = updated
         } catch {
             if !Task.isCancelled, self.session === session { self.error = error.localizedDescription }
@@ -147,10 +165,10 @@ final class BlenderEditing {
     }
 
     func save(then action: @escaping () -> Void = {}) {
-        guard let session, let baseline, busy == nil else { return }
+        guard let session, busy == nil else { return }
         session.pause()
         guard session.isDirty else { action(); return }
-        guard BlenderInstallationService.shared.installation != nil else {
+        guard session.usesRealityKit || BlenderInstallationService.shared.installation != nil else {
             afterSetup = { [weak self] in self?.save(then: action) }
             setup = true
             return
@@ -160,12 +178,19 @@ final class BlenderEditing {
         operation = Task {
             defer { session.isSaving = false; busy = nil; operation = nil }
             do {
-                try await BlenderAuthoring.save(session.design, to: session.asset, replacing: baseline)
-                guard let fingerprint = BlenderFingerprint(session.asset.blenderSourceURL()) else {
-                    throw BlenderFailure("The saved 3D scene is unavailable.")
+                if let revision = session.realityRevision {
+                    let saved = try await RealityFilmAuthoring.save(session.design, to: session.asset, replacing: revision)
+                    session.didSave(realityRevision: saved)
+                } else if let baseline {
+                    try await BlenderAuthoring.save(session.design, to: session.asset, replacing: baseline)
+                    guard let fingerprint = BlenderFingerprint(session.asset.blenderSourceURL()) else {
+                        throw BlenderFailure("The saved 3D scene is unavailable.")
+                    }
+                    self.baseline = BlenderDraft(design: session.design, fingerprint: fingerprint)
+                    session.didSave(fingerprint: fingerprint)
+                } else {
+                    throw BlenderFailure("Reopen the 3D scene before saving.")
                 }
-                self.baseline = BlenderDraft(design: session.design, fingerprint: fingerprint)
-                session.didSave(fingerprint: fingerprint)
                 busy = nil
                 operation = nil
                 action()

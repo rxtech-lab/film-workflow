@@ -49,7 +49,7 @@ struct LibraryItemCard: View {
                 }
             }
             .overlay(alignment: .topLeading) {
-                if row.isBlender {
+                if row.is3DFilm {
                     BlenderBadge().padding(4).allowsHitTesting(false)
                 } else if row.versions.count > 1 {
                     Label("\(row.versions.count)", systemImage: "square.stack")
@@ -71,7 +71,7 @@ struct LibraryItemCard: View {
                 .font(.caption.weight(.medium))
                 .lineLimit(1)
             HStack(spacing: 4) {
-                if row.isBlender, let blender, let asset = blender.assets[row.id.id] {
+                if row.is3DFilm, let blender, let asset = blender.assets[row.id.id] {
                     let status = blender.status(asset)
                     Text(status).font(.caption2.weight(.medium))
                         .foregroundStyle(status == "Ready" ? Color.secondary : Color.orange)
@@ -94,20 +94,20 @@ struct LibraryItemCard: View {
                         .lineLimit(1)
                 }
             }
-            if row.isBlender, let link = blender?.assets[row.id.id]?.blenderLink, let scene = link.movie?.scene ?? link.scene {
-                let rate = scene.fps / Double(max(1, scene.step))
-                Text("\(scene.width)×\(scene.height) · \(rate.formatted(.number.precision(.fractionLength(0...3)))) fps")
+            if row.is3DFilm, let asset = blender?.assets[row.id.id], let format = sceneFormat(asset) {
+                Text(format)
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
         .frame(minWidth: 0,
                idealWidth: ceil(FilmstripLayout.preferredWidth(duration: duration,
-                   isTemporal: footage?.previewSource?.isTemporal == true, isBlender: footage?.isBlender == true)),
+                   isTemporal: footage?.previewSource?.isTemporal == true, is3DFilm: footage?.is3DFilm == true)),
                maxWidth: .infinity, alignment: .leading)
         .padding(5)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([row.name, duration.map(DurationLabel.short)].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([row.name, row.is3DFilm ? String(localized: "3D Film") : nil,
+                             duration.map(DurationLabel.short)].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
         .accessibilityIdentifier("library.item.\(row.id.id.uuidString)")
         .help("\(row.name)\n\(row.subtitle)")
@@ -120,6 +120,15 @@ struct LibraryItemCard: View {
             guard !Task.isCancelled else { return }
             loadedDuration = result
         }
+    }
+
+    private func sceneFormat(_ asset: ImportedAsset) -> String? {
+        if let fps = asset.realityFrameRate {
+            return "\(asset.width)×\(asset.height) · \(fps) fps"
+        }
+        guard let link = asset.blenderLink, let scene = link.movie?.scene ?? link.scene else { return nil }
+        let rate = scene.fps / Double(max(1, scene.step))
+        return "\(scene.width)×\(scene.height) · \(rate.formatted(.number.precision(.fractionLength(0...3)))) fps"
     }
 
     private var languageBadgeMenu: some View {

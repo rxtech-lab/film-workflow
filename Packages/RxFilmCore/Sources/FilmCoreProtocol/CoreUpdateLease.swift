@@ -17,7 +17,7 @@ public final class CoreUpdateLease: Sendable {
         guard handle >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         guard flock(handle, (installing ? LOCK_EX : LOCK_SH) | LOCK_NB) == 0 else {
             Darwin.close(handle)
-            throw RPCError(-32005, installing ? "filmstudio-core is active" : "Film Studio is updating")
+            throw RPCError(-32005, installing ? "filmstudio-core is active" : "FlowcyCut is updating")
         }
         fd = handle
     }

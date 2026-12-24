@@ -121,7 +121,7 @@ enum CoreUpdater {
         return .object(result)
     }
 
-    private static let managed = RPCError(-32006, "Update the embedded CLI using RxFilmStudio > Check for Updates")
+    private static let managed = RPCError(-32006, "Update the embedded CLI using FlowcyCut > Check for Updates")
 
     /// Only signed archives reach ditto. Stage on the installation volume, then
     /// swap directories atomically so launchers never point at a partial install.

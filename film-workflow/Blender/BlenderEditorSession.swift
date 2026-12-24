@@ -41,6 +41,10 @@ final class BlenderEditorSession {
     private(set) var design: BlenderDesign
     private var baseline: BlenderDesign
     private(set) var sourceFingerprint: BlenderFingerprint?
+    private(set) var realityRevision: UUID?
+    var usesRealityKit: Bool { realityRevision != nil }
+    /// The viewer asks for the movie on every frame. Decode the scene only after it changes.
+    @ObservationIgnored private var realityMovie: (metadata: Data?, path: String?, revision: UUID, url: URL?)?
     var isDirty: Bool { design != baseline }
     var isSaving = false
     var selection: UUID?
@@ -72,19 +76,39 @@ final class BlenderEditorSession {
     var camera: BlenderNode? { design.nodes.first { $0.kind == .camera } }
     var range: ClosedRange<Int> { design.scene.first...design.scene.last }
 
-    init(asset: ImportedAsset, design: BlenderDesign, frame: Int, fingerprint: BlenderFingerprint? = nil) {
+    init(asset: ImportedAsset, design: BlenderDesign, frame: Int, fingerprint: BlenderFingerprint? = nil,
+         realityRevision: UUID? = nil) {
         self.asset = asset
         self.design = design
         self.baseline = design
         self.sourceFingerprint = fingerprint
+        self.realityRevision = realityRevision
         self.frame = min(design.scene.last, max(design.scene.first, frame))
         self.selection = design.nodes.first?.id
         cameraView = camera != nil && currentRender != nil
     }
 
-    func didSave(fingerprint: BlenderFingerprint? = nil) {
+    func realityMovie(for revision: UUID) -> URL? {
+        let metadata = asset.captureMetadata, path = asset.relativePath
+        if let cached = realityMovie, cached.metadata == metadata, cached.path == path, cached.revision == revision {
+            return cached.url
+        }
+        var url: URL?
+        if path != nil {
+            if let draft = asset.realityDraft {
+                if draft.revision == revision, draft.rendered { url = asset.realityMovie(for: draft)?.url }
+            } else if asset.id == revision, asset.realityFilm != nil {
+                url = asset.resolveURL()
+            }
+        }
+        realityMovie = (metadata, path, revision, url)
+        return url
+    }
+
+    func didSave(fingerprint: BlenderFingerprint? = nil, realityRevision: UUID? = nil) {
         lastCameraGesture = nil
         sourceFingerprint = fingerprint
+        self.realityRevision = realityRevision
         baseline = design
     }
 

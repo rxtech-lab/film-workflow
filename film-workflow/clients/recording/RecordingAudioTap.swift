@@ -15,14 +15,14 @@ nonisolated final class RecordingAudioTap: @unchecked Sendable {
     init(processes: [AudioObjectID], excluding: Bool, receive: @escaping @Sendable (CMSampleBuffer) -> Void) throws {
         self.receive = receive
         let description = excluding ? CATapDescription(stereoGlobalTapButExcludeProcesses: processes) : CATapDescription(stereoMixdownOfProcesses: processes)
-        description.name = "RxFilmStudio Recording"; description.isPrivate = true; description.muteBehavior = .unmuted
+        description.name = "FlowcyCut Recording"; description.isPrivate = true; description.muteBehavior = .unmuted
         try check(AudioHardwareCreateProcessTap(description, &tap))
         do {
             var address = AudioObjectPropertyAddress(mSelector: kAudioTapPropertyFormat, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
             var asbd = AudioStreamBasicDescription(), size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
             try check(AudioObjectGetPropertyData(tap, &address, 0, nil, &size, &asbd))
             try check(CMAudioFormatDescriptionCreate(allocator: kCFAllocatorDefault, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &format))
-            let spec: [String: Any] = [kAudioAggregateDeviceNameKey: "RxFilmStudio capture", kAudioAggregateDeviceUIDKey: UUID().uuidString, kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceTapAutoStartKey: true, kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: description.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]]]
+            let spec: [String: Any] = [kAudioAggregateDeviceNameKey: "FlowcyCut capture", kAudioAggregateDeviceUIDKey: UUID().uuidString, kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceTapAutoStartKey: true, kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: description.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]]]
             try check(AudioHardwareCreateAggregateDevice(spec as CFDictionary, &device))
             let bytesPerFrame = max(1, asbd.mBytesPerFrame), sampleRate = asbd.mSampleRate
             try check(AudioDeviceCreateIOProcIDWithBlock(&proc, device, queue) { [weak self] _, input, time, _, _ in

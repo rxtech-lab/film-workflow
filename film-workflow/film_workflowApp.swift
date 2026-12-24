@@ -131,7 +131,7 @@ struct film_workflowApp: App {
                     openWindow(id: WelcomeWindowID.value)
                 }
                 #endif
-                Button("Welcome to RxFilmStudio") {
+                Button("Welcome to FlowcyCut") {
                     openWindow(id: WelcomeWindowID.value)
                 }
             }
@@ -177,7 +177,7 @@ struct film_workflowApp: App {
         .defaultLaunchBehavior(.suppressed)
         .defaultSize(width: 1320, height: 860)
 
-        Window("Welcome to RxFilmStudio", id: WelcomeWindowID.value) {
+        Window("Welcome to FlowcyCut", id: WelcomeWindowID.value) {
             WelcomeWindowView()
                 #if FINAL_CUT_VALIDATION
                 .sheet(isPresented: $showingFinalCutValidation) { FinalCutValidationSheet() }

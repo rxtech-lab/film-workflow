@@ -76,7 +76,7 @@ struct TimelinePanel: View {
                 onBack: { state.blenderEditing.back(to: state) },
                 onSave: { state.blenderEditing.save() },
                 onRender: {
-                    state.blenderEditing.save { document.blender.perform(.render, on: session.asset) }
+                    document.blender.perform(.render, on: session.asset, editing: state.blenderEditing)
                 })
                 .id(session.asset.id)
         } else if let composition = state.composition {
@@ -159,14 +159,14 @@ struct TimelinePanel: View {
                                  systemImage: "sparkles.rectangle.stack") { openComposition(for: clip) }]
         }
         guard let asset = BlenderWorkspace.linkedAsset(for: clip.source, in: modelContext) else { return [] }
-        return [
-            ClipMenuItem(id: "edit-blender", title: String(localized: "Edit 3D Scene"), systemImage: "cube") {
-                openComposition(for: clip)
-            },
-            ClipMenuItem(id: "open-blender", title: String(localized: "Open in Blender"), systemImage: "arrow.up.forward.app") {
-                document.blender.perform(.open, on: asset)
-            }
-        ]
+        let edit = ClipMenuItem(id: "edit-blender", title: String(localized: "Edit 3D Scene"), systemImage: "cube") {
+            openComposition(for: clip)
+        }
+        guard asset.isBlender else { return [edit] }
+        let open = ClipMenuItem(id: "open-blender", title: String(localized: "Open in Blender"), systemImage: "arrow.up.forward.app") {
+            document.blender.perform(.open, on: asset)
+        }
+        return [edit, open]
     }
 
     private func openComposition(for clip: Clip) {

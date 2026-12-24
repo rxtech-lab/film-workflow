@@ -10,6 +10,15 @@ extension ProjectStorage {
         blenderRoot.appendingPathComponent(id.uuidString)
     }
 
+    /// A legacy RealityKit take keeps its imported movie until the first new render.
+    func contains3DMovie(_ url: URL) -> Bool {
+        guard url.pathExtension == "mov", FileManager.default.isReadableFile(atPath: url.path) else { return false }
+        if containsBlenderFile(url) { return true }
+        let path = MediaKind.imported.rawValue + "/" + url.lastPathComponent
+        return relativePath(for: url) == path &&
+            url.resolvingSymlinksInPath() == packageURL.resolvingSymlinksInPath().appendingPathComponent(path)
+    }
+
     func containsBlenderFile(_ url: URL) -> Bool {
         guard let path = relativePath(for: url), path == "Media/Blender" || path.hasPrefix("Media/Blender/") else { return false }
         // resolvingSymlinksInPath can miss a linked parent when the final

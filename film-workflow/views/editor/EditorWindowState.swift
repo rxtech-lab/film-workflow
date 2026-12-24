@@ -239,7 +239,7 @@ final class EditorWindowState {
 
     /// Browser skimming is independent of the timeline Skim switch.
     func skimFootage(_ item: LibraryItemID, cell: FootageCell, fraction: Double) {
-        guard item.kind == .sequence || item.kind == .storyboard || cell.isBlenderDraft else {
+        guard item.kind == .sequence || item.kind == .storyboard || cell.is3DDraft else {
             skimFootage(item, cellID: cell.id, fraction: fraction)
             return
         }

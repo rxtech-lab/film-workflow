@@ -57,7 +57,7 @@ Exports always go through a save panel, so you choose the destination.
 
 ## Before you start
 
-Sign in with your RxLab account in **Settings › Account**. Image, video, music and narration generation use your Flowcy subscription. If you need a plan, Film Studio opens Flowcy billing. After subscribing, return to the app and generate again. You can also open **Manage Flowcy subscription** in **Settings › AI Provider**.
+Sign in with your RxLab account in **Settings › Account**. Image, video, music and narration generation use your Flowcy subscription. If you need a plan, FlowcyCut opens Flowcy billing. After subscribing, return to the app and generate again. You can also open **Manage Flowcy subscription** in **Settings › AI Provider**.
 
 Flowcy meters hosted chat and transcription. In **Account**, see the percentage used for each 5-hour, 7-day and 30-day allowance. Windows without a cap show **Unlimited**. For chat, you can configure an OpenAI-compatible endpoint in **Settings › AI Provider**. Its key is stored in the system Keychain.
 

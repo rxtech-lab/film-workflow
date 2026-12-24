@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Merged into the Info.plist Xcode generates for the film-workflow target
+  Merged into the Info.plist Xcode generates for the FlowcyCut target
   (GENERATE_INFOPLIST_FILE stays YES; this file only adds keys Xcode has no
   build setting for).
 
@@ -47,7 +47,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>RxFilmStudio Film</string>
+			<string>FlowcyCut Film</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
@@ -66,7 +66,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.rxlab.video-modifier</string>
 			<key>UTTypeDescription</key>
-			<string>RxFilmStudio Effect or Transition</string>
+			<string>FlowcyCut Effect or Transition</string>
 			<key>UTTypeConformsTo</key>
 			<array><string>public.data</string></array>
 		</dict>
@@ -74,7 +74,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>rxlab.film-workflow.library-item</string>
 			<key>UTTypeDescription</key>
-			<string>RxFilmStudio Library Item</string>
+			<string>FlowcyCut Library Item</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
@@ -84,7 +84,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>rxlab.film-workflow.project</string>
 			<key>UTTypeDescription</key>
-			<string>RxFilmStudio Film</string>
+			<string>FlowcyCut Film</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>com.apple.package</string>
@@ -101,7 +101,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>rxlab.film-workflow.footage</string>
 			<key>UTTypeDescription</key>
-			<string>RxFilmStudio Footage Reference</string>
+			<string>FlowcyCut Footage Reference</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
@@ -112,7 +112,7 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>RxFilm Studio</string>
+			<string>FlowcyCut</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>$(APP_AUTH_URL_SCHEME)</string>

@@ -129,7 +129,7 @@ extension Skill {
             instructions: """
                 - Create new scenes with \(tool("blender_create_scene")). Use \(tool("footage_import")) \
                 for a .blend file only when the user asks to import an existing file. \
-                Both appear as imported footage with externalEditor blender. Film Studio \
+                Both appear as imported footage with externalEditor blender. FlowcyCut \
                 manages the source file and renderer.
                 - Read saved objects with \(tool("blender_get_scene")). Pass the revision and \
                 only changed nodes to \(tool("blender_update_scene")). Keep existing node IDs. \

@@ -54,14 +54,14 @@
 			containerPortal = DF4F80F22F9120D300DE82DA /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = DF4F80F92F9120D300DE82DA;
-			remoteInfo = "film-workflow";
+			remoteInfo = FlowcyCut;
 		};
 		DF4F81142F9120D400DE82DA /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = DF4F80F22F9120D300DE82DA /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = DF4F80F92F9120D300DE82DA;
-			remoteInfo = "film-workflow";
+			remoteInfo = FlowcyCut;
 		};
 		F11C0E000000000000000010 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -109,11 +109,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		105F11F00000000000000001 /* FilmStudio.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = FilmStudio.xcodeproj; path = iOS/FilmStudio.xcodeproj; sourceTree = "<group>"; };
 		C0DE5A000000000000000008 /* MLXVideoWorker */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = MLXVideoWorker; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0DE5A000000000000000014 /* mlx-swift_Cmlx.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "mlx-swift_Cmlx.bundle"; sourceTree = BUILT_PRODUCTS_DIR; };
-		DF4F80FA2F9120D300DE82DA /* film-workflow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "film-workflow.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		DF4F81092F9120D400DE82DA /* film-workflowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "film-workflowTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
-		DF4F81132F9120D400DE82DA /* film-workflowUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "film-workflowUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF4F80FA2F9120D300DE82DA /* FlowcyCut.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FlowcyCut.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF4F81092F9120D400DE82DA /* FlowcyCutTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FlowcyCutTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DF4F81132F9120D400DE82DA /* FlowcyCutUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FlowcyCutUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DF8C30BF3054213400302857 /* appicon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = appicon.icon; sourceTree = "<group>"; };
 		F11C0E000000000000000008 /* filmstudio-core */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "filmstudio-core"; sourceTree = BUILT_PRODUCTS_DIR; };
 		FCA100000000000000000005 /* FilmStudioFinalCutExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FilmStudioFinalCutExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -231,6 +232,13 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		105F11F00000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		DF42E7D730D70930005AFC37 /* Recovered References */ = {
 			isa = PBXGroup;
 			children = (
@@ -242,6 +250,7 @@
 		DF4F80F12F9120D300DE82DA = {
 			isa = PBXGroup;
 			children = (
+				105F11F00000000000000001 /* FilmStudio.xcodeproj */,
 				DF8C30BF3054213400302857 /* appicon.icon */,
 				DF4F80FC2F9120D300DE82DA /* film-workflow */,
 				F11C0E000000000000000024 /* Packages/RxFilmCore/Sources/FilmCore/Shared */,
@@ -258,12 +267,12 @@
 		DF4F80FB2F9120D300DE82DA /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				DF4F80FA2F9120D300DE82DA /* film-workflow.app */,
+				DF4F80FA2F9120D300DE82DA /* FlowcyCut.app */,
 				FCA100000000000000000005 /* FilmStudioFinalCutExtension.appex */,
 				C0DE5A000000000000000008 /* MLXVideoWorker */,
 				F11C0E000000000000000008 /* filmstudio-core */,
-				DF4F81092F9120D400DE82DA /* film-workflowTests.xctest */,
-				DF4F81132F9120D400DE82DA /* film-workflowUITests.xctest */,
+				DF4F81092F9120D400DE82DA /* FlowcyCutTests.xctest */,
+				DF4F81132F9120D400DE82DA /* FlowcyCutUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -294,9 +303,9 @@
 			productReference = C0DE5A000000000000000008 /* MLXVideoWorker */;
 			productType = "com.apple.product-type.tool";
 		};
-		DF4F80F92F9120D300DE82DA /* film-workflow */ = {
+		DF4F80F92F9120D300DE82DA /* FlowcyCut */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = DF4F811D2F9120D400DE82DA /* Build configuration list for PBXNativeTarget "film-workflow" */;
+			buildConfigurationList = DF4F811D2F9120D400DE82DA /* Build configuration list for PBXNativeTarget "FlowcyCut" */;
 			buildPhases = (
 				DF4F80F62F9120D300DE82DA /* Sources */,
 				DF4F80F72F9120D300DE82DA /* Frameworks */,
@@ -315,7 +324,7 @@
 				DF4F80FC2F9120D300DE82DA /* film-workflow */,
 				F11C0E000000000000000024 /* Packages/RxFilmCore/Sources/FilmCore/Shared */,
 			);
-			name = "film-workflow";
+			name = FlowcyCut;
 			packageProductDependencies = (
 				FCA100000000000000000002 /* FilmStudioClipKit */,
 				DFC60EA42FAF81D200B99679 /* Textual */,
@@ -340,13 +349,13 @@
 				F11C0E000000000000000002 /* FilmCoreProtocol */,
 				F11C0E000000000000000022 /* FilmMotionRuntime */,
 			);
-			productName = "film-workflow";
-			productReference = DF4F80FA2F9120D300DE82DA /* film-workflow.app */;
+			productName = FlowcyCut;
+			productReference = DF4F80FA2F9120D300DE82DA /* FlowcyCut.app */;
 			productType = "com.apple.product-type.application";
 		};
-		DF4F81082F9120D400DE82DA /* film-workflowTests */ = {
+		DF4F81082F9120D400DE82DA /* FlowcyCutTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = DF4F81202F9120D400DE82DA /* Build configuration list for PBXNativeTarget "film-workflowTests" */;
+			buildConfigurationList = DF4F81202F9120D400DE82DA /* Build configuration list for PBXNativeTarget "FlowcyCutTests" */;
 			buildPhases = (
 				DF4F81052F9120D400DE82DA /* Sources */,
 				DF4F81062F9120D400DE82DA /* Frameworks */,
@@ -360,16 +369,16 @@
 			fileSystemSynchronizedGroups = (
 				DF4F810C2F9120D400DE82DA /* film-workflowTests */,
 			);
-			name = "film-workflowTests";
+			name = FlowcyCutTests;
 			packageProductDependencies = (
 			);
-			productName = "film-workflowTests";
-			productReference = DF4F81092F9120D400DE82DA /* film-workflowTests.xctest */;
+			productName = FlowcyCutTests;
+			productReference = DF4F81092F9120D400DE82DA /* FlowcyCutTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		DF4F81122F9120D400DE82DA /* film-workflowUITests */ = {
+		DF4F81122F9120D400DE82DA /* FlowcyCutUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = DF4F81232F9120D400DE82DA /* Build configuration list for PBXNativeTarget "film-workflowUITests" */;
+			buildConfigurationList = DF4F81232F9120D400DE82DA /* Build configuration list for PBXNativeTarget "FlowcyCutUITests" */;
 			buildPhases = (
 				DF4F810F2F9120D400DE82DA /* Sources */,
 				DF4F81102F9120D400DE82DA /* Frameworks */,
@@ -383,11 +392,11 @@
 			fileSystemSynchronizedGroups = (
 				DF4F81162F9120D400DE82DA /* film-workflowUITests */,
 			);
-			name = "film-workflowUITests";
+			name = FlowcyCutUITests;
 			packageProductDependencies = (
 			);
-			productName = "film-workflowUITests";
-			productReference = DF4F81132F9120D400DE82DA /* film-workflowUITests.xctest */;
+			productName = FlowcyCutUITests;
+			productReference = DF4F81132F9120D400DE82DA /* FlowcyCutUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		F11C0E00000000000000000A /* filmstudio-core */ = {
@@ -476,9 +485,8 @@
 				DFC60EA32FAF81D200B99679 /* XCRemoteSwiftPackageReference "textual" */,
 				DFCA0003000000000000B003 /* XCRemoteSwiftPackageReference "WhisperKit" */,
 				DFSP0003000000000000C003 /* XCLocalSwiftPackageReference "Vendor/Sparkle" */,
-				DFVE0003000000000000D003 /* XCLocalSwiftPackageReference "Packages/RxVideoEditor" */,
+				DFVE0003000000000000D003 /* XCRemoteSwiftPackageReference "RxVideoEditor" */,
 				ABCA00030000000000000003 /* XCLocalSwiftPackageReference "Packages/RxPet" */,
-				EFE000030000000000000001 /* XCLocalSwiftPackageReference "Packages/RxVideoEffects" */,
 				D1A5000300000000000000A1 /* XCRemoteSwiftPackageReference "MotionSwift" */,
 				DF9D8F0F302D630100CD3C3D /* XCRemoteSwiftPackageReference "RxAuthSwift" */,
 				DFFT0003000000000000E003 /* XCLocalSwiftPackageReference "Packages/RxFilmTemplates" */,
@@ -491,14 +499,20 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = DF4F80FB2F9120D300DE82DA /* Products */;
 			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = 105F11F00000000000000002 /* Products */;
+					ProjectRef = 105F11F00000000000000001 /* FilmStudio.xcodeproj */;
+				},
+			);
 			projectRoot = "";
 			targets = (
 				FCA100000000000000000008 /* FilmStudioFinalCutExtension */,
-				DF4F80F92F9120D300DE82DA /* film-workflow */,
+				DF4F80F92F9120D300DE82DA /* FlowcyCut */,
 				C0DE5A00000000000000000A /* MLXVideoWorker */,
 				F11C0E00000000000000000A /* filmstudio-core */,
-				DF4F81082F9120D400DE82DA /* film-workflowTests */,
-				DF4F81122F9120D400DE82DA /* film-workflowUITests */,
+				DF4F81082F9120D400DE82DA /* FlowcyCutTests */,
+				DF4F81122F9120D400DE82DA /* FlowcyCutUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -581,12 +595,12 @@
 		};
 		DF4F810B2F9120D400DE82DA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = DF4F80F92F9120D300DE82DA /* film-workflow */;
+			target = DF4F80F92F9120D300DE82DA /* FlowcyCut */;
 			targetProxy = DF4F810A2F9120D400DE82DA /* PBXContainerItemProxy */;
 		};
 		DF4F81152F9120D400DE82DA /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = DF4F80F92F9120D300DE82DA /* film-workflow */;
+			target = DF4F80F92F9120D300DE82DA /* FlowcyCut */;
 			targetProxy = DF4F81142F9120D400DE82DA /* PBXContainerItemProxy */;
 		};
 		F11C0E000000000000000011 /* PBXTargetDependency */ = {
@@ -788,7 +802,7 @@
 				"ENABLE_USER_SELECTED_FILES[sdk=macosx*]" = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = RxFilmStudio;
+				INFOPLIST_KEY_CFBundleDisplayName = FlowcyCut;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -797,7 +811,8 @@
 				);
 				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "rxlab.film-workflow";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = film_workflow;
+				PRODUCT_NAME = FlowcyCut;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
@@ -839,7 +854,7 @@
 				"ENABLE_USER_SELECTED_FILES[sdk=macosx*]" = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = RxFilmStudio;
+				INFOPLIST_KEY_CFBundleDisplayName = FlowcyCut;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.video";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -848,7 +863,8 @@
 				);
 				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "rxlab.film-workflow";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_MODULE_NAME = film_workflow;
+				PRODUCT_NAME = FlowcyCut;
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
@@ -878,7 +894,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/film-workflow.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/film-workflow";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FlowcyCut.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FlowcyCut";
 			};
 			name = Debug;
 		};
@@ -899,7 +915,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/film-workflow.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/film-workflow";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/FlowcyCut.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/FlowcyCut";
 			};
 			name = Release;
 		};
@@ -918,7 +934,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_TARGET_NAME = "film-workflow";
+				TEST_TARGET_NAME = FlowcyCut;
 			};
 			name = Debug;
 		};
@@ -937,7 +953,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_TARGET_NAME = "film-workflow";
+				TEST_TARGET_NAME = FlowcyCut;
 			};
 			name = Release;
 		};
@@ -1071,7 +1087,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DF4F811D2F9120D400DE82DA /* Build configuration list for PBXNativeTarget "film-workflow" */ = {
+		DF4F811D2F9120D400DE82DA /* Build configuration list for PBXNativeTarget "FlowcyCut" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DF4F811E2F9120D400DE82DA /* Debug */,
@@ -1080,7 +1096,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DF4F81202F9120D400DE82DA /* Build configuration list for PBXNativeTarget "film-workflowTests" */ = {
+		DF4F81202F9120D400DE82DA /* Build configuration list for PBXNativeTarget "FlowcyCutTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DF4F81212F9120D400DE82DA /* Debug */,
@@ -1089,7 +1105,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		DF4F81232F9120D400DE82DA /* Build configuration list for PBXNativeTarget "film-workflowUITests" */ = {
+		DF4F81232F9120D400DE82DA /* Build configuration list for PBXNativeTarget "FlowcyCutUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				DF4F81242F9120D400DE82DA /* Debug */,
@@ -1138,14 +1154,6 @@
 		DFSP0003000000000000C003 /* XCLocalSwiftPackageReference "Vendor/Sparkle" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Vendor/Sparkle;
-		};
-		DFVE0003000000000000D003 /* XCLocalSwiftPackageReference "Packages/RxVideoEditor" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/RxVideoEditor;
-		};
-		EFE000030000000000000001 /* XCLocalSwiftPackageReference "Packages/RxVideoEffects" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/RxVideoEffects;
 		};
 		F11C0E000000000000000001 /* XCLocalSwiftPackageReference "Packages/RxFilmCore" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -1206,6 +1214,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.1.0;
+			};
+		};
+		DFVE0003000000000000D003 /* XCRemoteSwiftPackageReference "RxVideoEditor" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/rxtech-lab/RxVideoEditor";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.1.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1302,22 +1318,22 @@
 		};
 		DFVE0002000000000000D002 /* VideoEditorCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = DFVE0003000000000000D003 /* XCLocalSwiftPackageReference "Packages/RxVideoEditor" */;
+			package = DFVE0003000000000000D003 /* XCRemoteSwiftPackageReference "RxVideoEditor" */;
 			productName = VideoEditorCore;
 		};
 		DFVE0005000000000000D005 /* VideoEditorUI */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = DFVE0003000000000000D003 /* XCLocalSwiftPackageReference "Packages/RxVideoEditor" */;
+			package = DFVE0003000000000000D003 /* XCRemoteSwiftPackageReference "RxVideoEditor" */;
 			productName = VideoEditorUI;
 		};
 		EFE000020000000000000001 /* VideoEffectsCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = EFE000030000000000000001 /* XCLocalSwiftPackageReference "Packages/RxVideoEffects" */;
+			package = DFVE0003000000000000D003 /* XCRemoteSwiftPackageReference "RxVideoEditor" */;
 			productName = VideoEffectsCore;
 		};
 		EFE000020000000000000002 /* VideoEffectsUI */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = EFE000030000000000000001 /* XCLocalSwiftPackageReference "Packages/RxVideoEffects" */;
+			package = DFVE0003000000000000D003 /* XCRemoteSwiftPackageReference "RxVideoEditor" */;
 			productName = VideoEffectsUI;
 		};
 		F11C0E000000000000000002 /* FilmCoreProtocol */ = {

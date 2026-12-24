@@ -66,7 +66,7 @@ struct FinalCutValidationSheet: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity).background(.regularMaterial)
             } else if let completed {
-                Label("Version \(completed.revision) ready in Film Studio", systemImage: "checkmark.circle.fill")
+                Label("Version \(completed.revision) ready in FlowcyCut", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 72)
             }
         }

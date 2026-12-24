@@ -107,7 +107,9 @@ struct BlenderEditorInspector: View {
             } header: {
                 Text("Text")
             } footer: {
-                Text("Translations of this film replace this text in each language’s render.")
+                if !session.usesRealityKit {
+                    Text("Translations of this film replace this text in each language’s render.")
+                }
             }
         }
         switch node.kind {

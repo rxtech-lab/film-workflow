@@ -388,7 +388,7 @@ FriBidi, and a link to the build workflow that produced the binary.
 - `ConversionQueueTests` — in-memory `ModelContainer`; `running` rows reset to `queued` on bootstrap; cancel
   transitions; serial ordering.
 
-**Manual end-to-end** (macOS, `xcodebuild -scheme film-workflow -destination 'platform=macOS' build`, then run):
+**Manual end-to-end** (macOS, `xcodebuild -scheme FlowcyCut -destination 'platform=macOS' build`, then run):
 
 1. Create a Convert project, drop in a 1080p mp4 → thumbnail, duration, and codec appear.
 2. Add *YouTube 1080p* + *Vertical Reel* + *ProRes master*; Convert All → three files; confirm with

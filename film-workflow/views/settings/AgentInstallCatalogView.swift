@@ -157,7 +157,7 @@ struct ACPRegistryInstallSheet: View {
                 Text(entry.description).foregroundStyle(.secondary)
                 if let version = client?.version { LabeledContent("Installed version", value: version) }
                 LabeledContent("Registry version", value: entry.version)
-                Text("Film Studio installs and runs this third-party ACP client on your Mac.")
+                Text("FlowcyCut installs and runs this third-party ACP client on your Mac.")
                     .font(.caption).foregroundStyle(.secondary)
             } else if loading {
                 ProgressView("Checking registry…")
@@ -236,7 +236,7 @@ struct CLIRuntimeInstallSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Install \(provider.filmDisplayName)").font(.title3.weight(.semibold))
-            Text("Choose a release to install in Film Studio’s Application Support folder.").foregroundStyle(.secondary)
+            Text("Choose a release to install in FlowcyCut’s Application Support folder.").foregroundStyle(.secondary)
             HStack {
                 Picker("Version", selection: $version) {
                     Text("Latest release").tag("latest")

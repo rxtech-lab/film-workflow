@@ -13,6 +13,13 @@ extension ImportedAsset: LibPreviewableProtocol {
     /// A 3D film previews its active language's render, like a translated Remotion clip.
     func makeLibPreviewSource() -> LibPreviewSource {
         let url = isBlender ? blenderPreviewURL : mediaURL
+        if let draft = realityDraft, !canDrag, (try? draft.realityKit.validate()) != nil {
+            let renderer = BlenderDraftRenderer(design: draft.realityKit)
+            return LibPreviewSource(id: clipSource.id, revision: draft.revision.uuidString,
+                                    duration: draft.realityKit.scene.duration, isTemporal: true, canScrub: true) { time, size in
+                await renderer.image(at: time, maximumSize: size)
+            }
+        }
         if isBlender, url == nil, let draft = blenderDraftPreviewSource() {
             return draft
         }

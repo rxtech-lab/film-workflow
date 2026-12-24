@@ -8,13 +8,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "RxFilmStudio"
+            "value" : "FlowcyCut"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "RxFilmStudio"
+            "value" : "FlowcyCut"
           }
         }
       }
@@ -26,13 +26,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "film-workflow"
+            "value" : "FlowcyCut"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "film-workflow"
+            "value" : "FlowcyCut"
           }
         }
       }

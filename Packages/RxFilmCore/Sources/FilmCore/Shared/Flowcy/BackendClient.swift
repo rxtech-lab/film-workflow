@@ -1,5 +1,7 @@
 import Foundation
+#if canImport(FilmCoreProtocol)
 import FilmCoreProtocol
+#endif
 
 actor BackendClient {
     #if FILM_CORE

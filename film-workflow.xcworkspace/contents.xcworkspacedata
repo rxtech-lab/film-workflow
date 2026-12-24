@@ -10,4 +10,6 @@
    <FileRef
       location = "group:film-workflow.xcodeproj">
    </FileRef>
+   <FileRef location = "group:iOS/FilmStudio.xcodeproj">
+   </FileRef>
 </Workspace>

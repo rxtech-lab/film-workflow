@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>FlowcyCut Film</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>rxlab.film-workflow.project</string>
+			</array>
+			<key>LSTypeIsPackage</key>
+			<true/>
+		</dict>
+	</array>
+	<key>AppFlowcyBaseURL</key>
+	<string>$(APP_FLOWCY_BASE_URL)</string>
+	<key>AppAuthIssuer</key>
+	<string>$(APP_AUTH_ISSUER)</string>
+	<key>AppAuthClientID</key>
+	<string>$(APP_AUTH_CLIENT_ID)</string>
+	<key>AppAuthRedirectURI</key>
+	<string>$(APP_AUTH_REDIRECT_URI)</string>
+	<key>AppAuthScopes</key>
+	<string>$(APP_AUTH_SCOPES)</string>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>com.apple.package</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>FlowcyCut Film</string>
+			<key>UTTypeIdentifier</key>
+			<string>rxlab.film-workflow.project</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>rxfilmstudio</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>FlowcyCut Footage Reference</string>
+			<key>UTTypeIdentifier</key>
+			<string>rxlab.film-workflow.footage</string>
+		</dict>
+	</array>
+</dict>
+</plist>
