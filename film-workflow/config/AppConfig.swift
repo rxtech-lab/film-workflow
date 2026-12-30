@@ -1,5 +1,28 @@
 import Foundation
 import Security
+import Synchronization
+
+/// A separate Keychain service can still prompt macOS for access. Keep test
+/// credentials in the app process so they also disappear between launches.
+nonisolated final class TestCredentials: Sendable {
+    static let shared: TestCredentials? = {
+        #if DEBUG
+        if NSClassFromString("XCTestCase") != nil { return TestCredentials() }
+        #endif
+        return ProcessInfo.processInfo.arguments.contains("-uiTesting") ? TestCredentials() : nil
+    }()
+
+    enum Key: Hashable, Sendable {
+        case provider(String), mcpToken, stream(String)
+    }
+
+    private let values = Mutex<[Key: String]>([:])
+
+    subscript(key: Key) -> String? {
+        get { values.withLock { $0[key] } }
+        set { values.withLock { $0[key] = newValue } }
+    }
+}
 
 nonisolated enum KeychainError: LocalizedError {
     case itemNotFound
@@ -56,14 +79,11 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
 
     init() {}
 
-    /// The settings window reads both provider preferences and account state.
-    /// Give automated UI runs their own Keychain namespace for both.
+    /// Model identifiers are cached in UserDefaults under this namespace.
     static let keychainService: String = {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-uiTesting") {
+        if TestCredentials.shared != nil {
             return "com.rxlab.film-workflow.uitests.\(Bundle.main.bundleIdentifier ?? "app")"
         }
-        #endif
         return "com.rxlab.film-workflow"
     }()
     private static let openAIEndpointAccount = "openAIEndpoint"
@@ -182,6 +202,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
     /// cheap, but not free of access prompts, so it is not repeated on every
     /// launch. Missing items are not an error.
     static func purgeLegacyKeys() {
+        guard TestCredentials.shared == nil else { return }
         let flag = "config.legacyKeysPurged.v1"
         guard !UserDefaults.standard.bool(forKey: flag) else { return }
         for account in legacyAccounts {
@@ -193,6 +214,7 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
     // MARK: - Keychain helpers
 
     private static func loadString(account: String) throws -> String {
+        if let credentials = TestCredentials.shared { return credentials[.provider(account)] ?? "" }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: keychainService,
@@ -220,6 +242,10 @@ nonisolated struct AppConfig: Codable, Equatable, Sendable {
     }
 
     private static func saveString(_ value: String, account: String) throws {
+        if let credentials = TestCredentials.shared {
+            credentials[.provider(account)] = value
+            return
+        }
         guard let data = value.data(using: .utf8) else {
             throw KeychainError.encodingFailed
         }

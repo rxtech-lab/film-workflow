@@ -183,6 +183,9 @@ enum AgentPrompts {
             if has("sequence_add_clip") {
                 Skill.sequenceAssembly(tool: tool)
             }
+            if has("analytics_get_report") {
+                Skill.pastPerformance(tool: tool)
+            }
             if has("footage_update") {
                 Skill.footageGeneration(tool: tool, offered: offered)
             }

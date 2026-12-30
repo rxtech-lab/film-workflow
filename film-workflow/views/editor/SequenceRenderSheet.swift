@@ -10,8 +10,11 @@ import VideoEditorUI
 /// pickers throughout; the last choices are remembered across films.
 struct SequenceRenderSheet: View {
     let sequence: SequenceProject
+    let language: String
     let onRender: (TimelineExporter.Options, CaptionRenderRequest, SequenceRenderDestination, BlenderExportSnapshot) -> Void
     let onCancel: () -> Void
+    /// Returns to the page before this one, when there is one.
+    let onBack: (() -> Void)?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -21,6 +24,9 @@ struct SequenceRenderSheet: View {
     /// Set once the sheet has adopted the sequence's own caption choices, so
     /// that adoption does not read as the user picking a language.
     @State private var didAdoptCaptions = false
+    /// The caption languages the sheet opened with. Showing them is not a
+    /// choice, so they are not written to the clips.
+    @State private var adoptedLanguages: [String]?
     @State private var destination: DestinationChoice = SequenceRenderDefaults.folder.map { .folder($0) } ?? .film
     @State private var tab: Tab = .video
     @State private var pendingSnapshot: BlenderExportSnapshot?
@@ -31,8 +37,10 @@ struct SequenceRenderSheet: View {
         case captions
     }
 
-    init(sequence: SequenceProject, onRender: @escaping (TimelineExporter.Options, CaptionRenderRequest, SequenceRenderDestination, BlenderExportSnapshot) -> Void, onCancel: @escaping () -> Void) {
+    init(sequence: SequenceProject, language: String, onRender: @escaping (TimelineExporter.Options, CaptionRenderRequest, SequenceRenderDestination, BlenderExportSnapshot) -> Void, onCancel: @escaping () -> Void, onBack: (() -> Void)? = nil) {
         self.sequence = sequence
+        self.language = language
+        self.onBack = onBack
         self.onRender = onRender
         self.onCancel = onCancel
         _captionStyle = State(initialValue: SequenceCaptionSources.effectiveStyle(in: sequence))
@@ -111,6 +119,14 @@ struct SequenceRenderSheet: View {
             if let chosen = SequenceCaptionSources.effectiveBurnInLanguages(in: sequence), chosen != [""] {
                 captions.burnInLanguage = chosen.last ?? ""
                 captions.burnInBilingual = chosen.count > 1
+            } else if !language.isEmpty {
+                // Plain caption clips follow the version being exported.
+                captions.burnInLanguage = language
+                captions.burnInBilingual = false
+            } else if sequence.availableLanguages(in: modelContext).contains(where: { $0 != sequence.sourceLanguage }) {
+                // The original was chosen over its translations.
+                captions.burnInLanguage = ""
+                captions.burnInBilingual = false
             } else if captions.burnInLanguage.isEmpty,
                       let displayed = SequenceCaptionSources.captionClips(in: sequence, context: modelContext).first?.project.displayedTranslationLanguage,
                       available.contains(displayed) {
@@ -118,6 +134,7 @@ struct SequenceRenderSheet: View {
                 captions.burnInBilingual = true
             }
             captions = captions.narrowed(to: available)
+            adoptedLanguages = captions.burnInLanguages
             didAdoptCaptions = true
         }
         .onChange(of: options.video) { _, _ in options = options.normalized }
@@ -125,6 +142,8 @@ struct SequenceRenderSheet: View {
         .onChange(of: captionStyle) { _, style in applyCaptionStyle(style) }
         .onChange(of: captions.burnInLanguages) { _, languages in
             guard didAdoptCaptions else { return }
+            if languages == adoptedLanguages { adoptedLanguages = nil; return }
+            adoptedLanguages = nil
             applyCaptionLanguages(languages)
         }
         .onChange(of: destination) { old, new in
@@ -270,11 +289,12 @@ struct SequenceRenderSheet: View {
 
     private var footer: some View {
         HStack {
+            if let onBack { Button("Back", systemImage: "chevron.left", action: onBack) }
             Spacer()
             Button("Cancel", action: onCancel).keyboardShortcut(.cancelAction)
             Button("Render") {
                 do {
-                    let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: modelContext, language: sequence.activeLanguage)
+                    let snapshot = try BlenderExportSnapshot(timeline: sequence.timeline, context: modelContext, language: language)
                     if snapshot.outdated.isEmpty { startRender(snapshot) }
                     else { pendingSnapshot = snapshot }
                 } catch {

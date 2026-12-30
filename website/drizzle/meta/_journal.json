@@ -71,6 +71,13 @@
       "when": 1794736800000,
       "tag": "0009_google_omni_video",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798656481400,
+      "tag": "0010_social_publishing",
+      "breakpoints": true
     }
   ]
 }

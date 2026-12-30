@@ -118,9 +118,10 @@ enum SequenceLibraryPreview {
         let source: LibPreviewSource
     }
 
-    static func build(for sequence: SequenceProject, index: LibraryIndex) -> Built? {
+    /// Without a `language`, in the one the sequence is set to.
+    static func build(for sequence: SequenceProject, language: String? = nil, index: LibraryIndex) -> Built? {
         build(timeline: sequence.timeline, id: "sequence:\(sequence.id.uuidString)",
-              revision: sequence.timelineData.hashValue, language: sequence.activeLanguage, index: index)
+              revision: sequence.timelineData.hashValue, language: language ?? sequence.activeLanguage, index: index)
     }
 
     static func build(for preview: StoryboardLibraryPreview, index: LibraryIndex) -> Built? {

@@ -1,4 +1,5 @@
 import Foundation
+import RxAgentSDK
 
 /// Finds developer CLIs (`claude`, `codex`) that the user installed themselves.
 ///
@@ -14,6 +15,8 @@ nonisolated enum CaptionCLILocator {
     static var wellKnownDirectories: [String] {
         let home = NSHomeDirectory()
         return [
+            (AgentRuntimeInstaller.executablePath(for: .claude) as NSString).deletingLastPathComponent,
+            (AgentRuntimeInstaller.executablePath(for: .codex) as NSString).deletingLastPathComponent,
             "\(home)/Library/Application Support/RxFilm/agents/runtimes/claude/node_modules/.bin",
             "\(home)/Library/Application Support/RxFilm/agents/runtimes/codex/node_modules/.bin",
             "/opt/homebrew/bin",

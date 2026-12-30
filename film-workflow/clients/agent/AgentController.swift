@@ -1,6 +1,3 @@
-#if os(macOS)
-import RxAgentManagement
-#endif
 import CoreGraphics
 import Foundation
 import Observation
@@ -20,12 +17,8 @@ extension Notification.Name {
 /// a Remotion turn and a caption turn can be streaming at the same time, and
 /// closing the agent window must not cancel either.
 ///
-/// After the RxAgentSDK migration this is a much smaller object. It used to hold
-/// the event-to-transcript reducer, the backend dispatch switch, the history
-/// replay and the compaction loop; all four now live in `RxAgentSDK.Agent`, one
-/// instance per thread. What is left is the three things the SDK cannot know
-/// about: **SwiftData persistence**, **caption proposals**, and **which of this
-/// app's five engines a thread is pinned to**.
+/// RxAgentSDK runs the conversation. The controller binds its clients,
+/// caption proposals and transcript to the film and the persisted thread.
 @MainActor
 @Observable
 final class AgentController {
@@ -68,8 +61,12 @@ final class AgentController {
     /// MCP holds taken per thread, released when the thread's agent is torn
     /// down. The server is refcounted, so overlapping threads share one.
     @ObservationIgnored private var mcpHolds: Set<UUID> = []
-    @ObservationIgnored private var agentACPConfigurations: [UUID: String] = [:]
-    @ObservationIgnored private var agentRuntimeRevisions: [UUID: Int] = [:]
+    struct RuntimeRevision: Equatable {
+        let clients: Int
+        let signedIn: Bool
+    }
+
+    private var agentRuntimeRevisions: [UUID: RuntimeRevision] = [:]
 
     /// Bumped by `cancel(threadID:)`, so a send still awaiting its setup when
     /// the user hits Stop knows not to start the turn it was about to start.
@@ -84,13 +81,6 @@ final class AgentController {
     /// it belongs to. The item id is the only thing both paths know.
     private var proposalsByProject: [UUID: CaptionEditProposal] = [:]
 
-    /// The last config `agent(for:context:container:)` loaded.
-    ///
-    /// The keychain read is not free and the engine menu needs the same answer
-    /// in `body`, so the value is kept rather than re-read. Observed, so a menu
-    /// that drew before the first load refreshes once it lands.
-    private(set) var lastConfig: AppConfig?
-
     private init() {}
 
     // MARK: - Run access
@@ -104,9 +94,9 @@ final class AgentController {
     }
 
     /// Keep an in-flight turn on its process until it completes.
-    func runtimeRevision(for threadID: UUID) -> Int {
+    func runtimeRevision(for threadID: UUID) -> RuntimeRevision {
         if isRunning(threadID), let revision = agentRuntimeRevisions[threadID] { return revision }
-        return AgentBackendAvailability.shared.runtimeInstallRevision
+        return RuntimeRevision(clients: AgentManagementStore.shared.revision, signedIn: AuthManager.shared.isAuthenticated)
     }
 
     var runningCount: Int {
@@ -148,33 +138,38 @@ final class AgentController {
     /// Non-throwing and non-async so a view body can ask. `prepare(thread:)`
     /// is what actually builds one.
     func agent(for thread: AgentThread) -> Agent? {
-        guard let agent = agents[thread.id] else { return nil }
-        #if os(macOS)
-        if backend(for: thread) == .acp {
-            guard thread.availableACPClient(in: .shared) != nil,
-                  agentACPConfigurations[thread.id] == thread.acpClientJSON,
-                  agent.activeClientID == AgentClientFactory.clientID(for: .acp) else { return nil }
-        }
-        #endif
-        return agent
+        guard agentRuntimeRevisions[thread.id] == runtimeRevision(for: thread.id) else { return nil }
+        return agents[thread.id]
     }
 
-    /// Builds the thread's agent if it doesn't have one yet, and applies the
-    /// thread's current engine, model and policy to it either way.
-    ///
-    /// Called from `.task` when a thread appears, so the transcript, the MCP
-    /// server and the engine are ready before the user types rather than after
-    /// they hit send — and again whenever the thread's engine or model pick
-    /// changes, because the SDK composer sends without coming back through
-    /// this controller.
+    /// Switching a participating account in the SDK menu starts a separate
+    /// conversation. Never attach the new login to this thread's session.
+    func accountChanged(in thread: AgentThread) -> Bool {
+        guard let agent = agents[thread.id], !agent.phase.isBusy else { return false }
+        let manager = AgentManagementStore.shared.manager
+        return agent.clients.contains { client in
+            guard let scope = thread.providerSessionScopes?[client.id.rawValue] else { return false }
+            let active = manager.activeAccount(for: client.id).map {
+                manager.store.accountDirectory(for: $0).standardizedFileURL.path
+            } ?? ""
+            return scope == (client.sessionScope ?? "") && active != scope
+        }
+    }
+
+    /// The SDK composer sends directly, so prepare its clients before showing it.
     func prepare(thread: AgentThread, context: ModelContext) async {
         #if DEBUG
         // Exercise the real SDK queue, transcript, and persistence in UI tests
         // without sending a draft to a provider or starting a local CLI.
-        if ProcessInfo.processInfo.arguments.contains("-agentPresetUITest") {
+        if AgentManagementStore.usesPreviewClients {
+            agentRuntimeRevisions[thread.id] = runtimeRevision(for: thread.id)
             guard agents[thread.id] == nil else { return }
-            let client = PreviewAgentClient(script: [.event(.turnEnded(TurnResult()))])
-            let agent = Agent(clients: [client])
+            let client = PreviewAgentClient(id: .claudeCode, displayName: "Claude Code",
+                script: [.event(.turnEnded(TurnResult()))],
+                models: [.init(id: "opus", displayName: "Opus"), .init(id: "sonnet", displayName: "Sonnet")])
+            let agent = Agent(clients: [client, PreviewAgentClient(id: .codex, displayName: "Codex")],
+                              model: "opus")
+            agent.effort = "high"
             agent.resume(AgentTranscriptStore.load(thread))
             agent.onEvent = { [weak self] event in self?.record(event, thread: thread) }
             agents[thread.id] = agent
@@ -214,7 +209,6 @@ final class AgentController {
     func clear(threadID: UUID) {
         MCPFilmProjects.shared.endSession(threadID)
         transcriptTasks.removeValue(forKey: threadID)?.cancel()
-        agentACPConfigurations.removeValue(forKey: threadID)
         agentRuntimeRevisions.removeValue(forKey: threadID)
         guard let agent = agents.removeValue(forKey: threadID) else {
             runs[threadID] = nil
@@ -244,36 +238,53 @@ final class AgentController {
         return AgentToolLabels.progressLabel(for: MCPToolName.bare(active.name))
     }
 
-    /// The model a thread's next turn will run on for `backend`: its own pin,
-    /// else the one Settings names for that engine.
-    ///
-    /// Reads `lastConfig` rather than the keychain because the engine menu asks
-    /// in `body` — `prepare(thread:context:)` refreshes it whenever a thread
-    /// appears or its pick changes, which is exactly when the answer can move.
-    func effectiveModel(for thread: AgentThread, backend: AgentBackend) -> String {
-        let pinned = thread.modelOverride(for: backend)?.trimmingCharacters(in: .whitespaces)
-        if let pinned, !pinned.isEmpty { return pinned }
-        return backend.model(config: lastConfig)
+    /// Read client, model and effort together because SDK client changes reset all three.
+    struct Selection: Equatable {
+        let clientID: AgentClientID
+        let model: String?
+        let effort: String?
+        let fast: Bool?
+
+        init(_ agent: Agent) {
+            clientID = agent.activeClientID
+            model = agent.model
+            effort = agent.effort
+            fast = agent.fastMode
+        }
     }
 
-    /// Thinking levels the engine menu should offer for a thread, given the
-    /// model it will actually use. Empty for an engine with no such dial.
-    func thinkingLevels(for thread: AgentThread, backend: AgentBackend) -> [String] {
-        AgentModelCatalog.shared.efforts(
-            for: backend,
-            model: effectiveModel(for: thread, backend: backend)
-        )
-    }
-
-    /// The level the *next turn* would send with nothing pinned on the thread —
-    /// what the menu's "Engine default" row actually means right now.
-    func settingsThinkingLevel(for thread: AgentThread, backend: AgentBackend) -> String? {
-        AgentModelCatalog.shared.effort(
-            for: effectiveModel(for: thread, backend: backend),
-            backend: backend,
-            override: nil,
-            configured: backend.reasoningEffort(config: lastConfig)
-        )
+    func didSelect(_ selection: Selection, previous: Selection, agent: Agent, thread: AgentThread) {
+        guard agents[thread.id] === agent, selection == Selection(agent),
+              let backend = AgentClientFactory.backend(for: selection.clientID) else { return }
+        let switched = selection.clientID != previous.clientID
+        if backend == .acp {
+            guard let item = AgentManagementStore.shared.clients.first(where: {
+                $0.enabled && $0.clientID == selection.clientID
+            }) else { return }
+            do { try thread.selectACPClient(item) }
+            catch { setError(error.localizedDescription, for: thread.id); return }
+        } else {
+            thread.backendOverride = backend
+        }
+        if switched {
+            agent.effort = thread.effortOverride(for: backend)
+            agent.fastMode = thread.fastModeOverrides?[selection.clientID.rawValue]
+        }
+        if thread.modelOverride(for: backend) != selection.model {
+            thread.setModelOverride(selection.model, for: backend)
+        }
+        if thread.effortOverride(for: backend) != agent.effort {
+            thread.setEffortOverride(agent.effort, for: backend)
+        }
+        var speeds = thread.fastModeOverrides ?? [:]
+        speeds[selection.clientID.rawValue] = agent.fastMode
+        thread.fastModeOverrides = speeds.isEmpty ? nil : speeds
+        AgentSettings.shared.rememberPick(from: thread)
+        if switched {
+            configureContext(agent: agent, thread: thread, backend: backend,
+                             container: ProjectDocumentController.shared.document(for: thread)?.container
+                                ?? ProjectDocumentController.shared.activeFilm?.container)
+        }
     }
 
     // MARK: - Proposals
@@ -405,58 +416,59 @@ final class AgentController {
         context: ModelContext,
         container: ModelContainer?
     ) async throws -> Agent {
-        #if os(macOS)
         let store = AgentManagementStore.shared
         await store.load()
         try Task.checkCancellation()
-        if backend(for: thread) == .acp {
-            try thread.pinACPClientIfNeeded(in: store)
-        }
-        #endif
         let config = try? AppConfig.loadFromKeychain()
-        lastConfig = config
         let preferred = backend(for: thread)
         let resolved: AgentBackend
-        if preferred == .acp {
-            #if os(macOS)
-            guard let pinned = thread.availableACPClient(in: store),
-                  FileManager.default.isExecutableFile(atPath: pinned.command.hasPrefix("/")
-                    ? pinned.command : CaptionCLILocator.find(pinned.command) ?? "") else {
-                throw CaptionAIError.backendUnavailable(.acp, "The ACP client is unavailable. Choose Install Client… from the engine menu or manage the client in Agent settings.")
-            }
-            resolved = .acp
-            #else
-            throw CaptionAIError.backendUnavailable(.acp, "ACP clients require macOS.")
-            #endif
+        if preferred == .acp || preferred == .rxCodeLocal || thread.backendOverride != nil {
+            // Never route an explicitly selected local model to a hosted provider.
+            resolved = preferred
         } else {
             resolved = try AgentBackendAvailability.shared.resolved(preferred: preferred, config: config, for: .conversation)
         }
-
-        let runtimeRevision = runtimeRevision(for: thread.id)
-        let nativeRuntimeChanged = (resolved == .codex || resolved == .claudeCode)
-            && agentRuntimeRevisions[thread.id] != runtimeRevision
-        if let existing = agents[thread.id],
-           (!existing.clients.contains(where: { $0.id == AgentClientFactory.clientID(for: resolved) })
-            || nativeRuntimeChanged
-            || (resolved == .acp && agentACPConfigurations[thread.id] != thread.acpClientJSON)) {
-            await existing.shutdown()
-            agents[thread.id] = nil
-            #if os(macOS)
-            if mcpHolds.remove(thread.id) != nil { await AgentMCPBridge.release() }
-            #endif
+        if resolved == .acp {
+            try thread.pinACPClientIfNeeded(in: store)
+            guard let item = thread.availableACPClient(in: store) else {
+                throw CaptionAIError.backendUnavailable(.acp, "Choose an enabled client in Settings › Agent.")
+            }
+            _ = try store.client(for: item)
         }
+        if resolved == .rxCodeLocal, let model = thread.modelOverride(for: resolved),
+           !store.localModels.contains(where: { $0.id == model }) {
+            throw CaptionAIError.backendUnavailable(resolved, "This RxCode model is no longer installed.")
+        }
+        if let error = store.manager.lastStorageError, resolved.isCommandLine {
+            throw CaptionAIError.backendUnavailable(resolved, error)
+        }
+
+        let clientID = AgentClientFactory.clientID(for: resolved, thread: thread)
+        let revision = runtimeRevision(for: thread.id)
         let agent: Agent
-        if let existing = agents[thread.id] {
+        if let existing = agents[thread.id], agentRuntimeRevisions[thread.id] == revision,
+           existing.clients.contains(where: { $0.id == clientID }) {
             agent = existing
         } else {
-            agent = try await makeAgent(
-                thread: thread,
-                config: config,
-                container: container
-            )
-            agents[thread.id] = agent
-            agentACPConfigurations[thread.id] = thread.acpClientJSON
-            agentRuntimeRevisions[thread.id] = runtimeRevision
+            await AgentModelCatalog.shared.loadSubscriptionChatModels(forceRefresh: false)
+            try Task.checkCancellation()
+            let threadID = thread.id
+            let clients = AgentClientFactory.makeClients(config: config) { [weak self] error in
+                self?.setUnavailableModel(UnavailableModelNotice(error), for: threadID)
+            }
+            guard clients.contains(where: { $0.id == clientID }) else {
+                throw CaptionAIError.backendUnavailable(resolved, "Set up \(resolved.engineLabel) in Settings or choose another engine.")
+            }
+            guard revision == runtimeRevision(for: thread.id) else { throw CancellationError() }
+            try AgentTranscriptStore.validateAccounts(clients, thread: thread)
+            if let existing = agents[threadID] {
+                guard existing.replaceClients(clients) else { throw CancellationError() }
+                agent = existing
+            } else {
+                agent = try await makeAgent(thread: thread, clients: clients, config: config, container: container)
+                agents[threadID] = agent
+            }
+            agentRuntimeRevisions[threadID] = revision
         }
 
         configure(
@@ -471,20 +483,15 @@ final class AgentController {
 
     private func makeAgent(
         thread: AgentThread,
+        clients: [any AgentClient],
         config: AppConfig?,
         container: ModelContainer?
     ) async throws -> Agent {
-        let threadID = thread.id
-        let clients = AgentClientFactory.makeClients(config: config, acpConfiguration: thread.acpClientJSON) { [weak self] error in
-            self?.setUnavailableModel(UnavailableModelNotice(error), for: threadID)
-        }
-        guard !clients.isEmpty else { throw CaptionAIError.noBackendAvailable }
-
         // Catalog and authoring tools also work without an open film.
         var mcpServers: [MCPServerSpec] = []
         #if os(macOS)
             let document = container.flatMap { ProjectDocumentController.shared.document(forContainer: $0) }
-            mcpServers.append(try await AgentMCPBridge.acquire(documentID: document?.id, threadID: threadID))
+            mcpServers.append(try await AgentMCPBridge.acquire(documentID: document?.id, threadID: thread.id))
             mcpHolds.insert(thread.id)
         #endif
 
@@ -531,7 +538,7 @@ final class AgentController {
         config: AppConfig?,
         container: ModelContainer?
     ) {
-        let clientID = AgentClientFactory.clientID(for: backend)
+        let clientID = AgentClientFactory.clientID(for: backend, thread: thread)
         if agent.activeClientID != clientID {
             agent.select(clientID)
         }
@@ -544,30 +551,14 @@ final class AgentController {
         let model = (pinned?.isEmpty == false ? pinned! : backend.model(config: config))
         agent.model = model.isEmpty ? nil : model
 
-        // The thread's own pick wins over Settings here too, and both are
-        // dropped when the thread's model doesn't accept the level: the levels
-        // differ between Codex models, and a thread can be re-pointed at a model
-        // after a level was chosen.
-        let effort = AgentModelCatalog.shared.effort(
-            for: model,
-            backend: backend,
-            override: thread.effortOverride(for: backend),
-            configured: backend.reasoningEffort(config: config)
-        ) ?? ""
-        agent.effort = effort.isEmpty ? nil : effort
+        // The SDK validates each model's levels, including ACP-specific ones.
+        let fallback = backend.reasoningEffort(config: config)
+        agent.effort = thread.effortOverride(for: backend) ?? (fallback.isEmpty ? nil : fallback)
+        agent.fastMode = thread.fastModeOverrides?[clientID.rawValue]
+        configureContext(agent: agent, thread: thread, backend: backend, container: container)
+    }
 
-        // Which engine the next turn actually runs on. `backend` here is the
-        // *resolved* one, so this is also where a silent fallback from the
-        // thread's pick becomes visible.
-        let preferred = self.backend(for: thread)
-        var summary = "Thread \(thread.id.uuidString) chats with \(backend.engineLabel)"
-            + " (model: \(model.isEmpty ? "engine default" : model),"
-            + " effort: \(effort.isEmpty ? "engine default" : effort))"
-        if preferred != backend {
-            summary += " — thread asked for \(preferred.engineLabel), which is unavailable"
-        }
-        logger.info("\(summary, privacy: .public)")
-
+    private func configureContext(agent: Agent, thread: AgentThread, backend: AgentBackend, container: ModelContainer?) {
         let policy = AgentSettings.shared.writePolicy
         let appTools = AgentToolPolicy.toolNames(policy: policy)
         let builtIns = AgentToolPolicy.builtInTools
@@ -679,6 +670,7 @@ final class AgentController {
 
         switch event {
         case .turnStarted:
+            if let agent = agents[threadID] { AgentTranscriptStore.recordAccount(agent.activeClient, thread: thread) }
             mutate(threadID) {
                 $0.errorMessage = nil
                 $0.unavailableModel = nil

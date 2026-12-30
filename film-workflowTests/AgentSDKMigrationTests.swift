@@ -69,6 +69,27 @@ struct AgentSDKMigrationTests {
         #expect(reloaded.effortOverride(for: .claudeCode) == nil)
     }
 
+    @Test("Account scopes and model speed survive closing the on-disk chat store")
+    func accountScopePersists() throws {
+        let root = URL.temporaryDirectory.appending(component: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let schema = AppModelContainer.schema
+        let config = ModelConfiguration(schema: schema, url: root.appending(path: "Agent.store"))
+        do {
+            let store = try ModelContainer(for: schema, configurations: [config])
+            let thread = film_workflow.AgentThread(title: "Work", backend: .codex)
+            thread.providerSessionScopes = ["codex": "/test/work"]
+            thread.fastModeOverrides = ["codex": true]
+            store.mainContext.insert(thread)
+            try store.mainContext.save()
+        }
+        let reopened = try ModelContainer(for: schema, configurations: [config])
+        let thread = try #require(reopened.mainContext.fetch(FetchDescriptor<film_workflow.AgentThread>()).first)
+        #expect(thread.providerSessionScopes == ["codex": "/test/work"])
+        #expect(thread.fastModeOverrides == ["codex": true])
+    }
+
     // MARK: - Client identity
 
     @Test("Every engine maps to a distinct SDK client id, and back")

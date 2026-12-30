@@ -36,6 +36,7 @@ enum MCPToolRegistry {
         #endif
         tools.append(contentsOf: MCPPodcastHandlers.descriptors)
         tools.append(contentsOf: MCPWebHandlers.descriptors)
+        tools.append(contentsOf: MCPAnalyticsHandlers.descriptors)
         // Film tools can be pointed at a film other than the active one. Added
         // here rather than in fifty descriptors so the schema cannot drift.
         let legacy = Set(tools.map(\.name))
@@ -82,7 +83,7 @@ enum MCPToolRegistry {
     /// no `film` argument: offering one would promise a routing that does not
     /// exist.
     static var filmlessTools: Set<String> {
-        MCPModelHandlers.toolNames.union(MCPFilmProjects.descriptors.map(\.name)).union([showSignInDialogDescriptor.name])
+        MCPModelHandlers.toolNames.union(MCPAnalyticsHandlers.toolNames).union(MCPFilmProjects.descriptors.map(\.name)).union([showSignInDialogDescriptor.name])
     }
 
     private static func withFilmArgument(_ tool: MCPToolDescriptor) -> MCPToolDescriptor {
@@ -154,6 +155,9 @@ enum MCPToolRegistry {
         if let defaultContainer,
            ProjectDocumentController.shared.document(forContainer: defaultContainer)?.metadata.mode == .streaming {
             throw MCPToolError.invalidArguments("Film tools require a video project.")
+        }
+        if MCPAnalyticsHandlers.canHandle(name) {
+            return try await MCPAnalyticsHandlers.handle(name: name, arguments: rawArguments)
         }
         var target = defaultContainer
         if target == nil, rawArguments[filmArgument] == nil {

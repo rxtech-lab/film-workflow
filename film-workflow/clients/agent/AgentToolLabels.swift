@@ -19,6 +19,8 @@ nonisolated enum AgentToolLabels {
         "marketplace_install": String(localized: "Installing an asset…"),
         "marketplace_add_to_film": String(localized: "Adding an asset to the film…"),
         "project_template_apply": String(localized: "Applying the template…"),
+        "analytics_list_videos": String(localized: "Looking at your published videos…"),
+        "analytics_get_report": String(localized: "Reading past results…"),
         "models_list": String(localized: "Checking available models…"),
         "footage_list": String(localized: "Looking at your footage…"),
         "footage_get": String(localized: "Looking at your footage…"),

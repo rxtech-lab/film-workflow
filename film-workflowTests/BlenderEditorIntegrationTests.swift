@@ -123,7 +123,7 @@ struct BlenderEditorIntegrationTests {
         AppNavigation.shared.settingsSection = .externalEditors
         let settings = NSHostingView(rootView: SettingsView())
         window.contentView = settings
-        window.setContentSize(NSSize(width: 560, height: 660))
+        window.setContentSize(NSSize(width: 960, height: 680))
         try await Task.sleep(for: .milliseconds(700))
         try snapshot(settings, name: "settings")
         await document.close()

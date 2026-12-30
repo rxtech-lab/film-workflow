@@ -130,7 +130,7 @@ final class AgentModelCatalog {
     /// `forceRefresh` is set.
     func loadCodexModels(forceRefresh: Bool) async {
         #if os(macOS)
-            guard !isLoadingCodexModels else { return }
+            guard !AgentManagementStore.usesPreviewClients, !isLoadingCodexModels else { return }
             isLoadingCodexModels = true
             codexModelsError = nil
             defer { isLoadingCodexModels = false }
@@ -182,6 +182,7 @@ final class AgentModelCatalog {
         case .codex: return codexModels
         case .subscription: return subscriptionChatModels
         case .appleIntelligence, .openAICompatible, .acp: return []
+        case .rxCodeLocal: return AgentManagementStore.shared.localModels.map { .init(id: $0.id, displayName: $0.title) }
         }
     }
 
@@ -254,7 +255,7 @@ final class AgentModelCatalog {
         switch backend {
         case .codex: return efforts(forCodexModel: model, in: options)
         case .claudeCode: return claudeEfforts
-        case .appleIntelligence, .openAICompatible, .subscription, .acp: return []
+        case .appleIntelligence, .openAICompatible, .subscription, .acp, .rxCodeLocal: return []
         }
     }
 

@@ -1,5 +1,6 @@
 import {
   bigint,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -185,3 +186,156 @@ export type MarketplaceKindRow = typeof marketplaceKinds.$inferSelect;
 export type MarketplaceCategoryRow = typeof marketplaceCategories.$inferSelect;
 export type MarketplaceItemRow = typeof marketplaceItems.$inferSelect;
 export type MarketplacePurchaseRow = typeof marketplacePurchases.$inferSelect;
+
+// MARK: - Social publishing
+
+export const socialPlatformEnum = pgEnum("social_platform", ["youtube"]);
+export const socialAccountStatusEnum = pgEnum("social_account_status", ["active", "needs_reconnect"]);
+export const publicationStatusEnum = pgEnum("publication_status", [
+  "awaiting_upload",
+  "transferring",
+  "processing",
+  "published",
+  "failed",
+  "removed",
+]);
+export const reportScopeEnum = pgEnum("publication_report_scope", ["video", "general"]);
+
+/**
+ * A channel someone connected. Tokens are sealed with `lib/social/crypto.ts`
+ * and never leave the server.
+ */
+export const socialAccounts = pgTable("social_accounts", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  platform: socialPlatformEnum("platform").notNull(),
+  remoteAccountId: text("remote_account_id").notNull(),
+  title: text("title").notNull(),
+  handle: text("handle"),
+  avatarUrl: text("avatar_url"),
+  scopes: jsonb("scopes").$type<string[]>().notNull().default([]),
+  accessTokenSealed: text("access_token_sealed").notNull(),
+  refreshTokenSealed: text("refresh_token_sealed"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true, mode: "date" }).notNull(),
+  status: socialAccountStatusEnum("status").notNull().default("active"),
+  ...timestamps(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+}, (table) => [
+  uniqueIndex("social_accounts_user_platform_remote_idx").on(table.userId, table.platform, table.remoteAccountId),
+]);
+
+/**
+ * One sign-in attempt. The callback only parks the code here and hands the
+ * browser a one-time ticket; the signed-in app trades the ticket in. A link
+ * passed to somebody else therefore cannot attach their channel to the sender.
+ */
+export const socialOauthSessions = pgTable("social_oauth_sessions", {
+  stateHash: text("state_hash").primaryKey(),
+  userId: text("user_id").notNull(),
+  platform: socialPlatformEnum("platform").notNull(),
+  redirectUri: text("redirect_uri").notNull(),
+  verifierSealed: text("verifier_sealed").notNull(),
+  codeSealed: text("code_sealed"),
+  ticketHash: text("ticket_hash"),
+  expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+  ...timestamps(),
+}, (table) => [index("social_oauth_sessions_expires_idx").on(table.expiresAt)]);
+
+/** Audience retention and traffic, replaced whole on each sync. */
+export type PublicationInsights = {
+  /** `ratio` is the position in the video, `watching` the share of viewers there (1 = all). */
+  retention?: { ratio: number; watching: number }[];
+  traffic?: { source: string; views: number }[];
+};
+
+/**
+ * One video sent to a platform. It names the channel by its remote id rather
+ * than by a foreign key, so disconnecting a channel keeps the history and
+ * connecting it again picks the syncing back up.
+ */
+export const publications = pgTable("publications", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  platform: socialPlatformEnum("platform").notNull(),
+  remoteAccountId: text("remote_account_id").notNull(),
+  accountTitle: text("account_title").notNull(),
+  status: publicationStatusEnum("status").notNull().default("awaiting_upload"),
+  /** The submitted form, already validated by `lib/social/form-schema.ts`. */
+  fields: jsonb("fields").$type<Record<string, unknown>>().notNull(),
+  title: text("title").notNull(),
+  language: text("language"),
+  filmId: text("film_id"),
+  filmTitle: text("film_title"),
+  sequenceId: text("sequence_id"),
+  sequenceName: text("sequence_name"),
+  /** What is on screen when, as the app described it at publish time. Reports read it. */
+  outline: text("outline"),
+  durationSeconds: doublePrecision("duration_seconds").notNull(),
+  videoKey: text("video_key"),
+  videoType: text("video_type").notNull(),
+  videoSizeBytes: bigint("video_size_bytes", { mode: "number" }).notNull(),
+  thumbnailKey: text("thumbnail_key"),
+  thumbnailType: text("thumbnail_type"),
+  uploadUrlSealed: text("upload_url_sealed"),
+  uploadedBytes: bigint("uploaded_bytes", { mode: "number" }).notNull().default(0),
+  attempts: integer("attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { withTimezone: true, mode: "date" }),
+  remoteId: text("remote_id"),
+  remoteUrl: text("remote_url"),
+  /** What the platform reports, which can be stricter than what was asked for. */
+  remoteVisibility: text("remote_visibility"),
+  errorCode: text("error_code"),
+  errorMessage: text("error_message"),
+  /** Something that went wrong without stopping the publish, such as a refused thumbnail. */
+  warningCode: text("warning_code"),
+  insights: jsonb("insights").$type<PublicationInsights>().notNull().default({}),
+  publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true, mode: "date" }),
+  nextSyncAt: timestamp("next_sync_at", { withTimezone: true, mode: "date" }),
+  ...timestamps(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+}, (table) => [
+  index("publications_user_created_idx").on(table.userId, table.createdAt),
+  index("publications_next_sync_idx").on(table.nextSyncAt),
+  index("publications_status_updated_idx").on(table.status, table.updatedAt),
+]);
+
+/** One reading of a video's numbers. Null means the platform did not report it. */
+export const publicationMetrics = pgTable("publication_metrics", {
+  id: text("id").primaryKey(),
+  publicationId: text("publication_id").notNull().references(() => publications.id, { onDelete: "cascade" }),
+  capturedAt: timestamp("captured_at", { withTimezone: true, mode: "date" }).notNull(),
+  views: bigint("views", { mode: "number" }),
+  likes: bigint("likes", { mode: "number" }),
+  comments: bigint("comments", { mode: "number" }),
+  shares: bigint("shares", { mode: "number" }),
+  subscribersGained: bigint("subscribers_gained", { mode: "number" }),
+  watchMinutes: doublePrecision("watch_minutes"),
+  averageViewSeconds: doublePrecision("average_view_seconds"),
+  averageViewPercent: doublePrecision("average_view_percent"),
+}, (table) => [index("publication_metrics_publication_captured_idx").on(table.publicationId, table.capturedAt)]);
+
+/**
+ * The AI-written report. There is one per video and one general report per
+ * user; `subject` is the publication id, or "general". Writing it again
+ * replaces the text and raises `revision`.
+ */
+export const publicationReports = pgTable("publication_reports", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  scope: reportScopeEnum("scope").notNull(),
+  subject: text("subject").notNull(),
+  publicationId: text("publication_id").references(() => publications.id, { onDelete: "cascade" }),
+  content: jsonb("content").$type<import("@/lib/social/reports").ReportContent>().notNull(),
+  revision: integer("revision").notNull().default(1),
+  model: text("model"),
+  /** The newest reading the report was written from. */
+  metricsThrough: timestamp("metrics_through", { withTimezone: true, mode: "date" }),
+  ...timestamps(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+}, (table) => [uniqueIndex("publication_reports_user_subject_idx").on(table.userId, table.subject)]);
+
+export type SocialAccountRow = typeof socialAccounts.$inferSelect;
+export type PublicationRow = typeof publications.$inferSelect;
+export type PublicationMetricRow = typeof publicationMetrics.$inferSelect;
+export type PublicationReportRow = typeof publicationReports.$inferSelect;

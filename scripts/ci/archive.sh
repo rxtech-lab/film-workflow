@@ -40,7 +40,7 @@ fi
 command -v xcpretty >/dev/null 2>&1 || gem install xcpretty
 
 set -o pipefail
-xcodebuild -destination platform=macOS \
+python3 scripts/ci/xcodebuild.py -destination platform=macOS \
   -project film-workflow.xcodeproj \
   -scheme FlowcyCut \
   -configuration Release \

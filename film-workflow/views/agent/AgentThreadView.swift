@@ -1,9 +1,6 @@
 import RxAgentSDK
 import SwiftData
 import SwiftUI
-#if os(macOS)
-import RxAgentManagement
-#endif
 import TipKit
 
 /// One thread's transcript and composer.
@@ -22,6 +19,7 @@ struct AgentThreadView: View {
     @State private var reviewingRow: AgentMessage?
     @State private var showClearConfirm = false
     @State private var installingClient = false
+    @State private var retry = 0
     @State private var composerHeight: CGFloat = 0
     @State private var isAtBottom = true
     @State private var scrollToBottom = false
@@ -30,14 +28,7 @@ struct AgentThreadView: View {
     private var threadID: UUID { thread.id }
     private var run: AgentController.Run { controller.run(for: threadID) }
 
-    private var availableACPClientID: String {
-        #if os(macOS)
-        if controller.backend(for: thread) == .acp {
-            return thread.availableACPClient(in: .shared)?.id ?? ""
-        }
-        #endif
-        return ""
-    }
+    private let store = AgentManagementStore.shared
 
     var body: some View {
         Group {
@@ -73,7 +64,12 @@ struct AgentThreadView: View {
             reviewSheet(row)
         }
         #if os(macOS)
-        .sheet(isPresented: $installingClient) { AgentInstallCatalogView() }
+        .sheet(isPresented: $installingClient) {
+            AgentClientSettingsView(manager: store.manager, refreshOnAppear: !AgentManagementStore.usesPreviewClients)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            store.refreshDownloads()
+        }
         #endif
         // The error bar already carries the same sentence, so this is not
         // about telling the user twice: the bar cannot open Settings, and a
@@ -85,9 +81,11 @@ struct AgentThreadView: View {
                 set: { controller.setUnavailableModel($0, for: threadID) }
             )
         )
-        // One preparation task covers engine, model and ACP configuration changes together.
-        .task(id: [thread.id.uuidString, controller.backend(for: thread).rawValue, thread.modelOverridesJSON ?? "",
-                   thread.acpClientJSON ?? "", availableACPClientID, String(controller.runtimeRevision(for: threadID))]) {
+        .onChange(of: controller.runtimeRevision(for: threadID)) { _, _ in
+            if controller.accountChanged(in: thread) { run(.new) }
+        }
+        .task(id: Preparation(threadID: threadID, revision: controller.runtimeRevision(for: threadID),
+                              backend: AgentSettings.shared.defaultBackend, retry: retry)) {
             await controller.prepare(thread: thread, context: modelContext)
         }
         .onAppear { controller.markSeen(threadID) }
@@ -95,6 +93,13 @@ struct AgentThreadView: View {
             guard !streaming else { return }
             controller.markSeen(threadID)
         }
+    }
+
+    private struct Preparation: Equatable {
+        let threadID: UUID
+        let revision: AgentController.RuntimeRevision
+        let backend: AgentBackend
+        let retry: Int
     }
 
     // MARK: - Chat
@@ -132,8 +137,26 @@ struct AgentThreadView: View {
                 runCommand: run,
                 didSend: { sendCount += 1 }
             ) {
-                engineMenu
-                AgentThinkingMenu(thread: thread)
+                Button("Manage Agent Clients", systemImage: "person.2") { installingClient = true }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .help("Manage Agent Clients")
+                    .accessibilityIdentifier("agent.installClient")
+            }
+            .agentClientAccounts(manager: store.manager)
+            .onChange(of: agent.permissionMode) { _, mode in
+                // The SDK's bypass mode would disable FlowcyCut's tool policy.
+                if mode.skipsHookPipeline {
+                    agent.permissionMode = .default
+                    controller.setError("Bypass is unavailable because FlowcyCut applies the tool permissions in Agent Preferences.", for: threadID)
+                }
+            }
+            .onChange(of: AgentController.Selection(agent)) { previous, selection in
+                controller.didSelect(selection, previous: previous, agent: agent, thread: thread)
+                if previous.effort != selection.effort { FilmFeatureTip.chatThinking.didPerform() }
+                if previous.model != selection.model || previous.clientID != selection.clientID {
+                    FilmFeatureTip.chatEngine.didPerform()
+                }
             }
         }
         .task(id: sendCount) {
@@ -174,16 +197,24 @@ struct AgentThreadView: View {
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
             #if os(macOS)
-            engineMenu
+            if run.preparationFailed {
+                HStack {
+                    Button("Manage Agent Clients…") { installingClient = true }
+                    Button("New Thread") { self.run(.new) }
+                    Button("Use Default Engine") {
+                        thread.backendOverride = nil
+                        AgentSettings.shared.rememberPick(from: thread)
+                        retry += 1
+                    }
+                }
                 .padding(.top, 4)
+            } else {
+                ProgressView().controlSize(.small)
+            }
             #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(20)
-    }
-
-    private var engineMenu: some View {
-        AgentEngineMenu(thread: thread) { installingClient = true }
     }
 
     private func errorBar(_ message: String) -> some View {
@@ -214,7 +245,10 @@ struct AgentThreadView: View {
         switch command {
         case .new:
             let fresh = AgentThread.startingFromLastPick(target: thread.target)
+            fresh.documentID = thread.documentID
+            fresh.documentPath = thread.documentPath
             modelContext.insert(fresh)
+            AppNavigation.shared.pendingAgentThreadID = fresh.id
         case .clear:
             showClearConfirm = true
         case .compact:

@@ -12,6 +12,29 @@ import RxAgentSDK
 /// `AgentPrompts` adds a skill only when the tools it talks about are offered.
 extension Skill {
 
+    /// Letting published videos' results guide an edit.
+    static func pastPerformance(tool: (String) -> String) -> Skill {
+        Skill(
+            name: "Learning from past videos",
+            description: "Use when the user wants a video to perform better, asks how published videos did, or refers to analytics or a report.",
+            instructions: """
+                - Read \(tool("analytics_get_report")) without a video first: it is the \
+                general report plus the latest numbers. If the sequence was published \
+                before, find it with \(tool("analytics_list_videos")) and `sequence_id`, \
+                then read that video's own report and retention.
+                - Read the timeline before proposing anything, and match each lesson to a \
+                specific place in it: where the opening starts, where a drop happened, \
+                which shot runs long.
+                - Change what the numbers support: a faster opening, tighter pacing where \
+                people left, a missing payoff. Keep the film's meaning, voice and footage. \
+                Never invent a number, and say so when there is too little data to conclude.
+                - Say what you changed, and for each change which result it is based on.
+                - You cannot publish or write reports. The user does that from the Export \
+                menu and the Analytics window.
+                """
+        )
+    }
+
     /// Putting takes on a timeline and rendering it.
     static func sequenceAssembly(tool: (String) -> String) -> Skill {
         Skill(

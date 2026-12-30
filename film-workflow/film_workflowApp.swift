@@ -7,6 +7,7 @@ import VideoEditorCore
 struct film_workflowApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @State private var controller = ProjectDocumentController.shared
 
     #if FINAL_CUT_VALIDATION
@@ -158,6 +159,10 @@ struct film_workflowApp: App {
                     openWindow(id: MarketplaceWindowID.value)
                 }
                 .keyboardShortcut("m", modifiers: [.command, .option])
+                Button("Analytics") {
+                    openWindow(id: AnalyticsWindowID.value)
+                }
+                .keyboardShortcut("a", modifiers: [.command, .option])
                 Button("Render Queue") {
                     openWindow(id: RenderQueueWindowID.value)
                 }
@@ -223,6 +228,14 @@ struct film_workflowApp: App {
         }
         .defaultSize(width: 1160, height: 720)
 
+        // Published videos belong to the account, not to one film.
+        Window("Analytics", id: AnalyticsWindowID.value) {
+            AnalyticsWindowView()
+                .signInSheetPresenter()
+                .topUpSheetPresenter()
+        }
+        .defaultSize(width: 1100, height: 760)
+
         // Background renders are app-wide, so their queue is one window that
         // opens in the top-trailing corner of the screen, capped at 400×300.
         Window("Render Queue", id: RenderQueueWindowID.value) {
@@ -242,5 +255,6 @@ struct film_workflowApp: App {
                 .topUpSheetPresenter()
                 .whatsNewSheetPresenter()
         }
+        .onChange(of: AppNavigation.shared.settingsHelpRequestCount) { openSettings() }
     }
 }

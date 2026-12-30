@@ -195,3 +195,32 @@ export async function inspectObject(key: string) {
   const sample = await s3().send(new GetObjectCommand({ Bucket: storage.bucket, Key: key, Range: "bytes=0-511" }));
   return { metadata: head.Metadata ?? {}, sizeBytes: head.ContentLength ?? 0, contentType: head.ContentType ?? "application/octet-stream", header: await sample.Body?.transformToByteArray() ?? new Uint8Array() };
 }
+
+// MARK: - Publishing objects
+
+/** One PUT can carry at most 5 GiB on S3 and R2; this stays just under. */
+export const PUBLISH_VIDEO_MAX_BYTES = 5_000_000_000;
+export const PUBLISH_THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024;
+
+export function publishObjectKey(userId: string, publicationId: string, role: "video" | "thumbnail", extension: string) {
+  return `publish/${encodeURIComponent(userId)}/${publicationId}/${role}-${crypto.randomUUID()}.${extension}`;
+}
+
+/** The size of a stored object, or null when it was never uploaded. */
+export async function objectSize(key: string) {
+  try {
+    const head = await s3().send(new HeadObjectCommand({ Bucket: config().bucket, Key: key }));
+    return head.ContentLength ?? null;
+  } catch (cause) {
+    const status = (cause as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+    if (status === 404) return null;
+    throw cause;
+  }
+}
+
+/** Bytes `start` through `end`, inclusive. */
+export async function getObjectRange(key: string, start: number, end: number) {
+  const object = await s3().send(new GetObjectCommand({ Bucket: config().bucket, Key: key, Range: `bytes=${start}-${end}` }));
+  if (!object.Body) throw new Error("STORAGE_OBJECT_EMPTY");
+  return new Uint8Array(await object.Body.transformToByteArray());
+}

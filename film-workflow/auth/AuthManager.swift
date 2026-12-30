@@ -24,9 +24,7 @@ final class AuthManager {
     private static func tokenStorage(for service: String) -> any TokenStorageProtocol {
         // A sheet or subscription refresh can reach the shared manager even
         // when the test host skips the normal startup restoration.
-        #if DEBUG
-        if NSClassFromString("XCTestCase") != nil { return InMemoryTokenStorage() }
-        #endif
+        if TestCredentials.shared != nil { return InMemoryTokenStorage() }
         return AccountTokenStorage(serviceName: service)
     }
 

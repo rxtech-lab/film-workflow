@@ -1,8 +1,5 @@
 import Foundation
 import Observation
-#if os(macOS)
-import RxAgentManagement
-#endif
 import SwiftData
 
 /// Orchestrates agent-driven translations for Remotion clips, Narratives, Captions, and Sequences.

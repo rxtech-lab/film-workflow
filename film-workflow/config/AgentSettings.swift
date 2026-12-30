@@ -1,8 +1,5 @@
 import Foundation
 import Observation
-#if os(macOS)
-import RxAgentManagement
-#endif
 
 /// App-wide defaults for the agent window.
 ///

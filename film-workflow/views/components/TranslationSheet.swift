@@ -1,6 +1,4 @@
-#if os(macOS)
-import RxAgentManagement
-#endif
+import RxAgentSDK
 import SwiftData
 import SwiftUI
 
@@ -23,7 +21,7 @@ struct TranslationSheet: View {
     @State private var modelCatalog = AgentModelCatalog.shared
     #if os(macOS)
     @State private var clientStore = AgentManagementStore.shared
-    @State private var acpModels: [String: [ACPSupportedModel]] = [:]
+    @State private var acpModels: [String: [RxAgentSDK.AgentModelOption]] = [:]
     @State private var selectedACPClientID: String = ""
     #endif
 
@@ -110,7 +108,7 @@ struct TranslationSheet: View {
         case .codex: return appConfig?.codexModel ?? ""
         case .subscription: return appConfig?.subscriptionChatModel ?? ""
         case .openAICompatible: return appConfig?.openAIModel ?? ""
-        case .acp, .appleIntelligence: return ""
+        case .acp, .appleIntelligence, .rxCodeLocal: return ""
         }
     }
 
@@ -352,7 +350,7 @@ struct TranslationSheet: View {
                         Picker("Model", selection: $selectedModel) {
                             Text("Default").tag("")
                             ForEach(models) { option in
-                                Text(option.name).tag(option.id)
+                                Text(option.displayName).tag(option.id)
                             }
                         }
                     }
@@ -360,7 +358,7 @@ struct TranslationSheet: View {
             }
             #endif
 
-            if selectedBackend == .claudeCode || selectedBackend == .codex || selectedBackend == .subscription {
+            if selectedBackend == .claudeCode || selectedBackend == .codex || selectedBackend == .subscription || selectedBackend == .rxCodeLocal {
                 let options = modelCatalog.options(for: selectedBackend)
                 Picker("Model", selection: $selectedModel) {
                     Text("Default").tag("")
@@ -468,8 +466,8 @@ struct TranslationSheet: View {
             selectedACPClientID = client.id
         }
         for client in clientStore.clients where client.enabled {
-            if let models = try? await ACPAccountSession().supportedModels(client: client) {
-                acpModels[client.id] = models
+            if let sdkClient = try? clientStore.client(for: client) {
+                acpModels[client.id] = await sdkClient.availableModels(workingDirectory: document.packageURL)
             }
         }
         #endif

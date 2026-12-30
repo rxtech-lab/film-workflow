@@ -11,7 +11,12 @@ enum AppModelContainer {
     ])
 
     static let shared: ModelContainer = {
-        let configuration = ModelConfiguration(schema: schema, url: FileStorage.agentStoreURL)
+        var configuration = ModelConfiguration(schema: schema, url: FileStorage.agentStoreURL)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-agentPresetUITest") {
+            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        }
+        #endif
         do {
             return try ModelContainer(for: schema, configurations: [configuration])
         } catch {

@@ -31,6 +31,7 @@ struct AgentPresetTests {
             let sent = AgentPreset.agentText(preset.token)
             #expect(sent.contains(preset.prompt))
             #expect(AgentPreset.draftText(sent) == preset.token)
+            #expect(AgentPreset.portableText(AgentPreset.editorText(preset.token)) == preset.token)
         }
     }
 

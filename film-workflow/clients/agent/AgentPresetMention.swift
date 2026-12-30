@@ -8,6 +8,23 @@ nonisolated extension AgentPreset {
 
     private static let byToken = Dictionary(uniqueKeysWithValues: all.map { ($0.token, $0) })
 
+    /// The SDK composer edits plain text. Brackets keep a typed @name
+    /// distinct from a deliberate preset and allow multi-word names.
+    private var editorToken: String { "@[\(name)]" }
+
+    static func editorText(_ draft: String) -> String {
+        replacingMentions(in: draft, with: \.editorToken)
+    }
+
+    static func portableText(_ text: String) -> String {
+        guard text.contains("@[") else { return text }
+        var draft = text
+        for preset in all where draft.contains(preset.editorToken) {
+            draft = draft.replacingOccurrences(of: preset.editorToken, with: preset.token)
+        }
+        return draft
+    }
+
     static func mentions(in text: String) -> [(range: NSRange, preset: AgentPreset)] {
         guard text.contains("@[") else { return [] }
         return text.matches(of: /@\[[a-z0-9]+-[0-9]+\]/).compactMap { match in

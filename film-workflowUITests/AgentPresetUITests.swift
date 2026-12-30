@@ -22,8 +22,8 @@ final class AgentPresetUITests: XCTestCase {
         app.launch()
         app.typeKey("0", modifierFlags: [.command, .option])
 
-        let window = app.windows.containing(.any, identifier: "agent-preset-editor").firstMatch
-        let editor = window.descendants(matching: .any).matching(identifier: "agent-preset-editor").firstMatch
+        let window = app.windows.containing(.button, identifier: "agent-client-picker").firstMatch
+        let editor = window.textViews.firstMatch
         XCTAssertTrue(editor.waitForExistence(timeout: 15), app.debugDescription)
         editor.click()
         app.typeText("Create a city teaser @")
@@ -76,12 +76,14 @@ final class AgentPresetUITests: XCTestCase {
         XCTAssertTrue(sentText.contains("@Golden Hour"))
         XCTAssertFalse(sentText.contains("Neon Drive"))
         XCTAssertFalse(sentText.contains("Backlight the subject"))
+        editor.click()
         app.typeKey(.upArrow, modifierFlags: [])
-        XCTAssertTrue(removeStyle.waitForExistence(timeout: 5))
-        XCTAssertFalse(removeMusic.exists)
+        let hasStyle = removeStyle.waitForExistence(timeout: 5)
+        capture(window, as: "Recalled preset")
         let recalled = try XCTUnwrap(editor.value as? String)
         XCTAssertEqual(recalled.trimmingCharacters(in: .whitespaces), remainingText.trimmingCharacters(in: .whitespaces))
-        capture(window, as: "Recalled preset")
+        XCTAssertTrue(hasStyle)
+        XCTAssertFalse(removeMusic.exists)
     }
 
     private func capture(_ window: XCUIElement, as name: String) {

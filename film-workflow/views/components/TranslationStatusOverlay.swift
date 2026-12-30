@@ -232,7 +232,10 @@ struct EditorTranslationHost: ViewModifier {
                 )
             }
             .overlay(alignment: .bottomTrailing) {
-                TranslationStatusOverlay(documentID: document.id)
+                VStack(alignment: .trailing, spacing: 0) {
+                    PublishStatusOverlay(documentID: document.id)
+                    TranslationStatusOverlay(documentID: document.id)
+                }
             }
     }
 }

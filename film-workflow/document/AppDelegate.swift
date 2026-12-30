@@ -2,7 +2,10 @@ import AppKit
 
 /// Finder integration and shutdown. Everything else stays in SwiftUI.
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let settingsHelpSearch = SettingsHelpSearch()
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.registerUserInterfaceItemSearchHandler(settingsHelpSearch)
         // The listener belongs to the application, even when no scene is open.
         if NSClassFromString("XCTestCase") == nil {
             MCPServer.shared.bootstrap()
@@ -15,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CaptionPerformanceUITestFixture.openIfRequested()
         StillPreviewUITestFixture.openIfRequested()
         LibrarySelectionUITestFixture.openIfRequested()
+        PublishUITestFixture.openIfRequested()
         #endif
     }
 

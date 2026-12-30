@@ -107,10 +107,12 @@ enum SequenceRenderService {
     /// `options.captions` asks: burned in, as subtitle tracks muxed after the
     /// export, or as files beside the movie — files can also accompany a
     /// burned-in or embedded render. Without caption clips on the timeline
-    /// nothing caption-related happens.
+    /// nothing caption-related happens. Without a `language` the sequence
+    /// renders in the one it is set to.
     @discardableResult
     static func render(
         sequence: SequenceProject,
+        language: String? = nil,
         document: ProjectDocument,
         options: TimelineExporter.Options,
         captions: CaptionRenderRequest = CaptionRenderRequest(),
@@ -123,7 +125,8 @@ enum SequenceRenderService {
         let context = sequence.modelContext ?? document.container.mainContext
         // The sheet can be waiting for confirmation while a replacement
         // finishes. Export the versions the user reviewed, never a mix.
-        let snapshot = try blenderSnapshot ?? BlenderExportSnapshot(timeline: sequence.timeline, context: context, language: sequence.activeLanguage)
+        let language = language ?? sequence.activeLanguage
+        let snapshot = try blenderSnapshot ?? BlenderExportSnapshot(timeline: sequence.timeline, context: context, language: language)
         try snapshot.validate(for: sequence.timeline, in: document.storage)
         if blenderSnapshot == nil, !snapshot.outdated.isEmpty {
             throw BlenderFailure("Review the previous 3D renders for \(snapshot.outdated.joined(separator: ", ")) in the render sheet before exporting.")
@@ -131,7 +134,7 @@ enum SequenceRenderService {
         guard let session = document.session else { throw RPCError.disconnected }
         var params: [String: JSONValue] = [
             "sequenceID": .string(sequence.id.uuidString),
-            "language": .string(sequence.activeLanguage),
+            "language": .string(language),
             "options": try .encode(options.normalized),
             "captions": try .encode(captions),
             "blenderMovies": try .encode(snapshot.reviewedMovies)

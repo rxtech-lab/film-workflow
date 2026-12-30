@@ -74,6 +74,7 @@ nonisolated enum BroadcastKeychain {
     }
 
     static func read(account: String) throws -> String {
+        if let credentials = TestCredentials.shared { return credentials[.stream(account)] ?? "" }
         var request = query(account)
         request[kSecReturnData as String] = true
         request[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -87,6 +88,10 @@ nonisolated enum BroadcastKeychain {
     }
 
     static func save(_ key: String, account: String) throws {
+        if let credentials = TestCredentials.shared {
+            credentials[.stream(account)] = key
+            return
+        }
         var request = query(account)
         let value = [kSecValueData as String: Data(key.utf8)]
         var status = SecItemUpdate(request as CFDictionary, value as CFDictionary)

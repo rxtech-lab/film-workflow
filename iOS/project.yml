@@ -8,7 +8,7 @@ packages:
     minorVersion: 0.1.0
   RxAgentSDK:
     url: https://github.com/rxtech-lab/RxAgentSDK
-    minVersion: 1.0.0
+    minVersion: 1.11.1
     maxVersion: 2.0.0
   RxAuthSwift:
     url: https://github.com/rxtech-lab/RxAuthSwift

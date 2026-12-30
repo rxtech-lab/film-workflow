@@ -20,6 +20,7 @@ struct MCPSettingsView: View {
                 LabeledContent("Session projects") {
                     Button("Manage…") { showingSessions = true }
                 }
+                .id(AppNavigation.SettingsFocus.sessions)
             } header: {
                 Text("MCP Server")
             } footer: {
@@ -62,6 +63,7 @@ struct MCPSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            .id(AppNavigation.SettingsFocus.network)
 
             Section("Status") {
                 HStack {
@@ -87,6 +89,7 @@ struct MCPSettingsView: View {
                         .foregroundStyle(.red)
                 }
             }
+            .id(AppNavigation.SettingsFocus.status)
 
             Section {
                 Toggle("Require bearer token", isOn: $settings.requiresToken)
@@ -130,6 +133,7 @@ struct MCPSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            .id(AppNavigation.SettingsFocus.bearerToken)
 
             if let url = server.displayURL, settings.enabled {
                 Section("Connect from Claude Code") {

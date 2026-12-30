@@ -13,9 +13,8 @@ import SwiftUI
 final class AppNavigation {
     static let shared = AppNavigation()
 
-    /// The tabs of `SettingsView`, so a caller can ask for one by name.
-    enum SettingsSection: String, Hashable, CaseIterable, Identifiable {
-        case account
+    /// Sidebar order, also used for the native Help search results.
+    nonisolated enum SettingsSection: String, CaseIterable, Identifiable, Sendable {
         case aiProvider
         case models
         case agent
@@ -23,19 +22,40 @@ final class AppNavigation {
         case remotion
         case externalEditors
         case mcp
+        case account
 
         var id: String { rawValue }
     }
 
     /// A specific control to reveal once a settings section is showing.
-    enum SettingsFocus: String, Hashable {
-        case whisperModels
-        /// The subscription model pickers, asked for when a generation was
-        /// refused because the id one of them holds is no longer offered.
-        case subscriptionModels
+    nonisolated enum SettingsFocus: CaseIterable, Hashable, Sendable {
+        case subscription, subscriptionModels, openAI, commandLineAgents
+        case cloudModels, localModels, videoGeneration, sharedStorage
+        case agentPreferences
+        case providers, language, whisperModels, transcription, narrative, captionLength, captionAI, translation
+        case rendering, maps
+        case sessions, network, status, bearerToken
     }
 
-    var settingsSection: SettingsSection = .account
+    var settingsSection: SettingsSection = .account {
+        didSet {
+            if oldValue != settingsSection { pendingSettingsFocus = nil }
+        }
+    }
+
+    /// Handled by the Settings scene, even when no document window is open.
+    private(set) var settingsHelpRequestCount = 0
+
+    func openSettingsFromHelp(_ section: SettingsSection, focus: SettingsFocus?) {
+        settingsSection = section
+        // The hosted transcription picker is hidden when Whisper is selected.
+        if focus == .transcription, CaptionSettings.shared.defaultProvider == .whisperLocal {
+            pendingSettingsFocus = .whisperModels
+        } else {
+            pendingSettingsFocus = focus
+        }
+        settingsHelpRequestCount += 1
+    }
 
     /// Bumped by `requestSignIn()`. The active window's `signInSheetPresenter`
     /// watches it and raises the sign-in sheet.
