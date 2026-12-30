@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -16,13 +15,22 @@ import (
 )
 
 type cue struct {
-	ID    string `json:"segmentID"`
-	Start int64  `json:"startMs"`
-	End   int64  `json:"endMs"`
-	Text  string `json:"text"`
+	Translations map[string]string `json:"translations,omitempty"`
+	ID           string            `json:"segmentID"`
+	Start        int64             `json:"startMs"`
+	End          int64             `json:"endMs"`
+	Text         string            `json:"text"`
 }
 
 type footage struct {
+	CaptionVersion    string             `json:"captionVersion,omitempty"`
+	Prompt            string             `json:"prompt,omitempty"`
+	CompositionSource string             `json:"compositionSource,omitempty"`
+	Projects          map[string]sources `json:"projects,omitempty"`
+	Renders           []movieVersion     `json:"renders,omitempty"`
+	ActiveTakeID      string             `json:"activeTakeID,omitempty"`
+	Takes             []*footage         `json:"takes,omitempty"`
+
 	ID        string  `json:"id"`
 	Name      string  `json:"name"`
 	Kind      string  `json:"kind"`
@@ -45,11 +53,23 @@ func (item *footage) mediaPath() (string, error) {
 }
 
 func (item *footage) summary() object {
-	return object{"id": item.ID, "name": item.Name, "kind": item.Kind, "sourceID": item.Kind + ":" + item.ID, "durationSeconds": item.Duration}
+	out := object{"id": item.ID, "name": item.Name, "kind": item.Kind, "sourceID": item.Kind + ":" + item.ID, "durationSeconds": item.Duration}
+	takes := []object{}
+	for _, take := range item.Takes {
+		takes = append(takes, object{"id": take.ID, "kind": take.Kind, "sourceID": take.Kind + ":" + take.ID})
+	}
+	out["takes"] = takes
+	if item.ActiveTakeID != "" {
+		out["activeTakeID"] = item.ActiveTakeID
+		out["sourceID"] = item.Kind + ":" + item.ActiveTakeID
+	}
+	return out
 }
 
 func (f *filmDocument) edit(ctx context.Context, m method, p params) (any, error) {
 	switch {
+	case strings.HasPrefix(m.Name, "remotion."):
+		return f.remotion(ctx, m, p)
 	case strings.HasPrefix(m.Name, "sequence."):
 		return f.sequenceCommand(ctx, m, p)
 	case strings.HasPrefix(m.Name, "caption."):
@@ -66,31 +86,80 @@ func (f *filmDocument) edit(ctx context.Context, m method, p params) (any, error
 		}
 		slices.SortFunc(items, func(a, b object) int { return strings.Compare(a["id"].(string), b["id"].(string)) })
 		return object{"items": items}, nil
-	case "footage.import":
+	case "recording.import", "footage.import":
 		return f.importMedia(ctx, p)
 	case "footage.create":
 		name := strings.TrimSpace(get(p, "name", ""))
-		if name == "" || get(p, "kind", "") != "caption" {
-			return nil, invalid("Use footage import for media, or specify kind caption and a name")
+		if name == "" {
+			return nil, invalid("Expected a name")
 		}
-		var cues []cue
-		if data, exists := p["segments"]; exists {
-			if json.Unmarshal(data, &cues) != nil {
-				return nil, invalid("Invalid caption cues")
+		kind := get(p, "kind", "")
+		item := &footage{ID: newID(), Name: name, Kind: kind, Prompt: get(p, "prompt", "")}
+		switch kind {
+		case "remotion":
+			item.MediaKind = "video"
+			item.CompositionSource = get(p, "source", defaultComposition)
+			item.Projects = map[string]sources{"": scaffold(item.CompositionSource)}
+			item.Duration = compositionDuration(item.CompositionSource)
+		case "sequence":
+			sequence, err := f.sequenceCommand(ctx, method{Name: "sequence.create", Mutating: true}, p)
+			if err != nil {
+				return nil, err
 			}
-		}
-		item := &footage{ID: newID(), Name: name, Kind: "caption", MediaKind: "captions", Cues: cues}
-		for i := range item.Cues {
-			c := &item.Cues[i]
-			if c.Start < 0 || c.End <= c.Start || c.End > 86400000 {
-				return nil, invalid("Invalid caption timing")
+			id := sequence.(object)["sequenceID"].(string)
+			return object{"id": id, "name": name, "kind": "sequence", "sourceID": "sequence:" + id}, nil
+		case "group", "image", "music", "video", "narration":
+		case "caption":
+			item.MediaKind = "captions"
+			if path := get(p, "path", ""); path != "" {
+				file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+				if err != nil {
+					return nil, err
+				}
+				defer file.Close()
+				if info, err := file.Stat(); err != nil || !info.Mode().IsRegular() {
+					return nil, invalid("Expected a regular file")
+				}
+				item.Extension = strings.ToLower(filepath.Ext(path))
+				if err := f.copyMedia(ctx, file, item); err != nil {
+					return nil, err
+				}
+				defer func() {
+					if f.library.Footage[item.ID] == nil {
+						dest, _ := item.mediaPath()
+						_ = f.root.Remove(dest)
+					}
+				}()
+				if !item.HasAudio {
+					return nil, invalid("Caption input needs audio")
+				}
+				item.MediaKind = "captions"
 			}
-			c.ID = newID()
-			item.Duration = max(item.Duration, float64(c.End)/1000)
+			var cues []cue
+			if data, exists := p["segments"]; exists {
+				if json.Unmarshal(data, &cues) != nil {
+					return nil, invalid("Invalid caption cues")
+				}
+			}
+			item.Cues = cues
+			for i := range item.Cues {
+				c := &item.Cues[i]
+				if c.Start < 0 || c.End <= c.Start || c.End > 86400000 {
+					return nil, invalid("Invalid caption timing")
+				}
+				c.ID = newID()
+				item.Duration = max(item.Duration, float64(c.End)/1000)
+			}
+			slices.SortStableFunc(item.Cues, func(a, b cue) int { return cmpTime(a.Start, b.Start) })
+		default:
+			return nil, invalid("Unknown footage kind")
 		}
-		slices.SortStableFunc(item.Cues, func(a, b cue) int { return cmpTime(a.Start, b.Start) })
 		f.library.Footage[item.ID] = item
-		return item.summary(), f.commit()
+		if err := f.commit(); err != nil {
+			delete(f.library.Footage, item.ID)
+			return nil, err
+		}
+		return item.summary(), nil
 	case "footage.update", "footage.delete":
 		id := strings.ToUpper(get(p, "id", ""))
 		item, s := f.library.Footage[id], f.library.Sequences[id]
@@ -99,20 +168,33 @@ func (f *filmDocument) edit(ctx context.Context, m method, p params) (any, error
 		}
 		if m.Name == "footage.update" {
 			name := strings.TrimSpace(get(p, "name", ""))
-			if name == "" {
+			if name == "" && (p["name"] != nil || s != nil) {
 				return nil, invalid("Expected a name")
 			}
 			if s != nil {
 				s.Name = name
 				return object{"id": id, "name": name, "kind": "sequence"}, f.commit()
 			}
-			item.Name = name
+			if name != "" {
+				item.Name = name
+			}
+			item.Prompt = get(p, "prompt", item.Prompt)
+			if p["activeTakeID"] != nil {
+				target := strings.ToUpper(get(p, "activeTakeID", ""))
+				if !slices.ContainsFunc(item.Takes, func(t *footage) bool { return t.ID == target }) {
+					return nil, invalid("Unknown take")
+				}
+				item.ActiveTakeID = target
+			}
 			return item.summary(), f.commit()
 		}
 		if item != nil {
 			for _, seq := range f.library.Sequences {
 				for _, lane := range seq.Timeline.Tracks {
-					if slices.ContainsFunc(lane.Clips, func(c clip) bool { return strings.EqualFold(c.Source.ID, item.Kind+":"+id) }) {
+					if slices.ContainsFunc(lane.Clips, func(c clip) bool {
+						src, _ := f.source(c.Source.ID)
+						return src == item || slices.Contains(item.Takes, src)
+					}) {
 						return nil, invalid("Remove timeline references first")
 					}
 				}
@@ -176,7 +258,7 @@ func (f *filmDocument) importMedia(ctx context.Context, p params) (object, error
 	return item.summary(), nil
 }
 
-func (f *filmDocument) copyMedia(ctx context.Context, file *os.File, item *footage) error {
+func (f *filmDocument) copyMedia(ctx context.Context, file io.Reader, item *footage) error {
 	if err := f.root.MkdirAll("Media/Imported", 0700); err != nil {
 		return err
 	}
@@ -184,16 +266,14 @@ func (f *filmDocument) copyMedia(ctx context.Context, file *os.File, item *foota
 	if err != nil {
 		return err
 	}
-	output, err := f.root.OpenFile(dest, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	// Publish media only after a complete copy and probe. An interrupted
+	// transfer must never occupy the durable take ID with partial data.
+	tmp := filepath.Join("Media", "Imported", ".copy-"+newID()+item.Extension)
+	output, err := f.root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return err
 	}
-	valid := false
-	defer func() {
-		if !valid {
-			_ = f.root.Remove(dest)
-		}
-	}()
+	defer f.root.Remove(tmp)
 	_, err = io.Copy(output, file)
 	if err == nil {
 		err = output.Sync()
@@ -201,11 +281,13 @@ func (f *filmDocument) copyMedia(ctx context.Context, file *os.File, item *foota
 	if err = errors.Join(err, output.Close()); err != nil {
 		return err
 	}
-	if err := item.probe(ctx, filepath.Join(f.path, dest)); err != nil {
+	if err := item.probe(ctx, filepath.Join(f.path, tmp)); err != nil {
 		return err
 	}
-	valid = true
-	return nil
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return f.root.Link(tmp, dest)
 }
 
 func (item *footage) probe(ctx context.Context, path string) error {
@@ -262,30 +344,15 @@ func (item *footage) probe(ctx context.Context, path string) error {
 	return nil
 }
 
-func srtTime(ms int64) string {
-	return fmt.Sprintf("%02d:%02d:%02d,%03d", ms/3600000, ms/60000%60, ms/1000%60, ms%1000)
-}
-
-func writeSRT(w io.Writer, cues []cue) error {
-	for i, c := range cues {
-		if _, err := fmt.Fprintf(w, "%d\n%s --> %s\n%s\n\n", i+1, srtTime(c.Start), srtTime(c.End), c.Text); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func (f *filmDocument) captionCommand(m method, p params) (any, error) {
-	if get(p, "language", "") != "" {
-		return nil, invalid("Localized caption versions require the Apple core")
-	}
+	language := get(p, "language", "")
 	item := f.library.Footage[strings.ToUpper(get(p, "captionID", ""))]
 	if item == nil || item.Kind != "caption" {
 		return nil, invalid("Unknown caption")
 	}
 	switch m.Name {
 	case "caption.listSegments":
-		cues := item.Cues
+		cues := item.localized(language)
 		if cues == nil {
 			cues = []cue{}
 		}
@@ -295,7 +362,14 @@ func (f *filmDocument) captionCommand(m method, p params) (any, error) {
 			if !strings.EqualFold(item.Cues[i].ID, get(p, "segmentID", "")) {
 				continue
 			}
-			item.Cues[i].Text = get(p, "text", "")
+			if language == "" {
+				item.Cues[i].Text = get(p, "text", "")
+			} else {
+				if item.Cues[i].Translations == nil {
+					item.Cues[i].Translations = map[string]string{}
+				}
+				item.Cues[i].Translations[language] = get(p, "text", "")
+			}
 			return object{"segmentID": item.Cues[i].ID}, f.commit()
 		}
 		return nil, invalid("Unknown caption segment")
@@ -304,19 +378,43 @@ func (f *filmDocument) captionCommand(m method, p params) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		file, err := os.CreateTemp(filepath.Dir(path), ".caption-*.srt")
+		format := strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), ".")
+		if !slices.Contains([]string{"srt", "vtt", "txt", "json"}, format) {
+			return nil, invalid("Expected .srt, .vtt, .txt or .json")
+		}
+		if len(item.Cues) == 0 || language != "" && !slices.ContainsFunc(item.Cues, func(c cue) bool { return c.Translations[language] != "" }) {
+			return nil, invalid("No caption segments in the requested language")
+		}
+		file, err := os.CreateTemp(filepath.Dir(path), ".caption-*")
 		if err != nil {
 			return nil, err
 		}
 		defer os.Remove(file.Name())
-		err = writeSRT(file, item.Cues)
+		if format == "json" {
+			err = item.writeTranscript(file)
+		} else {
+			err = writeCaptions(file, item.localized(language), format)
+		}
 		if err = errors.Join(err, file.Close()); err != nil {
 			return nil, err
 		}
-		if err := os.Rename(file.Name(), path); err != nil {
+		if err := os.Link(file.Name(), path); err != nil {
 			return nil, err
 		}
 		return object{"path": path}, nil
 	}
 	return nil, &rpcError{Code: -32601, Message: "method.notFound"}
+}
+
+func (item *footage) localized(language string) []cue {
+	if language == "" {
+		return item.Cues
+	}
+	cues := slices.Clone(item.Cues)
+	for i, c := range cues {
+		if text := c.Translations[language]; text != "" {
+			cues[i].Text = text
+		}
+	}
+	return cues
 }

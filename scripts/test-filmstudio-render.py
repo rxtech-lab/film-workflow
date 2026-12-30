@@ -210,11 +210,17 @@ def run(binary, root):
     snapshot = cli('document', 'snapshot', package=copy)
     assert version['renderID'] in snapshot['records']
     assert rerendered['renderID'] in snapshot['records']
-    assert render['renderID'] in snapshot['records']
+    history = snapshot['records'][render['renderID']]['fields']
+    assert history['sequenceID'] == seq and history['versionNumber'] == render['version']
+    assert copy.joinpath(history['filePath']).is_file()
+    assert all(copy.joinpath(path).is_file() for path in history['captionFilePaths'])
     assert cli('sequence', 'get', '--sequence-id', seq, package=copy)['timeline'] == timeline
     other = cli('sequence', 'render', '--sequence-id', seq, '--output-dir', root, '--container', 'mov',
                 '--options', '{"video":"h264","container":"mov","captions":"embedded"}', package=copy)
-    assert Path(other['path']).suffix == '.mov'
+    assert Path(other['path']).name == 'Preview.mov'
+    assert 'renderID' not in other and 'version' not in other
+    after = cli('document', 'snapshot', package=copy)
+    assert after['revision'] == snapshot['revision'] and after['records'] == snapshot['records']
     if shutil.which('ffprobe'):
         def probe(path):
             result = subprocess.check_output(['ffprobe', '-v', 'error', '-of', 'json', '-show_streams', path])

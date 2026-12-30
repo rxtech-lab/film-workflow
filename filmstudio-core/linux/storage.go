@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -31,6 +34,11 @@ type metadata struct {
 }
 
 type library struct {
+	Jobs         map[string]*receipt `json:"jobs,omitempty"`
+	LastMutation string              `json:"lastMutation,omitempty"`
+	LastDigest   string              `json:"lastDigest,omitempty"`
+	LastRevision int64               `json:"lastRevision,omitempty"`
+
 	Revision  int64                `json:"revision"`
 	Footage   map[string]*footage  `json:"footage"`
 	Sequences map[string]*sequence `json:"sequences"`
@@ -44,10 +52,11 @@ func (l *library) UnmarshalJSON(data []byte) error {
 }
 
 type filmDocument struct {
-	path     string
-	root     *os.Root
-	metadata metadata
-	library  library
+	mediaChanges map[string]bool
+	path         string
+	root         *os.Root
+	metadata     metadata
+	library      library
 }
 
 var uuidPattern = regexp.MustCompile(`(?i)^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
@@ -154,9 +163,31 @@ func (f *filmDocument) info() object {
 	return object{"filmID": f.metadata.ID, "path": f.path, "mode": f.metadata.Mode, "formatVersion": f.metadata.Format, "storage": storage, "revision": f.library.Revision}
 }
 
-func (s session) dispatch(ctx context.Context, filmPath string, m method, p params) (any, error) {
+func needsFlowcy(name string) bool {
+	return name == "models.list" || strings.HasPrefix(name, "generate.") || name == "caption.translate" || name == "caption.transcribe"
+}
+
+func (s session) dispatch(ctx context.Context, filmPath string, m method, p params) (answer any, failure error) {
+	if language := get(p, "language", ""); language != "" && !languagePattern.MatchString(language) {
+		return nil, invalid("Expected a language code")
+	}
+
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if s.remote != nil {
+		return s.forward(ctx, m.Name, p)
+	}
+	if s.attached && (m.Name == "auth.login" || m.Name == "auth.logout" || m.Name == "film.importAppleSequence" || m.Name == "composition.render") {
+		return nil, invalid("Run this command outside an attached session")
+	}
+	if s.daemon != nil {
+		select {
+		case s.daemon.serial <- struct{}{}:
+			defer func() { <-s.daemon.serial }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
 	}
 	switch m.Name {
 	case "auth.login", "auth.logout", "models.list":
@@ -206,7 +237,7 @@ func (s session) dispatch(ctx context.Context, filmPath string, m method, p para
 		if m.Name == "film.info" {
 			return f.info(), nil
 		}
-		return nil, invalid("This command requires a portable Linux film. Use --apple-host for an existing SwiftData project.")
+		return nil, invalid("Use film create for a portable film or film import-apple-sequence with an Apple snapshot. Direct SwiftData editing requires --apple-host.")
 	}
 	lockMode := syscall.LOCK_SH
 	if m.Mutating {
@@ -237,6 +268,13 @@ func (s session) dispatch(ctx context.Context, filmPath string, m method, p para
 		return nil, invalid("Invalid portable library")
 	}
 	for id, item := range f.library.Footage {
+		if item != nil {
+			for _, t := range item.Takes {
+				if t == nil || !uuidPattern.MatchString(t.ID) || t.Kind != item.Kind || len(t.Takes) > 0 {
+					return nil, invalid("Invalid take")
+				}
+			}
+		}
 		if item == nil || id != item.ID || !uuidPattern.MatchString(id) {
 			return nil, invalid("Invalid portable footage record")
 		}
@@ -247,20 +285,63 @@ func (s session) dispatch(ctx context.Context, filmPath string, m method, p para
 		}
 	}
 	if m.Name == "film.info" || m.Name == "film.open" {
-		return f.info(), nil
+		result := f.info()
+		if s.daemon != nil {
+			result["sessionID"] = s.id
+		}
+		return result, nil
 	}
 	if m.Name == "workspace.save" {
 		return object{"saved": true}, writeAtomic(root, "Workspace.json", p["layout"])
 	}
 	if m.Name == "document.snapshot" {
-		return f.snapshot(p)
+		result, err := f.snapshot(p)
+		if err == nil {
+			result["sessionID"] = s.id
+			previews := map[string]int64{}
+			for id := range f.library.Sequences {
+				previews[id] = f.library.Revision
+			}
+			result["previewRevisions"] = previews
+		}
+		return result, err
+	}
+	if s.events && m.Mutating {
+		before := f.fingerprints()
+		revision := f.library.Revision
+		defer func() {
+			if revision != f.library.Revision {
+				s.publish(&f, before, revision, get(p, "mutationID", ""))
+			}
+		}()
+	}
+	if m.Name == "sequence.render" || m.Name == "remotion.render" {
+		progress := func(n float64) {
+			s.notify("render.progress", object{"sequenceID": get(p, "sequenceID", ""), "footageID": get(p, "footageID", ""), "fraction": n})
+		}
+		progress(0)
+		defer func() {
+			if failure == nil {
+				progress(1)
+			}
+		}()
+	}
+	if m.Name == "document.applyChanges" {
+		return f.applyChanges(ctx, p)
+	}
+	if strings.HasPrefix(m.Name, "generate.") || m.Name == "caption.translate" || m.Name == "caption.transcribe" {
+		return s.job(ctx, &f, m.Name, p)
 	}
 	return f.edit(ctx, m, p)
 }
 
 func (f *filmDocument) commit() error {
 	f.library.Revision++
-	return writeAtomic(f.root, "Portable.json", f.library)
+	if err := writeAtomic(f.root, "Portable.json", f.library); err != nil {
+		f.library.Revision--
+		return err
+	}
+	return nil
 }
 
 func (f *filmDocument) snapshot(p params) (object, error) {
@@ -276,17 +357,105 @@ func (f *filmDocument) snapshot(p params) (object, error) {
 	}
 	_, filtered := p["entityIDs"]
 	records := object{}
+	child := func(id, parent, kind string, value any) {
+		if !filtered || filter[id] {
+			records[id] = object{"kind": kind, "parentID": parent, "fields": value}
+		}
+	}
 	revs := map[string]int64{}
 	for id, item := range f.library.Footage {
 		if !filtered || filter[id] {
 			records[id] = object{"kind": item.Kind, "fields": item}
+		}
+		for _, t := range item.Takes {
+			child(t.ID, id, item.Kind+"Take", t)
+		}
+		for _, r := range item.Renders {
+			child(r.ID, id, "remotionRender", r)
 		}
 	}
 	for id, item := range f.library.Sequences {
 		if !filtered || filter[id] {
 			records[id] = object{"kind": "sequence", "fields": item}
 		}
+		for _, r := range item.Renders {
+			child(r.ID, id, "sequenceRender", r.fields(id))
+		}
 		revs[id] = item.Revision
 	}
 	return object{"filmID": f.metadata.ID, "revision": f.library.Revision, "records": records, "sequenceRevisions": revs}, nil
+}
+
+// Compute change sets only for persistent RPC clients. The hash avoids retaining
+// a second copy of all composition sources during a render.
+func (f *filmDocument) fingerprints() map[string][32]byte {
+	out := map[string][32]byte{}
+	snapshot, _ := f.snapshot(nil)
+	for id, record := range snapshot["records"].(object) {
+		raw, _ := json.Marshal(record)
+		out[id] = sha256.Sum256(raw)
+	}
+	return out
+}
+
+func (s session) publish(f *filmDocument, before map[string][32]byte, revision int64, mutation string) {
+	after := f.fingerprints()
+	changed, deleted := map[string]bool{}, map[string]bool{}
+	for id, digest := range after {
+		if digest != before[id] {
+			changed[id] = true
+		}
+	}
+	for id := range before {
+		if _, ok := after[id]; !ok {
+			deleted[id] = true
+		}
+	}
+	for id, item := range f.library.Footage {
+		for _, entry := range append([]*footage{item}, item.Takes...) {
+			if path, err := entry.mediaPath(); err == nil {
+				if _, ok := f.mediaChanges[path]; ok {
+					changed[id] = true
+					changed[entry.ID] = true
+				}
+			}
+		}
+	}
+	if len(changed)+len(deleted)+len(f.mediaChanges) == 0 {
+		return
+	}
+	seqs, sources := map[string]bool{}, map[string]bool{}
+	for id, seq := range f.library.Sequences {
+		if changed[id] {
+			seqs[id] = true
+		}
+		for _, track := range seq.Timeline.Tracks {
+			for _, clip := range track.Clips {
+				_, source, _ := strings.Cut(clip.Source.ID, ":")
+				if changed[source] {
+					seqs[id] = true
+					sources[clip.Source.ID] = true
+				}
+			}
+		}
+	}
+	ids := func(set map[string]bool) []string {
+		if len(set) == 0 {
+			return []string{}
+		}
+		return slices.Sorted(maps.Keys(set))
+	}
+	event := object{"sessionID": s.id, "originClientID": s.clientID, "previousRevision": revision, "revision": f.library.Revision,
+		"changedEntityIDs": ids(changed), "deletedEntityIDs": ids(deleted), "affectedSequenceIDs": ids(seqs), "affectedSourceIDs": ids(sources)}
+	if len(f.mediaChanges) > 0 {
+		event["mediaPaths"] = slices.Sorted(maps.Keys(f.mediaChanges))
+	}
+	if mutation != "" {
+		event["mutationID"] = mutation
+	}
+	if s.daemon != nil {
+		s.daemon.broadcast(event)
+	} else {
+		s.notify("document.changed", event)
+	}
 }

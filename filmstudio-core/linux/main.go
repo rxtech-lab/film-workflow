@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"os"
 	"os/exec"
@@ -14,11 +15,10 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 )
 
 var coreVersion = "0.0.0"
-
-const protocolVersion = "1.0.0"
 
 type object = map[string]any
 type params map[string]json.RawMessage
@@ -39,7 +39,7 @@ func failure(err error) (*rpcError, int) {
 		return &rpcError{Code: -32800, Message: "cancelled"}, 6
 	}
 	if !errors.As(err, &rpc) {
-		return &rpcError{Code: -32000, Message: err.Error()}, 1
+		return &rpcError{Code: -32603, Message: err.Error()}, 1
 	}
 	switch rpc.Code {
 	case -32600, -32601, -32602, -32700:
@@ -63,34 +63,15 @@ type method struct {
 	fields   string
 }
 
-var methods = []method{
-	{"film.importAppleSequence", "Copy a supported sequence from an Apple snapshot into a new portable film", true, "source snapshot sequenceID"},
-	{"composition.render", "Render a local composition using the installed MotionSwift CLI", true, "project entry compositionID output props?:object"},
-	{"auth.login", "Sign in with browser OAuth and save standalone credentials", true, "noBrowser?:boolean"},
-	{"auth.logout", "Remove local standalone credentials", true, ""},
-	{"models.list", "List Flowcy models using FLOWCY_ACCESS_TOKEN or standalone credentials", false, "capability?"},
-	{"film.create", "Create a portable film package", true, "path? filmID? mode?"},
-	{"film.open", "Open a film package", false, "path?"},
-	{"film.info", "Read film package metadata", false, ""},
-	{"workspace.load", "Read the saved workspace layout", false, ""},
-	{"workspace.save", "Replace the workspace layout", true, "layout:object"},
-	{"document.snapshot", "Read portable film records and revisions", false, "entityIDs?:array"},
-	{"footage.list", "List footage and sequences", false, ""},
-	{"footage.import", "Import a local video, audio file or still image", true, "path name?"},
-	{"footage.create", "Create caption footage with optional cues", true, "kind name segments?:array"},
-	{"footage.update", "Rename footage or a sequence", true, "id name"},
-	{"footage.delete", "Delete an unreferenced library item or sequence", true, "id"},
-	{"sequence.create", "Create an empty timeline", true, "name? width?:integer height?:integer fps?:integer"},
-	{"sequence.get", "Read a timeline and revision", false, "sequenceID"},
-	{"sequence.addClip", "Add a source clip to a timeline", true, "sequenceID sourceID trackID? start?:number duration?:number inPoint?:number ripple?:boolean expectedSequenceRevision?:integer"},
-	{"sequence.findGaps", "Find timeline gaps", false, "sequenceID trackID?"},
-	{"sequence.closeGap", "Close a gap by rippling clips or extending a neighbor", true, "sequenceID trackID? start?:number fill? expectedSequenceRevision?:integer"},
-	{"sequence.applyEdit", "Replace a timeline at a known revision", true, "sequenceID expectedSequenceRevision:integer mutationID timeline:object"},
-	{"sequence.previewSnapshot", "Read a timeline and its local playback sources", false, "sequenceID"},
-	{"sequence.render", "Render a timeline with FFmpeg", true, "sequenceID outputDir? container? includeAudio?:boolean includeCaptions?:boolean expectedSequenceRevision?:integer"},
-	{"caption.listSegments", "Read timed caption segments", false, "captionID language?"},
-	{"caption.updateSegment", "Replace caption text", true, "captionID segmentID text language?"},
-	{"caption.export", "Export captions to SRT", false, "captionID path language?"},
+// Keep native Linux extensions separate from the shared command table.
+var methods = append(filmMethods,
+	method{"film.importAppleSequence", "Copy a supported sequence from an Apple snapshot into a new portable film", true, "source snapshot sequenceID"},
+	method{"composition.render", "Render a local composition using MotionSwift", true, "project entry compositionID output props?:object"},
+	method{"auth.logout", "Remove local standalone credentials", true, ""},
+)
+
+func connectionMethod(name string) bool {
+	return name == "initialize" || name == "auth.setToken"
 }
 
 type field struct {
@@ -117,7 +98,7 @@ func (m method) schema() object {
 		properties[f.name] = object{"type": f.kind}
 		if f.kind == "array" {
 			itemType := "object"
-			if f.name == "entityIDs" {
+			if f.name == "entityIDs" || f.name == "paths" || f.name == "deletePaths" || f.name == "segmentIDs" {
 				itemType = "string"
 			}
 			properties[f.name].(object)["items"] = object{"type": itemType}
@@ -126,7 +107,11 @@ func (m method) schema() object {
 			required = append(required, f.name)
 		}
 	}
-	return object{"type": "object", "properties": properties, "required": required, "additionalProperties": false}
+	schema := object{"type": "object", "properties": properties, "required": required}
+	if m.Name == "initialize" || strings.HasPrefix(m.Name, "generate.") || m.Name == "caption.transcribe" || m.Name == "caption.translate" {
+		schema["additionalProperties"] = false
+	}
+	return schema
 }
 
 func commandName(name string) string {
@@ -197,9 +182,9 @@ func parseFlags(args []string) ([]string, map[string]string, error) {
 		}
 		if !explicit {
 			switch key {
-			case "json", "stdio", "help", "version":
+			case "json", "stdio", "check", "help", "version", "create", "no-attach", "desktop":
 				value = "true"
-			case "ripple", "no-browser":
+			case "ripple", "no-browser", "estimate", "force", "overwrite", "preserve-alpha":
 				value = "true"
 				if i+1 < len(args) && (args[i+1] == "true" || args[i+1] == "false") {
 					i++
@@ -218,7 +203,7 @@ func parseFlags(args []string) ([]string, map[string]string, error) {
 	return words, flags, nil
 }
 
-func parseParams(m method, flags map[string]string) (params, error) {
+func parseParams(m method, flags map[string]string, film string) (params, error) {
 	p := params{}
 	if raw, ok := flags["params"]; ok {
 		delete(flags, "params")
@@ -240,6 +225,9 @@ func parseParams(m method, flags map[string]string) (params, error) {
 	if err := noFlags(flags); err != nil {
 		return nil, err
 	}
+	if (m.Name == "film.create" || m.Name == "film.open") && film != "" && p["path"] == nil {
+		p["path"], _ = json.Marshal(film)
+	}
 	return p, m.validate(p)
 }
 
@@ -251,11 +239,13 @@ func noFlags(flags map[string]string) error {
 }
 
 func help() object {
-	commands := []string{"schema", "--version", "serve --stdio", "mcp", "--apple-host <ssh-host> <command>"}
+	commands := []string{"schema", "--version", "check-update", "update [--check | --auto on|off]", "serve --stdio", "mcp", "mcp --desktop [--port 7711]", "--apple-host <ssh-host> <command>"}
 	for _, m := range methods {
-		commands = append(commands, commandName(m.Name))
+		if !connectionMethod(m.Name) {
+			commands = append(commands, commandName(m.Name))
+		}
 	}
-	return object{"commands": commands, "usage": "filmstudio-core <command> [--film <path>] [--auth env|standalone] [--json] [--params '{...}']",
+	return object{"commands": commands, "usage": "filmstudio-core <command> [--film <path>] [--auth env|host|standalone] [--json] [--params '{...}']",
 		"auth": "Run auth login [--no-browser], then use --auth standalone. Other commands default to FLOWCY_ACCESS_TOKEN. Run auth logout to remove saved credentials."}
 }
 
@@ -264,7 +254,11 @@ func schema() object {
 	for _, m := range methods {
 		descriptors = append(descriptors, object{"name": m.Name, "summary": m.Summary, "mutating": m.Mutating, "inputSchema": m.schema()})
 	}
-	return object{"coreVersion": coreVersion, "protocolVersion": protocolVersion, "methods": descriptors}
+	// Include Linux extensions in the local change detector.
+	h := fnv.New64a()
+	data, _ := json.Marshal(descriptors)
+	_, _ = h.Write(data)
+	return object{"coreVersion": coreVersion, "protocolVersion": protocolVersion, "methods": descriptors, "schemaHash": strconv.FormatUint(h.Sum64(), 16), "notifications": notifications}
 }
 
 func run(ctx context.Context, args []string, input io.Reader, output *json.Encoder) (any, error) {
@@ -280,9 +274,42 @@ func run(ctx context.Context, args []string, input io.Reader, output *json.Encod
 	}
 	delete(flags, "json")
 	name := strings.Join(words, " ")
+	if name == "update" || name == "check-update" {
+		result, err := updateCLI(ctx, name, flags)
+		var rpc *rpcError
+		if err != nil && !errors.As(err, &rpc) {
+			err = &rpcError{Code: -32006, Message: err.Error()}
+		}
+		return result, err
+	}
+	if name == "mcp" && flags["desktop"] != "" {
+		return nil, desktopMCP(ctx, input, output, flags)
+	}
+	var schedule bool
+	defer func() {
+		if schedule {
+			scheduleIfDue(ctx)
+		}
+	}()
+	if runtime.GOOS == "linux" && name != "schema" {
+		path, err := os.Executable()
+		if err != nil {
+			return nil, err
+		}
+		lock, err := lease(path, syscall.LOCK_SH)
+		if err != nil {
+			return nil, err
+		}
+		defer lock.Close()
+	}
 	film := flags["film"]
 	delete(flags, "film")
-	var s session
+	s := newSession()
+	s.noAttach = flags["no-attach"] == "true" || runtime.GOOS != "linux"
+	delete(flags, "no-attach")
+	if err := s.configureFlags(flags); err != nil {
+		return nil, err
+	}
 	if mode, ok := flags["auth"]; ok {
 		if err := s.setAuth(mode); err != nil {
 			return nil, err
@@ -300,31 +327,103 @@ func run(ctx context.Context, args []string, input io.Reader, output *json.Encod
 				return nil, invalid("Use serve --stdio")
 			}
 			delete(flags, "stdio")
+			if parent, ok := flags["parent-pid"]; ok {
+				pid, err := strconv.Atoi(parent)
+				if err != nil || pid <= 0 {
+					return nil, invalid("Invalid parent PID")
+				}
+				delete(flags, "parent-pid")
+				var stop context.CancelFunc
+				ctx, stop = context.WithCancel(ctx)
+				defer stop()
+				go func() {
+					ticker := time.NewTicker(500 * time.Millisecond)
+					defer ticker.Stop()
+					for {
+						select {
+						case <-ctx.Done():
+							return
+						case <-ticker.C:
+							if syscall.Kill(pid, 0) == syscall.ESRCH {
+								stop()
+								return
+							}
+						}
+					}
+				}()
+			}
+			if flags["create"] == "true" {
+				delete(flags, "create")
+				m := method{fields: "filmID? mode?"}
+				p, err := parseParams(m, flags, film)
+				if err != nil {
+					return nil, err
+				}
+				path, err := pathForFilm(film, "")
+				if err != nil {
+					return nil, err
+				}
+				if _, err := createFilm(path, p); err != nil {
+					return nil, err
+				}
+			}
 		}
 		if err := noFlags(flags); err != nil {
 			return nil, err
 		}
-		return nil, s.serve(ctx, input, output, film, name == "mcp")
-	}
-	for _, m := range methods {
-		if commandName(m.Name) != name {
-			continue
-		}
-		p, err := parseParams(m, flags)
+		leave, err := s.join(ctx, film, true, name == "mcp")
 		if err != nil {
 			return nil, err
 		}
-		return s.dispatch(ctx, film, m, p)
+		defer leave()
+		return nil, s.serve(ctx, input, output, film, name == "mcp")
+	}
+	for _, m := range methods {
+		if connectionMethod(m.Name) || commandName(m.Name) != name {
+			continue
+		}
+		if m.Name == "auth.login" {
+			m.fields = "noBrowser?:boolean"
+		}
+		p, err := parseParams(m, flags, film)
+		if err != nil {
+			return nil, err
+		}
+		if m.Name == "film.open" {
+			film, err = pathForFilm(film, get(p, "path", ""))
+			if err != nil {
+				return nil, err
+			}
+		}
+		if m.Name != "auth.login" && m.Name != "auth.logout" && m.Name != "composition.render" && m.Name != "film.importAppleSequence" && m.Name != "film.create" {
+			leave, err := s.join(ctx, film, false, true)
+			if err != nil {
+				return nil, err
+			}
+			defer leave()
+		}
+		result, err := s.dispatch(ctx, film, m, p)
+		schedule = err == nil
+		return result, err
 	}
 	return nil, &rpcError{Code: -32601, Message: "Command unavailable on Linux. Run filmstudio-core schema for supported commands."}
 }
 
 func ffCommand(ctx context.Context, tool string, args ...string) ([]byte, error) {
+	return ffCommandIn(ctx, "", tool, args...)
+}
+
+func ffCommandIn(ctx context.Context, dir, tool string, args ...string) ([]byte, error) {
 	path, err := exec.LookPath(tool)
+	if err != nil {
+		path, err = exec.LookPath(bundledTool(filepath.Join("helpers", tool)))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%s is required; install FFmpeg with your package manager", tool)
 	}
 	cmd := exec.CommandContext(ctx, path, args...)
+	cmd.Dir = dir
+	cmd.Env = withoutFlowcyToken()
 	data, err := cmd.Output()
 	if ctx.Err() != nil {
 		return nil, ctx.Err()

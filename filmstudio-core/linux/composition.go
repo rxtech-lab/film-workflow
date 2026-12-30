@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 )
 
 func renderComposition(ctx context.Context, p params) (object, error) {
@@ -38,10 +40,6 @@ func renderComposition(ctx context.Context, p params) (object, error) {
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
-	launcher := filepath.Join(project, "node_modules", ".bin", "motionswift")
-	if _, err := exec.LookPath(launcher); err != nil {
-		return nil, fmt.Errorf("install @motionswift/cli in the composition project: %w", err)
-	}
 	stage, err := os.MkdirTemp(filepath.Dir(output), ".composition-")
 	if err != nil {
 		return nil, err
@@ -56,13 +54,8 @@ func renderComposition(ctx context.Context, p params) (object, error) {
 		}
 		args = append(args, "--props="+propsPath)
 	}
-	cmd := exec.CommandContext(ctx, launcher, args...)
-	cmd.Dir, cmd.Stdout, cmd.Stderr = project, os.Stderr, os.Stderr
-	if err := cmd.Run(); err != nil {
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
-		}
-		return nil, fmt.Errorf("MotionSwift render failed: %w", err)
+	if err := runMotion(ctx, project, args, true); err != nil {
+		return nil, err
 	}
 	info, err := os.Lstat(stagedOutput)
 	if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
@@ -76,4 +69,48 @@ func renderComposition(ctx context.Context, p params) (object, error) {
 		return nil, err
 	}
 	return object{"path": output, "renderer": "motionswift", "compositionID": id}, nil
+}
+
+// os.Executable resolves the installation even when launched from a PATH symlink.
+func bundledTool(name string) string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(exe), "MotionSwift", "payload", name)
+}
+
+func runMotion(ctx context.Context, project string, args []string, externalProject bool) error {
+	if runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64" {
+		return invalid("MotionSwift supplies Linux renderers for amd64 and arm64")
+	}
+	launcher := bundledTool("motionswift")
+	env := withoutFlowcyToken()
+	if _, err := exec.LookPath(launcher); err == nil {
+		env = append(env, "PATH="+bundledTool("helpers")+":"+os.Getenv("PATH"))
+	} else if externalProject {
+		// Preserve standalone builds using an explicitly supplied trusted project.
+		launcher = filepath.Join(project, "node_modules", ".bin", "motionswift")
+		if _, err := exec.LookPath(launcher); err != nil {
+			return invalid("Install the complete Linux archive or @motionswift/cli in the composition project")
+		}
+	} else {
+		return invalid("Install the MotionSwift directory beside filmstudio-core")
+	}
+	cmd := exec.CommandContext(ctx, launcher, args...)
+	cmd.Dir, cmd.Env = project, env
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	// Output captures bounded stderr in ExitError and keeps stdout off the RPC stream.
+	if _, err := cmd.Output(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && len(exit.Stderr) > 0 {
+			return &rpcError{Code: -32603, Message: "MotionSwift: " + strings.TrimSpace(string(exit.Stderr))}
+		}
+		return fmt.Errorf("MotionSwift render failed: %w", err)
+	}
+	return nil
 }

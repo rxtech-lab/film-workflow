@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -33,11 +34,10 @@ func serviceURL(endpoint string) (*url.URL, error) {
 }
 
 func (s session) flowcy(ctx context.Context, name string, p params) (object, error) {
-	endpoint := os.Getenv("FLOWCY_BASE_URL")
-	if endpoint == "" {
-		endpoint = "https://flowcy.dev"
+	if name == "models.list" {
+		return s.listFlowcyModels(ctx, p)
 	}
-	base, err := serviceURL(endpoint)
+	base, err := serviceURL(s.endpoint)
 	if err != nil {
 		return nil, err
 	}
@@ -47,9 +47,6 @@ func (s session) flowcy(ctx context.Context, name string, p params) (object, err
 		if err != nil {
 			return nil, err
 		}
-	}
-	if name == "models.list" {
-		return listFlowcyModels(ctx, p, base, auth)
 	}
 	if auth == nil {
 		return nil, invalid("Use --auth standalone for sign-in and sign-out")
@@ -69,9 +66,19 @@ func authRequired(base *url.URL) error {
 	return &rpcError{Code: -32010, Message: "auth.required", Data: object{"flowcyBillingURL": base.JoinPath("dashboard/settings/billing").String()}}
 }
 
-func listFlowcyModels(ctx context.Context, p params, base *url.URL, auth *standaloneAuth) (object, error) {
+func (s session) request(ctx context.Context, route string, payload object, key string) ([]byte, error) {
+	base, err := serviceURL(s.endpoint)
+	if err != nil {
+		return nil, err
+	}
+	var auth *standaloneAuth
+	if s.auth == "standalone" {
+		auth, err = newStandaloneAuth(base)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var token string
-	var err error
 	if auth != nil {
 		token, err = auth.accessToken(ctx, "")
 		if err != nil {
@@ -79,13 +86,32 @@ func listFlowcyModels(ctx context.Context, p params, base *url.URL, auth *standa
 		}
 	} else {
 		token = strings.TrimSpace(os.Getenv("FLOWCY_ACCESS_TOKEN"))
+		if s.auth == "host" {
+			token = s.token
+		}
 		if token == "" {
 			return nil, authRequired(base)
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base.JoinPath("api/v1/models").String(), nil)
+	verb := http.MethodGet
+	var body []byte
+	if payload != nil {
+		verb = http.MethodPost
+		body, err = json.Marshal(payload)
+		if err != nil {
+			return nil, err
+		}
+	}
+	req, err := http.NewRequestWithContext(ctx, verb, base.JoinPath("api/v1", route).String(), bytes.NewReader(body))
+
 	if err != nil {
 		return nil, err
+	}
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
 	}
 	hostName, _ := os.Hostname()
 	deviceID := os.Getenv("FILMSTUDIO_DEVICE_ID")
@@ -109,6 +135,12 @@ func listFlowcyModels(ctx context.Context, p params, base *url.URL, auth *standa
 		if err != nil {
 			return nil, err
 		}
+		if req.GetBody != nil {
+			req.Body, err = req.GetBody()
+			if err != nil {
+				return nil, err
+			}
+		}
 		req.Header.Set("Authorization", "Bearer "+token)
 		resp, err = flowcyHTTP.Do(req)
 	}
@@ -116,16 +148,16 @@ func listFlowcyModels(ctx context.Context, p params, base *url.URL, auth *standa
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		return nil, fmt.Errorf("Flowcy catalog request failed")
+		return nil, fmt.Errorf("Flowcy request failed")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusUnauthorized {
 		return nil, authRequired(base)
 	}
-	const limit = 8 << 20
+	const limit = 64 << 20
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil || len(data) > limit {
-		return nil, fmt.Errorf("Could not read Flowcy catalog response")
+		return nil, fmt.Errorf("Could not read Flowcy response")
 	}
 	if resp.StatusCode == http.StatusPaymentRequired {
 		billing := base.JoinPath("dashboard/settings/billing").String()
@@ -147,8 +179,16 @@ func listFlowcyModels(ctx context.Context, p params, base *url.URL, auth *standa
 		}
 		return nil, &rpcError{Code: -32011, Message: "billing.required", Data: details}
 	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Flowcy catalog returned HTTP %d", resp.StatusCode)
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("Flowcy returned HTTP %d", resp.StatusCode)
+	}
+	return data, nil
+}
+
+func (s session) listFlowcyModels(ctx context.Context, p params) (object, error) {
+	data, err := s.request(ctx, "models", nil, "")
+	if err != nil {
+		return nil, err
 	}
 	var catalog struct {
 		Models []struct {
@@ -159,7 +199,7 @@ func listFlowcyModels(ctx context.Context, p params, base *url.URL, auth *standa
 			Default    *bool  `json:"is_default"`
 			Estimate   *struct {
 				Unit   string `json:"unit"`
-				Points int64  `json:"points_per_unit"`
+				Points *int64 `json:"points_per_unit"`
 			} `json:"estimate"`
 		} `json:"models"`
 	}
@@ -179,8 +219,8 @@ func listFlowcyModels(ctx context.Context, p params, base *url.URL, auth *standa
 		if model.Default != nil {
 			value["isDefault"] = *model.Default
 		}
-		if model.Estimate != nil {
-			value["estimate"] = object{"unit": model.Estimate.Unit, "pointsPerUnit": model.Estimate.Points}
+		if model.Estimate != nil && model.Estimate.Points != nil {
+			value["estimate"] = object{"unit": model.Estimate.Unit, "pointsPerUnit": *model.Estimate.Points}
 		}
 		models = append(models, value)
 	}

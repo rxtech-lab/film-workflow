@@ -16,24 +16,32 @@ jobs:
       version: ${{ github.event.release.tag_name }}
 
   upload-linux-cli:
-    name: Upload Linux CLI to Release
+    name: Sign and upload Linux CLI to Release
     needs: linux-cli
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+      - name: Install signing tools
+        run: ./scripts/ci/install-sparkle-tools.sh
       - uses: actions/download-artifact@v8
         with:
           pattern: filmstudio-core-linux-*
           path: linux-assets
           merge-multiple: true
-      - name: Upload all Linux archives to the existing release
+      - name: Sign and verify architecture-specific update manifests
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_KEY }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: bash scripts/ci/sign-linux-cli.sh linux-assets "$RELEASE_TAG"
+      - name: Upload all Linux archives and signatures to the existing release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          assets=(linux-assets/filmstudio-core-linux-{386,amd64,armv7,arm64}.tar.gz)
+          assets=(linux-assets/filmstudio-core-linux-{386,amd64,armv7,arm64}.{tar.gz,json})
           for archive in "${assets[@]}"; do test -s "$archive" || exit 1; done
           gh release upload --clobber -- "$RELEASE_TAG" "${assets[@]}"
 
@@ -108,6 +116,9 @@ jobs:
 
       - name: Test standalone rendering
         run: python3 scripts/test-filmstudio-render.py "$CLI_BINARY"
+
+      - name: Test portable import into SwiftData
+        run: python3 scripts/test-filmstudio-portable-import.py "$CLI_BINARY"
 
       - name: Test standalone Flowcy sessions
         run: python3 scripts/test-filmstudio-flowcy.py "$CLI_BINARY"

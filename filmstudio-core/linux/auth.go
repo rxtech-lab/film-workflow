@@ -139,7 +139,7 @@ func (a *standaloneAuth) login(ctx context.Context, manual bool) error {
 	if code == "" {
 		return authRequired(a.base)
 	}
-	return a.withStore(ctx, func(root *os.Root) error {
+	return withConfig(ctx, func(root *os.Root) error {
 		token, err := cfg.Exchange(context.WithValue(ctx, oauth2.HTTPClient, flowcyHTTP), code, oauth2.VerifierOption(verifier))
 		return a.saveGrant(ctx, root, token, err)
 	})

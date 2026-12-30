@@ -16,8 +16,24 @@ for resource in MotionSwift_Motion{Compiler,Portable,Runtime}.bundle \
     mlx-swift_Cmlx.bundle {Wan,Diffusers}{Dependencies.txt,Worker.py} WanCheckpoints.json; do
   ditto "$src/Resources/$resource" "$app/Contents/Resources/$resource"
 done
+# MotionCompiler selects its tools at compile time. Only trim the staged
+# ARM64 CLI, leaving the signed desktop application and SwiftPM cache intact.
+[[ "$(lipo -archs "$app/Contents/MacOS/filmstudio-core")" == arm64 ]] || {
+  echo "Expected an ARM64-only CLI before trimming MotionSwift" >&2
+  exit 1
+}
 python3 - "$src/Info.plist" "$app/Contents/Info.plist" <<'PY'
 import plistlib, sys
+from pathlib import Path
+
+compiler = Path(sys.argv[2]).parent / "Resources/MotionSwift_MotionCompiler.bundle"
+tools = compiler / "Contents/Resources/Resources/Toolchains"
+for name in ("esbuild", "typescript-typescript"):
+    if not any(tools.glob(f"{name}-darwin-arm64-*.tgz")):
+        sys.exit(f"Missing ARM64 {name} in {tools}")
+    for archive in tools.glob(f"{name}-darwin-x64-*.tgz"):
+        archive.unlink()
+
 with open(sys.argv[1], 'rb') as f:
     host = plistlib.load(f)
 info = {key: host[key] for key in ('CFBundleShortVersionString', 'CFBundleVersion',

@@ -40,9 +40,16 @@ jobs:
           EMULATOR: ${{ matrix.emulator }}
         run: |
           sudo apt-get update
-          packages=(ffmpeg)
+          packages=(ffmpeg fonts-dejavu-core)
+          if [[ "${{ matrix.arch }}" == amd64 || "${{ matrix.arch }}" == arm64 ]]; then
+            packages+=(libjavascriptcoregtk-4.1-0 libfontconfig1 libavdevice60 libcurl4t64 libxml2)
+          fi
           if [[ -n "$EMULATOR" ]]; then packages+=(qemu-user); fi
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
+
+      - name: Test session control and offline Flowcy uploads
+        if: matrix.arch == 'amd64' || matrix.arch == 'arm64'
+        run: go -C filmstudio-core/linux test -race ./...
 
       - name: Package and test the shipped binary
         env:
