@@ -30,6 +30,9 @@ enum AgentTranscriptStore {
         sdkThread.load(
             messages: messages(from: thread),
             nativeSessionIDs: nativeSessionIDs(for: thread),
+            sessionScopes: Dictionary(uniqueKeysWithValues: (thread.providerSessionScopes ?? [:]).compactMap {
+                $0.value.isEmpty ? nil : (AgentClientID($0.key), $0.value)
+            }),
             summary: thread.summary,
             compactedMessageIDs: Set(
                 thread.orderedMessages.filter(\.isCompacted).map(\.id)
@@ -87,7 +90,7 @@ enum AgentTranscriptStore {
         var result: [AgentClientID: String] = [:]
         for backend in AgentBackend.allCases {
             guard let id = thread.providerSessionID(for: backend), !id.isEmpty else { continue }
-            result[AgentClientFactory.clientID(for: backend)] = id
+            result[AgentClientFactory.clientID(for: backend, thread: thread)] = id
         }
         return result
     }
@@ -268,13 +271,37 @@ enum AgentTranscriptStore {
         }
     }
 
+    /// The SDK rejects cross-account resume. Keep the persisted conversation
+    /// intact, including turns that ended before issuing a native session ID.
+    static func validateAccounts(_ clients: [any AgentClient], thread: AgentThread) throws {
+        let ids = nativeSessionIDs(for: thread)
+        for client in clients {
+            let scope = thread.providerSessionScopes?[client.id.rawValue]
+            guard scope != nil || ids[client.id] != nil else { continue }
+            if (scope ?? "") != (client.sessionScope ?? "") {
+                throw CaptionAIError.backendUnavailable(
+                    AgentClientFactory.backend(for: client.id) ?? .acp,
+                    "Switch back to the original \(client.displayName) account in Agent settings to resume this conversation, or start a new thread."
+                )
+            }
+        }
+    }
+
+    static func recordAccount(_ client: any AgentClient, thread: AgentThread) {
+        guard client.provider == .acp || client.id == .claudeCode || client.id == .codex else { return }
+        var scopes = thread.providerSessionScopes ?? [:]
+        scopes[client.id.rawValue] = client.sessionScope ?? ""
+        thread.providerSessionScopes = scopes
+    }
+
     /// Writes each engine's native session id back onto the persisted thread.
     static func saveSessionIDs(
         from sdkThread: RxAgentSDK.AgentThread,
         to thread: AgentThread
     ) {
         for (clientID, sessionID) in sdkThread.nativeSessionIDs {
-            guard let backend = AgentClientFactory.backend(for: clientID) else { continue }
+            guard let backend = AgentClientFactory.backend(for: clientID),
+                  AgentClientFactory.clientID(for: backend, thread: thread) == clientID else { continue }
             guard thread.providerSessionID(for: backend) != sessionID else { continue }
             thread.setProviderSessionID(sessionID, for: backend)
         }

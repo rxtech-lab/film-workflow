@@ -5,7 +5,6 @@ import TipKit
 struct CaptionSettingsView: View {
     @State private var settings = CaptionSettings.shared
     @State private var modelStore = WhisperModelStore.shared
-    @State private var navigation = AppNavigation.shared
     @State private var availability = AgentBackendAvailability.shared
 
     /// Snapshot of the Keychain config, so the engine picker can say whether an
@@ -26,46 +25,21 @@ struct CaptionSettingsView: View {
     @State private var pendingDelete: WhisperModelStore.ModelEntry?
     @State private var isUnloading = false
 
-    /// Scroll target for deep links that want the model list.
-    private enum Anchor: Hashable {
-        case whisper
-    }
-
     var body: some View {
-        ScrollViewReader { proxy in
-            Form {
-                providerSection
-                languageSection
-                // All three provider sections are always shown. Gating them
-                // behind the current provider selection hid the Whisper model
-                // list on a fresh install — and downloading a model is a
-                // *prerequisite* to choosing that provider, so it must never be
-                // hidden behind it.
-                whisperSection
-                    .id(Anchor.whisper)
-                transcriptionModelSection
-                narrativeSection
-                cueSection
-                aiSection
-                translationSection
-            }
-            .formStyle(.grouped)
-            // Runs on first appearance too, which is the case that matters: the
-            // request is made before this view exists, so onChange never fires.
-            .task(id: navigation.pendingSettingsFocus) {
-                guard navigation.pendingSettingsFocus == .whisperModels else { return }
-                // The form has to lay out before a row can be scrolled to.
-                try? await Task.sleep(for: .milliseconds(150))
-                withAnimation { proxy.scrollTo(Anchor.whisper, anchor: .top) }
-                navigation.pendingSettingsFocus = nil
-            }
-            // No Save button: the model picker commits as soon as it changes.
-            // Everything else here writes through `CaptionSettings` on
-            // assignment, so it is already saved.
-            .task(id: subscriptionTranscriptionModel) {
-                save()
-            }
+        Form {
+            providerSection.id(AppNavigation.SettingsFocus.providers)
+            languageSection.id(AppNavigation.SettingsFocus.language)
+            // Downloading a Whisper model must be possible before choosing the provider.
+            whisperSection.id(AppNavigation.SettingsFocus.whisperModels)
+            transcriptionModelSection.id(AppNavigation.SettingsFocus.transcription)
+            narrativeSection.id(AppNavigation.SettingsFocus.narrative)
+            cueSection.id(AppNavigation.SettingsFocus.captionLength)
+            aiSection.id(AppNavigation.SettingsFocus.captionAI)
+            translationSection.id(AppNavigation.SettingsFocus.translation)
         }
+        .formStyle(.grouped)
+        .settingsScrollTargets(in: .captions)
+        .task(id: subscriptionTranscriptionModel) { save() }
         .onAppear {
             loadKeys()
             // Apple Intelligence can be enabled, and a CLI installed, while the

@@ -255,8 +255,8 @@ enum CaptionAIEngineFactory {
                 backend: .subscription
             )
 
-        case .acp:
-            throw CaptionAIError.backendUnavailable(backend, "ACP clients run in the agent window. Choose another engine for caption batch tasks.")
+        case .acp, .rxCodeLocal:
+            throw CaptionAIError.backendUnavailable(backend, "This client runs in the agent window. Choose another engine for caption batch tasks.")
 
         case .claudeCode, .codex:
             #if os(macOS)

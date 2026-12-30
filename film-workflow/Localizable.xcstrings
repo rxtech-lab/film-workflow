@@ -14,6 +14,76 @@
     " " : {
 
     },
+    "%@ after publication" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布后 %@"
+          }
+        }
+      }
+    },
+    "%@ is processing the video…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在处理视频…"
+          }
+        }
+      }
+    },
+    "%@ isn’t set up. Pick another model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 尚未设置。请选择其他模型。"
+          }
+        }
+      }
+    },
+    "%@ made this video private. Change its visibility in %@’s own settings; nobody else can watch it until then." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已将此视频设为私享。请在 %2$@ 自己的设置中更改可见性；在此之前其他人无法观看。"
+          }
+        }
+      }
+    },
+    "%@ over time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@变化趋势"
+          }
+        }
+      }
+    },
+    "%@ watching at %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 时有 %1$@ 仍在观看"
+          }
+        }
+      }
+    },
+    "%lld of %lld characters. Shorten it to publish." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld 个字符。请缩短后再发布。"
+          }
+        }
+      }
+    },
     "–" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1412,8 +1482,28 @@
         }
       }
     },
+    "A channel needs you to sign in again before its numbers can update. Use Export › Publish to Social to reconnect it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有频道需要你重新登录后才能更新数据。请通过“导出 › 发布到社交平台”重新连接。"
+          }
+        }
+      }
+    },
     "A copy is saved in this project. Transparent images keep their alpha channel." : {
 
+    },
+    "A frame is picked for you if you leave this empty." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留空时会自动为你选取一帧。"
+          }
+        }
+      }
     },
     "A fresh start" : {
       "localizations" : {
@@ -1467,6 +1557,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A小调"
+          }
+        }
+      }
+    },
+    "A model designs the title as a layer you can keep changing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型会将标题设计为一个可继续修改的图层。"
+          }
+        }
+      }
+    },
+    "A model looks at this cut and at how your earlier videos did, then suggests what to improve. You can also publish right away." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型会查看当前剪辑以及你以往视频的表现，然后给出改进建议。你也可以直接发布。"
           }
         }
       }
@@ -1622,6 +1732,16 @@
         }
       }
     },
+    "Add a designed title" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加设计标题"
+          }
+        }
+      }
+    },
     "Add a key to start animating, then move to another frame and edit the pose." : {
 
     },
@@ -1736,12 +1856,32 @@
         }
       }
     },
+    "Add Channel…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加频道…"
+          }
+        }
+      }
+    },
     "Add Clip" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加片段"
+          }
+        }
+      }
+    },
+    "Add clips to a sequence, then export it here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先将片段添加到序列，然后在此导出。"
           }
         }
       }
@@ -2323,8 +2463,38 @@
         }
       }
     },
+    "All Languages" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有语言"
+          }
+        }
+      }
+    },
+    "All Platforms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有平台"
+          }
+        }
+      }
+    },
     "All tasks" : {
 
+    },
+    "All Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部时间"
+          }
+        }
+      }
     },
     "All words" : {
       "localizations" : {
@@ -2418,6 +2588,26 @@
         }
       }
     },
+    "Analytics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据分析"
+          }
+        }
+      }
+    },
+    "Analytics follows its views and likes, and explains what worked." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“数据分析”会跟踪它的观看次数和点赞数，并解释哪些做法有效。"
+          }
+        }
+      }
+    },
     "Animate a character image using motion from a video." : {
 
     },
@@ -2445,6 +2635,26 @@
     },
     "Another 3D render is running. Wait for it to finish or cancel it first." : {
 
+    },
+    "Anything it should mention? (optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有什么需要提到的吗？（可选）"
+          }
+        }
+      }
+    },
+    "Anything to keep in mind? (optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有什么需要注意的吗？（可选）"
+          }
+        }
+      }
     },
     "Aperture" : {
 
@@ -2916,6 +3126,26 @@
         }
       }
     },
+    "Autofill the details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动填写详细信息"
+          }
+        }
+      }
+    },
+    "Autofill…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动填写…"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2966,6 +3196,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可用模型"
+          }
+        }
+      }
+    },
+    "Average Watched" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平均观看比例"
           }
         }
       }
@@ -3125,6 +3365,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearer 令牌"
+          }
+        }
+      }
+    },
+    "Best Frame" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最佳帧"
+          }
+        }
+      }
+    },
+    "Bigger, and move it to the left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大一些，并移到左侧"
           }
         }
       }
@@ -3591,6 +3851,36 @@
         }
       }
     },
+    "Cancel Publishing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消发布"
+          }
+        }
+      }
+    },
+    "Cancel publishing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消发布"
+          }
+        }
+      }
+    },
+    "Cancelled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消"
+          }
+        }
+      }
+    },
     "Can’t Open the Composition" : {
 
     },
@@ -3955,6 +4245,36 @@
     "Change Sources…" : {
 
     },
+    "Change Title" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改标题"
+          }
+        }
+      }
+    },
+    "Change…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改…"
+          }
+        }
+      }
+    },
+    "Channel page" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "频道页面"
+          }
+        }
+      }
+    },
     "Channels" : {
 
     },
@@ -4042,7 +4362,14 @@
       }
     },
     "Checking available models…" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查可用模型…"
+          }
+        }
+      }
     },
     "Checking for gaps…" : {
       "localizations" : {
@@ -4055,7 +4382,14 @@
       }
     },
     "Checking how it looks…" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查效果…"
+          }
+        }
+      }
     },
     "Checking model and available memory" : {
 
@@ -4127,6 +4461,16 @@
     "Choose a category within this kind. Search and category filters work together; All Categories clears this filter." : {
 
     },
+    "Choose a Channel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择频道"
+          }
+        }
+      }
+    },
     "Choose a chat model in Settings › AI Provider, or pick one from the engine menu below the composer." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4154,8 +4498,38 @@
     "Choose a folder containing model weights and configuration files." : {
 
     },
+    "Choose a frame or an image first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先选择一帧或一张图像。"
+          }
+        }
+      }
+    },
+    "Choose a Frame…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一帧…"
+          }
+        }
+      }
+    },
     "Choose a language and translation engine. Translations belong to the current transcript version; Update fills missing or outdated lines." : {
 
+    },
+    "Choose a Language Version" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择语言版本"
+          }
+        }
+      }
     },
     "Choose a Marketplace Item" : {
       "localizations" : {
@@ -4163,6 +4537,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择市场项目"
+          }
+        }
+      }
+    },
+    "Choose a model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择模型"
           }
         }
       }
@@ -4247,6 +4631,26 @@
         }
       }
     },
+    "Choose a Sequence to Export" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要导出的序列"
+          }
+        }
+      }
+    },
+    "Choose a Sequence to Publish" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要发布的序列"
+          }
+        }
+      }
+    },
     "Choose a source" : {
 
     },
@@ -4255,6 +4659,16 @@
     },
     "Choose a unique name up to 63 bytes." : {
 
+    },
+    "Choose a video" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择视频"
+          }
+        }
+      }
     },
     "Choose an agent that supports attachments or remove the attachments." : {
 
@@ -4427,6 +4841,16 @@
         }
       }
     },
+    "Choose for Me" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为我选择"
+          }
+        }
+      }
+    },
     "Choose how files are stored" : {
 
     },
@@ -4498,6 +4922,16 @@
         }
       }
     },
+    "Choosing a frame…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在选择画面…"
+          }
+        }
+      }
+    },
     "Choosing a language sets what one file contains. \"Export Each Language…\" writes them all at once, one file per language." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4524,6 +4958,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "副歌"
+          }
+        }
+      }
+    },
+    "Chosen by" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择模型"
           }
         }
       }
@@ -4899,6 +5343,16 @@
     "Commands" : {
 
     },
+    "Comments" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "评论"
+          }
+        }
+      }
+    },
     "Compare Versions" : {
 
     },
@@ -5030,6 +5484,16 @@
     "Confirm Off" : {
 
     },
+    "Connect %@…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接 %@…"
+          }
+        }
+      }
+    },
     "Connect a configured Appium device to control and record its actions." : {
 
     },
@@ -5039,6 +5503,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从 Claude Code 连接"
+          }
+        }
+      }
+    },
+    "Connect your channel to publish straight from FlowcyCut and see how each video does." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接你的频道，即可从 FlowcyCut 直接发布，并查看每个视频的表现。"
           }
         }
       }
@@ -5083,6 +5557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续"
+          }
+        }
+      }
+    },
+    "Continue in Background" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在后台继续"
           }
         }
       }
@@ -5254,6 +5738,16 @@
     "Couldn’t edit 3D scene" : {
 
     },
+    "Couldn’t Export" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导出"
+          }
+        }
+      }
+    },
     "Couldn’t finish that" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5275,6 +5769,16 @@
     },
     "Couldn’t Import Model" : {
 
+    },
+    "Couldn’t Load" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载"
+          }
+        }
+      }
     },
     "Couldn’t load the marketplace" : {
       "localizations" : {
@@ -5411,11 +5915,31 @@
     "Couldn’t Update Session" : {
 
     },
+    "Couldn’t update your channels" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更新你的频道"
+          }
+        }
+      }
+    },
     "Couldn’t verify %@. Check that the download is complete." : {
 
     },
     "Couldn’t verify your subscription. You can keep working." : {
 
+    },
+    "Count" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数量"
+          }
+        }
+      }
     },
     "Countdown" : {
 
@@ -5678,6 +6202,16 @@
         }
       }
     },
+    "Date" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
     "Default" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5754,7 +6288,14 @@
       }
     },
     "Default model" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认模型"
+          }
+        }
+      }
     },
     "Default models" : {
       "localizations" : {
@@ -6362,6 +6903,16 @@
         }
       }
     },
+    "Describe the picture" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述画面"
+          }
+        }
+      }
+    },
     "Describe what to generate" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6418,8 +6969,38 @@
     "Design the world" : {
 
     },
+    "Design Title" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设计标题"
+          }
+        }
+      }
+    },
     "Design updated" : {
 
+    },
+    "Designed by" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设计模型"
+          }
+        }
+      }
+    },
+    "Designing the thumbnail…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在设计缩略图…"
+          }
+        }
+      }
     },
     "Designs" : {
 
@@ -6460,6 +7041,16 @@
     },
     "Diffusers" : {
 
+    },
+    "Direct or unknown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接访问或未知来源"
+          }
+        }
+      }
     },
     "Director · %@ · %@" : {
       "localizations" : {
@@ -6503,8 +7094,55 @@
     "Discard unsaved changes?" : {
 
     },
+    "Disconnect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开连接"
+          }
+        }
+      }
+    },
+    "Disconnect %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要断开 %@ 的连接吗？"
+          }
+        }
+      }
+    },
+    "Disconnecting %@…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在断开 %@ 的连接…"
+          }
+        }
+      }
+    },
+    "Disconnect…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开连接…"
+          }
+        }
+      }
+    },
     "Dismiss" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
     },
     "Display" : {
 
@@ -7082,6 +7720,16 @@
     "Edit the elements' timing on the timeline and move or resize them on the canvas" : {
 
     },
+    "Edit Thumbnail…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑缩略图…"
+          }
+        }
+      }
+    },
     "Edit Timeline" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7621,6 +8269,16 @@
     "Experimental Diffusers video on Metal. Setup checks the pipeline and loads the weights." : {
 
     },
+    "Explains what worked in this video, what held it back and what to change." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说明此视频哪些做法有效、哪些影响了表现，以及需要改进什么。"
+          }
+        }
+      }
+    },
     "Explore Marketplace" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7637,6 +8295,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导出"
+          }
+        }
+      }
+    },
+    "Export a sequence or publish it" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出或发布序列"
           }
         }
       }
@@ -7677,6 +8345,16 @@
         }
       }
     },
+    "Export PDF…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出 PDF…"
+          }
+        }
+      }
+    },
     "Export SRT or VTT files beside your movie, one per selected language, even when captions are burned in or embedded." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7693,6 +8371,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导出到磁盘"
+          }
+        }
+      }
+    },
+    "Export to Disk…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出到磁盘…"
           }
         }
       }
@@ -7801,6 +8489,26 @@
         }
       }
     },
+    "Fetch the latest numbers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取最新数据"
+          }
+        }
+      }
+    },
+    "Fetching the latest numbers…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在获取最新数据…"
+          }
+        }
+      }
+    },
     "File" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7859,6 +8567,16 @@
     },
     "Fill canvas" : {
 
+    },
+    "Filling in the details…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在填写详细信息…"
+          }
+        }
+      }
     },
     "Film" : {
 
@@ -7929,6 +8647,16 @@
     },
     "Finish local video setup in Settings → Models before rendering." : {
 
+    },
+    "Finish signing in to %@ in the browser…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在浏览器中完成 %@ 登录…"
+          }
+        }
+      }
     },
     "Finished videos appear with the item's other takes." : {
 
@@ -8224,7 +8952,14 @@
       }
     },
     "Frame" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面"
+          }
+        }
+      }
     },
     "Frame %lld" : {
 
@@ -8450,12 +9185,32 @@
         }
       }
     },
+    "General Report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "综合报告"
+          }
+        }
+      }
+    },
     "Generate" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "生成"
+          }
+        }
+      }
+    },
+    "Generate %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成%@"
           }
         }
       }
@@ -8561,6 +9316,16 @@
     },
     "Generate from a prompt and an optional first frame." : {
 
+    },
+    "Generate Image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成图像"
+          }
+        }
+      }
     },
     "Generate Missing" : {
 
@@ -8740,6 +9505,16 @@
         }
       }
     },
+    "Generate…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成…"
+          }
+        }
+      }
+    },
     "Generating an image…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8874,6 +9649,26 @@
         }
       }
     },
+    "Get suggestions before you publish" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布前获取建议"
+          }
+        }
+      }
+    },
+    "Getting the frame…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在获取画面…"
+          }
+        }
+      }
+    },
     "GGUF variant" : {
 
     },
@@ -8883,6 +9678,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "女孩"
+          }
+        }
+      }
+    },
+    "Go back to what this said before" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复为之前的内容"
           }
         }
       }
@@ -8987,6 +9792,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分组可容纳所有类型的素材和序列。"
+          }
+        }
+      }
+    },
+    "Hands these suggestions and past reports to the agent, which edits the sequence" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将这些建议和以往报告交给智能体，由它编辑序列"
           }
         }
       }
@@ -9119,8 +9934,48 @@
         }
       }
     },
+    "Home and subscriptions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首页和订阅"
+          }
+        }
+      }
+    },
     "Horizontal" : {
 
+    },
+    "Hours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时"
+          }
+        }
+      }
+    },
+    "Hours since publication" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布后的小时数"
+          }
+        }
+      }
+    },
+    "How long people stay" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观众停留时长"
+          }
+        }
+      }
     },
     "How many times the agent may call tools before it has to answer. Raise it for long jobs; lower it to cut a looping model short sooner." : {
       "localizations" : {
@@ -9160,6 +10015,66 @@
     },
     "Hugging Face returned HTTP %lld." : {
 
+    },
+    "Image tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像工具"
+          }
+        }
+      }
+    },
+    "Improve %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改进%@"
+          }
+        }
+      }
+    },
+    "Improve with AI Director" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 AI 导演改进"
+          }
+        }
+      }
+    },
+    "Instructions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说明"
+          }
+        }
+      }
+    },
+    "It can be written once the first numbers are in." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获得首批数据后即可撰写。"
+          }
+        }
+      }
+    },
+    "Its numbers and report are deleted. The video itself stays online." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的数据和报告将被删除，视频本身仍会保留在线。"
+          }
+        }
+      }
     },
     "I’ve Completed the Purchase" : {
 
@@ -10038,12 +10953,52 @@
     "Laptop Audio Scope" : {
 
     },
+    "Last 30 Days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 30 天"
+          }
+        }
+      }
+    },
+    "Last 7 Days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 7 天"
+          }
+        }
+      }
+    },
+    "Last 90 Days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 90 天"
+          }
+        }
+      }
+    },
     "Last frame" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "最后一帧"
+          }
+        }
+      }
+    },
+    "Last recorded %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次记录于 %@"
           }
         }
       }
@@ -10185,6 +11140,16 @@
         }
       }
     },
+    "Let AI fill in the details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 AI 填写详细信息"
+          }
+        }
+      }
+    },
     "Let other tools drive this app" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10213,6 +11178,36 @@
     },
     "Light" : {
 
+    },
+    "Likes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点赞数"
+          }
+        }
+      }
+    },
+    "likes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次点赞"
+          }
+        }
+      }
+    },
+    "Likes over time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点赞数变化趋势"
+          }
+        }
+      }
     },
     "Limits" : {
       "localizations" : {
@@ -10474,11 +11469,41 @@
         }
       }
     },
+    "Looking at your published videos…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看你已发布的视频…"
+          }
+        }
+      }
+    },
     "Looking for files…" : {
 
     },
     "Looking for models…" : {
 
+    },
+    "Looking up your channels…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找你的频道…"
+          }
+        }
+      }
+    },
+    "Looks across all your published videos for what repeatedly works, and what to do next." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "综合分析你已发布的所有视频，找出反复奏效的做法以及下一步建议。"
+          }
+        }
+      }
     },
     "Lossless" : {
 
@@ -10542,6 +11567,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "歌词语言"
+          }
+        }
+      }
+    },
+    "Make a Thumbnail" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制作缩略图"
+          }
+        }
+      }
+    },
+    "Make a thumbnail" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "制作缩略图"
           }
         }
       }
@@ -10999,6 +12044,16 @@
     "Modifier flags" : {
 
     },
+    "Moment" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间点"
+          }
+        }
+      }
+    },
     "Mood" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11015,6 +12070,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更多"
+          }
+        }
+      }
+    },
+    "Most viewed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观看最多"
           }
         }
       }
@@ -11080,6 +12145,16 @@
     },
     "Move over %.1f s" : {
 
+    },
+    "Move over the line to see what was playing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将指针移到曲线上，查看当时播放的内容。"
+          }
+        }
+      }
     },
     "Move this session project to Trash?" : {
 
@@ -11527,6 +12602,16 @@
         }
       }
     },
+    "New numbers have arrived since this was written." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撰写之后又有了新数据。"
+          }
+        }
+      }
+    },
     "New Project" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11790,6 +12875,26 @@
         }
       }
     },
+    "No image came back. The model said: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未返回图像。模型回复：%@"
+          }
+        }
+      }
+    },
+    "No image came back. Try again or change the prompt." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未返回图像。请重试或修改提示词。"
+          }
+        }
+      }
+    },
     "No images yet" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11938,6 +13043,16 @@
         }
       }
     },
+    "No readings yet. The first numbers usually appear within a few hours." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无数据。首批数据通常会在几小时内出现。"
+          }
+        }
+      }
+    },
     "No README" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12024,6 +13139,16 @@
         }
       }
     },
+    "No thumbnail yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有缩略图"
+          }
+        }
+      }
+    },
     "No translated languages yet." : {
 
     },
@@ -12049,6 +13174,16 @@
     },
     "no video track" : {
 
+    },
+    "No videos match." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的视频。"
+          }
+        }
+      }
     },
     "No videos yet" : {
       "localizations" : {
@@ -12293,6 +13428,16 @@
         }
       }
     },
+    "Nothing published yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未发布任何内容"
+          }
+        }
+      }
+    },
     "Nothing selected" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12309,6 +13454,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无需修改"
+          }
+        }
+      }
+    },
+    "Nothing to export yet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有可导出的内容"
           }
         }
       }
@@ -12522,6 +13677,16 @@
     "Open AI Provider Settings" : {
 
     },
+    "Open Analytics" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开数据分析"
+          }
+        }
+      }
+    },
     "Open Assistant" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -12594,6 +13759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开我的市场"
+          }
+        }
+      }
+    },
+    "Open on %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 上打开"
           }
         }
       }
@@ -12717,6 +13892,16 @@
     "Open this menu to reveal the local files or uninstall the download. Purchased items can be installed again." : {
 
     },
+    "Open Video" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开视频"
+          }
+        }
+      }
+    },
     "Open…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12839,12 +14024,32 @@
         }
       }
     },
+    "Options" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选项"
+          }
+        }
+      }
+    },
     "Options follow what the selected model supports." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "选项取决于所选模型的支持情况。"
+          }
+        }
+      }
+    },
+    "Or let a model look through the video and choose." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或者让模型浏览视频并为你选择。"
           }
         }
       }
@@ -12921,6 +14126,16 @@
     "Other media" : {
 
     },
+    "Other websites" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他网站"
+          }
+        }
+      }
+    },
     "Other…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12996,6 +14211,16 @@
     },
     "Override saved range and resolution" : {
 
+    },
+    "Overview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概览"
+          }
+        }
+      }
     },
     "Overwrite" : {
 
@@ -13136,6 +14361,16 @@
         }
       }
     },
+    "Period" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间段"
+          }
+        }
+      }
+    },
     "Permissions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13177,6 +14412,16 @@
         }
       }
     },
+    "Pick a frame from the video, or generate an image." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从视频中选取一帧，或生成图像。"
+          }
+        }
+      }
+    },
     "Pick a provider in Settings › Captions first — on-device Whisper needs a model downloaded." : {
       "localizations" : {
         "zh-Hans" : {
@@ -13210,6 +14455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从上次离开的地方继续。"
+          }
+        }
+      }
+    },
+    "Picture" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图片"
           }
         }
       }
@@ -13311,6 +14566,16 @@
     },
     "Plans Unavailable" : {
 
+    },
+    "Platform" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平台"
+          }
+        }
+      }
     },
     "Play" : {
       "localizations" : {
@@ -13418,6 +14683,16 @@
     },
     "Playing Audio" : {
 
+    },
+    "Playlists" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放列表"
+          }
+        }
+      }
     },
     "Pointer coordinates are relative to the target window (0–1). Window positioning uses screen points. Changes take effect on the next replay." : {
 
@@ -13810,12 +15085,92 @@
         }
       }
     },
+    "Publish a sequence with Export › Publish to Social, and its views and likes appear here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过“导出 › 发布到社交平台”发布序列后，它的观看次数和点赞数会显示在这里。"
+          }
+        }
+      }
+    },
+    "Publish to Social…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布到社交平台…"
+          }
+        }
+      }
+    },
     "Published" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已发布"
+          }
+        }
+      }
+    },
+    "Published %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布于 %@"
+          }
+        }
+      }
+    },
+    "Published to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已发布到 %@"
+          }
+        }
+      }
+    },
+    "Published videos stay online and their past numbers are kept, but new numbers stop until you connect again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已发布的视频会保留在线，以往数据也会保留；但在你重新连接之前，不会再获取新数据。"
+          }
+        }
+      }
+    },
+    "Publishing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发布"
+          }
+        }
+      }
+    },
+    "Publishing to %@ isn’t available on this server yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务器暂不支持发布到 %@。"
+          }
+        }
+      }
+    },
+    "Publishing was cancelled." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布已取消。"
           }
         }
       }
@@ -14003,6 +15358,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取合成…"
+          }
+        }
+      }
+    },
+    "Reading past results…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取以往结果…"
           }
         }
       }
@@ -14544,6 +15909,36 @@
         }
       }
     },
+    "Remove from Analytics…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从数据分析中移除…"
+          }
+        }
+      }
+    },
+    "Remove Title" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除标题"
+          }
+        }
+      }
+    },
+    "Remove “%@” from Analytics?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要从数据分析中移除“%@”吗？"
+          }
+        }
+      }
+    },
     "Remove “%@” from this music? The captions will stay in the library, and the music’s audio will be kept." : {
 
     },
@@ -14717,6 +16112,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在移除片段…"
+          }
+        }
+      }
+    },
+    "Removing…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在移除…"
           }
         }
       }
@@ -15082,6 +16487,16 @@
     "Replay and Record" : {
 
     },
+    "Report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "报告"
+          }
+        }
+      }
+    },
     "Require bearer token" : {
 
     },
@@ -15425,6 +16840,16 @@
     "Review Affected Scenes" : {
 
     },
+    "Review Again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新审阅"
+          }
+        }
+      }
+    },
     "Review again…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15481,6 +16906,16 @@
         }
       }
     },
+    "Review Before Publishing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布前审阅"
+          }
+        }
+      }
+    },
     "Review Production" : {
 
     },
@@ -15493,6 +16928,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "审阅拆分…"
+          }
+        }
+      }
+    },
+    "Review This Video" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "审阅此视频"
           }
         }
       }
@@ -15923,6 +17368,16 @@
         }
       }
     },
+    "Say what to change about the title." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说明标题需要如何修改。"
+          }
+        }
+      }
+    },
     "Scale" : {
 
     },
@@ -16069,6 +17524,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索市场"
+          }
+        }
+      }
+    },
+    "Search videos" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索视频"
           }
         }
       }
@@ -16383,6 +17848,16 @@
     "Send to Agent…" : {
 
     },
+    "Sending to %@… %lld%%" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发送到 %1$@… %2$lld%%"
+          }
+        }
+      }
+    },
     "Senior Female" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16421,6 +17896,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按句对齐"
+          }
+        }
+      }
+    },
+    "Separate tags with commas" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用逗号分隔标签"
           }
         }
       }
@@ -16654,6 +18139,16 @@
     "Shortcut Subtitle Style" : {
 
     },
+    "Shorts feed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorts 信息流"
+          }
+        }
+      }
+    },
     "Shot direction and framing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16706,6 +18201,16 @@
     },
     "Show All" : {
 
+    },
+    "Show All Readings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示所有数据…"
+          }
+        }
+      }
     },
     "Show All Versions…" : {
       "localizations" : {
@@ -16879,6 +18384,16 @@
         }
       }
     },
+    "Sign in again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新登录"
+          }
+        }
+      }
+    },
     "Sign in again to use Flowcy from this device." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16903,12 +18418,32 @@
         }
       }
     },
-    "Sign in on the Account tab before generating" : {
+    "Sign in to publish" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "生成前请在“账户”标签页登录"
+            "value" : "登录后发布"
+          }
+        }
+      }
+    },
+    "Sign in to use Flowcy’s image models, or set up Codex in Settings › Agent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录以使用 Flowcy 的图像模型，或在“设置 › 智能体”中设置 Codex。"
+          }
+        }
+      }
+    },
+    "Sign in under Account before generating" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成前请在“账户”中登录"
           }
         }
       }
@@ -16987,12 +18522,12 @@
         }
       }
     },
-    "Sign in to your RxLab account on the Account tab." : {
+    "Sign in to your RxLab account in Settings › Account." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“账户”标签页登录你的 RxLab 账户。"
+            "value" : "请在“设置 › 账户”中登录你的 RxLab 账户。"
           }
         }
       }
@@ -17045,6 +18580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 RxLab 账号登录，即可用 RxFilm 积分购买市场中的付费素材。"
+          }
+        }
+      }
+    },
+    "Sign in, or set up Claude Code or Codex in Settings › Agent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请登录，或在“设置 › 智能体”中设置 Claude Code 或 Codex。"
           }
         }
       }
@@ -17189,6 +18734,16 @@
     "Skim (S) previews the frame under the pointer" : {
 
     },
+    "Skip Review" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过审阅"
+          }
+        }
+      }
+    },
     "Slide Guitar" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17258,12 +18813,32 @@
         }
       }
     },
+    "Some videos could not be updated. Their last numbers are still shown." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分视频无法更新，仍显示它们上次的数据。"
+          }
+        }
+      }
+    },
     "Some words fall outside the caption's time range." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "部分字词超出了字幕的时间范围。"
+          }
+        }
+      }
+    },
+    "Something went wrong" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出现问题"
           }
         }
       }
@@ -17554,6 +19129,16 @@
     },
     "Start Director" : {
 
+    },
+    "Start from the current picture" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以当前图片为基础"
+          }
+        }
+      }
     },
     "Start Generation" : {
       "localizations" : {
@@ -17901,6 +19486,16 @@
     "Style edits here set the project's defaults. Use this button to copy them to the caption clips already on the timeline." : {
 
     },
+    "Style or wording (optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "风格或文字（可选）"
+          }
+        }
+      }
+    },
     "Subject" : {
 
     },
@@ -17945,6 +19540,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建议时长（秒）"
+          }
+        }
+      }
+    },
+    "Suggested videos" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐视频"
           }
         }
       }
@@ -18016,6 +19621,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "标签"
+          }
+        }
+      }
+    },
+    "Tags add up to %lld of %lld characters. Remove a few to publish." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签共 %1$lld / %2$lld 个字符。请移除一些后再发布。"
           }
         }
       }
@@ -18148,6 +19763,26 @@
         }
       }
     },
+    "That didn’t work" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作未成功"
+          }
+        }
+      }
+    },
+    "That frame could not be read. Choose another moment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取该画面。请选择其他时间点。"
+          }
+        }
+      }
+    },
     "The .blend file is saved inside this film." : {
 
     },
@@ -18221,6 +19856,16 @@
         }
       }
     },
+    "The channel could not be connected. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接频道。请重试。"
+          }
+        }
+      }
+    },
     "The claude command isn't installed." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18250,6 +19895,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "描述文件不是有效的 JSON。"
+          }
+        }
+      }
+    },
+    "The design could not be drawn. Try again or pick another model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法绘制该设计。请重试或选择其他模型。"
+          }
+        }
+      }
+    },
+    "The details have changed since this review." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此次审阅后，详细信息已更改。"
           }
         }
       }
@@ -18494,6 +20159,16 @@
     "The model this used" : {
 
     },
+    "The model’s answer could not be used. Try again or pick another model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用模型的回复。请重试或选择其他模型。"
+          }
+        }
+      }
+    },
     "The music duration could not be read." : {
 
     },
@@ -18603,6 +20278,16 @@
     "The server returned a different part of the file than requested." : {
 
     },
+    "The server returned an unusable upload address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回的上传地址无法使用。"
+          }
+        }
+      }
+    },
     "The shortcode will be permanently removed from this paragraph." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18656,12 +20341,42 @@
         }
       }
     },
+    "The thumbnail could not be saved small enough. Try another image." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法将缩略图压缩到足够小。请尝试其他图像。"
+          }
+        }
+      }
+    },
     "The timing fallback re-runs a transcription on another provider when the first returns timings that go backwards." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "当首选服务返回的时间轴出现倒退时，备用服务会用另一服务重新转写。"
+          }
+        }
+      }
+    },
+    "The video could not be published." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法发布视频。"
+          }
+        }
+      }
+    },
+    "The video could not be uploaded (%lld). Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法上传视频（%lld）。请重试。"
           }
         }
       }
@@ -18887,6 +20602,16 @@
         }
       }
     },
+    "This field is required." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此项为必填。"
+          }
+        }
+      }
+    },
     "This Film · Version %lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18902,6 +20627,16 @@
     },
     "This image is too large. Choose an image smaller than 20 MB." : {
 
+    },
+    "This is too long by about %lld characters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大约超出 %lld 个字符。"
+          }
+        }
+      }
     },
     "This item is no longer in the catalog." : {
       "localizations" : {
@@ -19017,6 +20752,16 @@
     "This sequence has no Remotion, Narrative, or Caption clips yet. The language will still be registered on the sequence." : {
 
     },
+    "This sign-in took too long. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录耗时过长。请重试。"
+          }
+        }
+      }
+    },
     "This signs out other apps that use this CLI account." : {
       "localizations" : {
         "zh-Hans" : {
@@ -19047,12 +20792,32 @@
         }
       }
     },
+    "This text has characters that aren’t accepted here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文本包含不支持的字符。"
+          }
+        }
+      }
+    },
     "This transcript has no word timings, so word times will be estimated by splitting each caption's duration." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "此转写没有逐字时间轴，将按比例拆分每条字幕的时长来估算字词时间。"
+          }
+        }
+      }
+    },
+    "This video is still on its way. Its numbers appear here once it is published." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此视频仍在处理中。发布后，它的数据会显示在这里。"
           }
         }
       }
@@ -19089,7 +20854,14 @@
       }
     },
     "Thumbnail" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩略图"
+          }
+        }
+      }
     },
     "Thumbnails and waveforms have their own rendering slots, so they can run alongside a composition prerender." : {
       "localizations" : {
@@ -19108,6 +20880,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "瓦片 URL"
+          }
+        }
+      }
+    },
+    "Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间"
+          }
+        }
+      }
+    },
+    "Time in the video" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频中的时间"
           }
         }
       }
@@ -19193,7 +20985,14 @@
       }
     },
     "Title" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题"
+          }
+        }
+      }
     },
     "Toggle full screen" : {
       "localizations" : {
@@ -19785,6 +21584,16 @@
         }
       }
     },
+    "Unable to Publish" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法发布"
+          }
+        }
+      }
+    },
     "Unable to Render" : {
 
     },
@@ -19827,7 +21636,14 @@
 
     },
     "Undo" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销"
+          }
+        }
+      }
     },
     "unexpected dimensions %lld×%lld" : {
       "localizations" : {
@@ -20003,7 +21819,14 @@
       }
     },
     "Update" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
+          }
+        }
+      }
     },
     "Update (%lld to do)" : {
 
@@ -20042,6 +21865,26 @@
     "Update Queue" : {
 
     },
+    "Update Reports with New Numbers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有新数据时更新报告"
+          }
+        }
+      }
+    },
+    "Update Report…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新报告…"
+          }
+        }
+      }
+    },
     "Update Runtime…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -20052,12 +21895,32 @@
         }
       }
     },
+    "Update the Report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新报告"
+          }
+        }
+      }
+    },
     "Update to %@…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新至 %@…"
+          }
+        }
+      }
+    },
+    "Updated %@%@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新于 %1$@%2$@"
           }
         }
       }
@@ -20107,6 +21970,26 @@
     },
     "Updating sequence languages…" : {
 
+    },
+    "Updating the report on “%@”…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新“%@”的报告…"
+          }
+        }
+      }
+    },
+    "Updating the report…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新报告…"
+          }
+        }
+      }
     },
     "Uplifting" : {
       "localizations" : {
@@ -20160,6 +22043,16 @@
     },
     "Uploading images…" : {
 
+    },
+    "Uploading… %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在上传… %@"
+          }
+        }
+      }
     },
     "Uploads when you save the draft." : {
       "localizations" : {
@@ -20383,6 +22276,16 @@
     },
     "Use the previous 3D render?" : {
 
+    },
+    "Use This Frame" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用此帧"
+          }
+        }
+      }
     },
     "Use this model" : {
       "localizations" : {
@@ -20629,6 +22532,16 @@
     "Video decoder" : {
 
     },
+    "Video Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频详细信息"
+          }
+        }
+      }
+    },
     "video generation" : {
 
     },
@@ -20689,6 +22602,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "视频、图片、音频和 Remotion 片段以原生方式预览和导出，Remotion 片段实时播放，无需先渲染成影片。关闭后将使用 Core Image 合成器。使用已安装 Core Image 转场的时间线始终使用合成器。"
+          }
+        }
+      }
+    },
+    "Videos" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频"
           }
         }
       }
@@ -20757,6 +22680,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看器工具"
+          }
+        }
+      }
+    },
+    "Views" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观看次数"
+          }
+        }
+      }
+    },
+    "views" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次观看"
+          }
+        }
+      }
+    },
+    "Views over time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观看次数变化趋势"
           }
         }
       }
@@ -20850,6 +22803,36 @@
         }
       }
     },
+    "Watch Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观看时长"
+          }
+        }
+      }
+    },
+    "Watching" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍在观看"
+          }
+        }
+      }
+    },
+    "Watching the video and comparing it with your earlier ones…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在观看视频，并与你以往的视频比较…"
+          }
+        }
+      }
+    },
     "Waveform" : {
 
     },
@@ -20886,8 +22869,28 @@
         }
       }
     },
+    "What held it back" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪些影响了表现"
+          }
+        }
+      }
+    },
     "What should change?" : {
 
+    },
+    "What to change" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要改进什么"
+          }
+        }
+      }
     },
     "What to keep out of the shot. Optional." : {
       "localizations" : {
@@ -20911,6 +22914,16 @@
     },
     "What to Translate" : {
 
+    },
+    "What worked" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪些做法有效"
+          }
+        }
+      }
     },
     "What's New" : {
       "localizations" : {
@@ -20947,6 +22960,16 @@
     },
     "When translating a sequence you can choose Video (Remotion), Narrative, Captions, or any combination." : {
 
+    },
+    "Where views come from" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观看来源"
+          }
+        }
+      }
     },
     "Which translation the caption editor shows beneath each line, and the one the export sheet starts on. Clips on the timeline pick their own language in the Clip tab." : {
 
@@ -21230,12 +23253,42 @@
     "Workspace" : {
 
     },
+    "Write" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撰写"
+          }
+        }
+      }
+    },
     "Write %@ in a translated caption and it becomes the wording set here. Change the wording and every caption using the placeholder updates — no re-translation. A language left blank falls back to the spelling above." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "在翻译字幕中写入 %@，即可使用此处设置的措辞。更改措辞后，使用该占位符的每条字幕都会更新——无需重新翻译。语言留空时，会回退到上方的拼写。"
+          }
+        }
+      }
+    },
+    "Write a Report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撰写报告"
+          }
+        }
+      }
+    },
+    "Write Report…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撰写报告…"
           }
         }
       }
@@ -21256,6 +23309,46 @@
         }
       }
     },
+    "Writing the general report…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在撰写综合报告…"
+          }
+        }
+      }
+    },
+    "Writing the report…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在撰写报告…"
+          }
+        }
+      }
+    },
+    "Writing: %@…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在撰写：%@…"
+          }
+        }
+      }
+    },
+    "Written from what happens in the video and how your earlier ones did." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据视频内容和你以往视频的表现撰写。"
+          }
+        }
+      }
+    },
     "X" : {
 
     },
@@ -21264,6 +23357,16 @@
     },
     "You can hide this window and keep editing. Rendering continues in the background." : {
 
+    },
+    "You can quit FlowcyCut now. The rest happens on the server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在可以退出 FlowcyCut，其余步骤会在服务器上完成。"
+          }
+        }
+      }
     },
     "You can still enable Laptop Audio or grant Microphone access now." : {
 
@@ -21439,6 +23542,16 @@
         }
       }
     },
+    "Your RxLab account keeps your channels connected and collects their numbers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 RxLab 账户会保持频道连接并收集它们的数据。"
+          }
+        }
+      }
+    },
     "Your saved audio is only used with Lyria 4." : {
       "localizations" : {
         "zh-Hans" : {
@@ -21479,12 +23592,32 @@
         }
       }
     },
+    "Your video is on %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的视频已发布到 %@。"
+          }
+        }
+      }
+    },
     "Youthful" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "年轻"
+          }
+        }
+      }
+    },
+    "YouTube search" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YouTube 搜索"
           }
         }
       }

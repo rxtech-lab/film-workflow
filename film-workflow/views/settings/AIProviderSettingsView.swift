@@ -31,28 +31,11 @@ struct AIProviderSettingsView: View {
     @State private var showError = false
 
     @State private var modelCatalog = AgentModelCatalog.shared
-    @State private var navigation = AppNavigation.shared
-
-    /// Scroll target for the deep link an "unavailable model" alert follows.
-    private enum Anchor: Hashable {
-        case subscriptionModels
-    }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            form
-                // Runs on first appearance too, which is the case that matters:
-                // the request is made before this view exists, so `onChange`
-                // never fires.
-                .task(id: navigation.pendingSettingsFocus) {
-                    guard navigation.pendingSettingsFocus == .subscriptionModels else { return }
-                    // The catalog is what decides whether a saved id is stale,
-                    // so a deep link arriving here forces it fresh rather than
-                    // flagging a model against an hour-old list.
-                    await loadSubscriptionModels(forceRefresh: true)
-                    withAnimation { proxy.scrollTo(Anchor.subscriptionModels, anchor: .top) }
-                    navigation.pendingSettingsFocus = nil
-                }
+        form.settingsScrollTargets(in: .aiProvider) { focus in
+            // A model-unavailable alert must check the latest catalog.
+            if focus == .subscriptionModels { await loadSubscriptionModels(forceRefresh: true) }
         }
     }
 
@@ -60,13 +43,14 @@ struct AIProviderSettingsView: View {
         Form {
             Section {
                 if !AuthManager.shared.isAuthenticated && !AuthManager.shared.isRestoring {
-                    Label("Sign in on the Account tab before generating", systemImage: "person.crop.circle.badge.exclamationmark")
+                    Label("Sign in under Account before generating", systemImage: "person.crop.circle.badge.exclamationmark")
                         .font(.caption)
                 }
                 Link("Manage Flowcy subscription", destination: BackendConfig.flowcyBillingURL)
             } header: {
                 Text("Flowcy subscription")
             }
+            .id(AppNavigation.SettingsFocus.subscription)
 
             Section {
                 // Said once at the top as well as beside each picker: a pane
@@ -108,7 +92,7 @@ struct AIProviderSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .id(Anchor.subscriptionModels)
+            .id(AppNavigation.SettingsFocus.subscriptionModels)
 
             Section {
                 TextField("Endpoint (e.g. https://api.openai.com/v1)", text: $openAIEndpoint)
@@ -172,6 +156,7 @@ struct AIProviderSettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
+            .id(AppNavigation.SettingsFocus.openAI)
 
             #if os(macOS)
                 Section {
@@ -235,6 +220,7 @@ struct AIProviderSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 }
+                .id(AppNavigation.SettingsFocus.commandLineAgents)
             #endif
         }
         .formStyle(.grouped)

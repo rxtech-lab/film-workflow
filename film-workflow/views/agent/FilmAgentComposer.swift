@@ -26,52 +26,71 @@ struct FilmAgentComposer<Accessories: View>: View {
     @State private var filter: AgentSuggestion.Filter = .all
     @State private var highlighted = 0
     @State private var dismissedQuery: AgentComposerQuery?
-    @State private var historyIndex = -1
-    @State private var importing = false
+    @State private var expanded = false
     @State private var attachmentError: String?
 
     private var acceptsAttachments: Bool { agent.activeClient.capabilities.contains(.attachments) }
-    private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !agent.draftAttachments.isEmpty
+    private var history: [String] {
+        agent.thread.messages.compactMap { message in
+            guard message.role == .user, !message.plainText.isEmpty else { return nil }
+            return AgentPreset.editorText(AgentPreset.draftText(message.plainText))
+        }
     }
 
     private var query: AgentComposerQuery? {
-        let current = AgentComposerQuery(draft: draft, selection: selection)
+        let caret = expanded ? selection : NSRange(location: draft.utf16.count, length: 0)
+        let current = AgentComposerQuery(draft: draft, selection: caret)
         return current == dismissedQuery ? nil : current
     }
 
     var body: some View {
-        let items = query?.suggestions(targets: targets, filter: filter) ?? []
-        let showPicker = !items.isEmpty || (query?.trigger == "@" && filter != .all)
-        VStack(spacing: 8) {
-            if showPicker {
-                AgentSuggestionPicker(
-                    items: items, showCategories: query?.trigger == "@", hasFootage: !targets.isEmpty,
-                    filter: $filter, highlighted: $highlighted, choose: choose
-                )
-                .padding(.horizontal, 8)
-            }
-            VStack(spacing: 8) {
+        VStack(spacing: 0) {
+            if !expanded { suggestions }
+            VStack(spacing: 0) {
                 AgentQueuedTurns(agent: agent)
-                field(showPicker: showPicker)
+                presetRow
+                    .padding(.horizontal, 10)
+                AgentComposer(
+                    text: Binding(get: { AgentPreset.editorText(draft) }, set: {
+                        dismissedQuery = nil
+                        draft = AgentPreset.portableText($0)
+                    }),
+                    agent: agent,
+                    attachments: agent.draftAttachments,
+                    isStreaming: agent.phase.isBusy,
+                    placeholder: String(localized: "Ask the agent…  @ presets  / commands"),
+                    history: history,
+                    onSend: { _ = handle(.submit) },
+                    onStop: { agent.stop() },
+                    onAddAttachments: acceptsAttachments ? { agent.draftAttachments.append(contentsOf: $0) } : nil,
+                    onRemoveAttachment: { item in agent.draftAttachments.removeAll { $0.id == item.id } }
+                ) {
+                    Button("Expand draft", systemImage: "arrow.up.left.and.arrow.down.right") {
+                        selection = NSRange(location: draft.utf16.count, length: 0)
+                        expanded = true
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .help("Expand draft")
+                    accessories()
+                }
+                .agentToolbar(.visible)
+                .onKeyPress(.tab) { handle(.tab) ? .handled : .ignored }
+                .onKeyPress(.upArrow) { handle(.up) ? .handled : .ignored }
+                .onKeyPress(.downArrow) { handle(.down) ? .handled : .ignored }
+                .onKeyPress(.escape) { handle(.escape) ? .handled : .ignored }
             }
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.bottom, 12)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 + 8 }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
+        .padding(.horizontal, 4)
         .frame(maxHeight: .infinity, alignment: .bottom)
-        .onAppear { selection = NSRange(location: draft.utf16.count, length: 0) }
         .onChange(of: query) { previous, current in
             highlighted = 0
             if previous?.range.location != current?.range.location { filter = .all }
         }
         .onChange(of: filter) { highlighted = 0 }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.item, .folder], allowsMultipleSelection: true) { result in
-            do { addFiles(try result.get()) }
-            catch { attachmentError = error.localizedDescription }
-        }
+        .sheet(isPresented: $expanded) { expandedDraft }
         .alert("Attachment Error", isPresented: Binding(
             get: { attachmentError != nil }, set: { if !$0 { attachmentError = nil } }
         )) {
@@ -81,55 +100,44 @@ struct FilmAgentComposer<Accessories: View>: View {
         }
     }
 
-    private func field(showPicker: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            presetRow
-            AgentFileAttachmentRow(agent: agent)
-            AgentPresetEditor(
-                text: Binding(get: { draft }, set: {
-                    historyIndex = -1
-                    dismissedQuery = nil
-                    draft = $0
-                }),
-                selection: $selection, height: $editorHeight, completionsVisible: showPicker,
-                acceptsAttachments: acceptsAttachments,
-                onAddAttachments: { agent.draftAttachments.append(contentsOf: $0) },
-                onError: { attachmentError = $0 },
-                onCommand: handle
+    @ViewBuilder private var suggestions: some View {
+        let items = query?.suggestions(targets: targets, filter: filter) ?? []
+        if !items.isEmpty || (query?.trigger == "@" && filter != .all) {
+            AgentSuggestionPicker(
+                items: items, showCategories: query?.trigger == "@", hasFootage: !targets.isEmpty,
+                filter: $filter, highlighted: $highlighted, choose: choose
             )
-            .frame(height: editorHeight)
-            HStack(spacing: 10) {
-                if acceptsAttachments {
-                    Button("Add files or folders", systemImage: "plus") { importing = true }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.plain)
-                        .help("Add files or folders")
-                        .accessibilityIdentifier("agent-composer-add-attachment")
-                }
-                Spacer(minLength: 0)
-                accessories()
-                if agent.phase.isBusy {
-                    Button("Stop", systemImage: "stop.fill") { agent.stop() }
-                        .tint(.red)
-                        .accessibilityIdentifier("agent-composer-stop")
-                } else {
-                    Button("Send", systemImage: "arrow.up", action: submit)
-                        .disabled(!canSend)
-                        .accessibilityIdentifier("agent-composer-send")
-                }
+            .padding(.horizontal, 8)
+        }
+    }
+
+    /// The SDK field is plain text. Keep the full TextKit chip editor available
+    /// for longer drafts, with the same tokens, attachments and completions.
+    private var expandedDraft: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                AgentFileAttachmentRow(agent: agent)
+                presetRow
+                AgentPresetEditor(
+                    text: $draft, selection: $selection, height: $editorHeight, completionsVisible: query != nil,
+                    acceptsAttachments: acceptsAttachments,
+                    onAddAttachments: { agent.draftAttachments.append(contentsOf: $0) },
+                    onError: { attachmentError = $0 },
+                    onCommand: { command in
+                        if command == .submit && query == nil { return false }
+                        return handle(command)
+                    }
+                )
+                .frame(maxHeight: .infinity)
+                suggestions
             }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.circle)
+            .padding(20)
+            .navigationTitle("Edit Draft")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { expanded = false } }
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 20))
-        .dropDestination(for: URL.self) { urls, _ in
-            guard acceptsAttachments, urls.allSatisfy(\.isFileURL) else { return false }
-            addFiles(urls)
-            return true
-        }
+        .frame(minWidth: 560, minHeight: 540)
     }
 
     @ViewBuilder private var presetRow: some View {
@@ -174,15 +182,7 @@ struct FilmAgentComposer<Accessories: View>: View {
         }
     }
 
-    private func addFiles(_ urls: [URL]) {
-        for url in urls {
-            do { agent.draftAttachments.append(try AgentComposerAttachment.load(url)) }
-            catch { attachmentError = error.localizedDescription }
-        }
-    }
-
-    private func replaceDraft(_ text: String, selection range: NSRange, history: Int = -1) {
-        historyIndex = history
+    private func replaceDraft(_ text: String, selection range: NSRange) {
         dismissedQuery = nil
         draft = text
         selection = range
@@ -212,25 +212,12 @@ struct FilmAgentComposer<Accessories: View>: View {
                 return true
             }
         }
-        switch command {
-        case .submit: submit(); return true
-        case .up, .down: return recall(offset: command == .up ? 1 : -1)
-        case .tab, .escape: return false
-        }
-    }
-
-    private func recall(offset: Int) -> Bool {
-        guard historyIndex >= 0 || (draft.isEmpty && offset > 0) else { return false }
-        let history = agent.thread.messages.reversed().filter { $0.role == .user && !$0.plainText.isEmpty }
-        let next = historyIndex + offset
-        guard next < history.count else { return true }
-        let text = next < 0 ? "" : AgentPreset.draftText(history[next].plainText)
-        replaceDraft(text, selection: NSRange(location: text.utf16.count, length: 0), history: next)
+        guard command == .submit, !expanded else { return false }
+        submit()
         return true
     }
 
     private func submit() {
-        guard canSend else { return }
         guard acceptsAttachments || agent.draftAttachments.isEmpty else {
             attachmentError = String(localized: "Choose an agent that supports attachments or remove the attachments.")
             return

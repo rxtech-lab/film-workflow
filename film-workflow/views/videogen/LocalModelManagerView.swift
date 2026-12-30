@@ -97,6 +97,7 @@ struct LocalModelManagerView: View {
                         Label("Flowcy model defaults", systemImage: "cloud")
                     }
                 }
+                .id(AppNavigation.SettingsFocus.cloudModels)
             }
 
             Section {
@@ -121,6 +122,7 @@ struct LocalModelManagerView: View {
             } footer: {
                 Text("Only models with a supported renderer appear in the video editor.")
             }
+            .id(AppNavigation.SettingsFocus.localModels)
 
             if !lyricDownloads.isEmpty || lyricLoadError != nil {
                 lyricSection
@@ -135,6 +137,7 @@ struct LocalModelManagerView: View {
             } footer: {
                 Text("Expand a model to check its requirements. Complete setup before rendering with a new pipeline.")
             }
+            .id(AppNavigation.SettingsFocus.videoGeneration)
 
             Section {
                 if focusedModelID == nil {
@@ -152,6 +155,7 @@ struct LocalModelManagerView: View {
             } footer: {
                 Text("FlowcyCut, Lyric Studio and RxCode reuse matching model weights on this Mac.")
             }
+            .id(AppNavigation.SettingsFocus.sharedStorage)
         }
         .formStyle(.grouped)
     }

@@ -1,10 +1,7 @@
-#if os(macOS)
-import RxAgentManagement
-#endif
 import Foundation
 import RxAgentSDK
 
-/// Builds the `RxAgentSDK` clients that back this app's five engines.
+/// Builds the `RxAgentSDK` clients that back the agent window.
 ///
 /// Every engine is now an `AgentClient`, so the agent window has one code path
 /// instead of three: the in-process loop, the CLI runners and the on-device
@@ -26,26 +23,25 @@ enum AgentClientFactory {
     /// the user's endpoint and the subscription gateway are *different
     /// clients* in the SDK's sense, and sharing an id would collapse their
     /// per-thread session and model state into one bucket.
-    static func clientID(for backend: AgentBackend) -> AgentClientID {
+    static func clientID(for backend: AgentBackend, thread: AgentThread? = nil) -> AgentClientID {
         switch backend {
         case .appleIntelligence: .foundationModels
         case .openAICompatible: .openAICompatible
         case .subscription: AgentClientID("rxfilm-subscription")
         case .claudeCode: .claudeCode
         case .codex: .codex
-        case .acp: .acp("film-configured")
+        case .acp: thread?.configuredACPClient?.clientID ?? .acp("film-configured")
+        case .rxCodeLocal: AgentClientID("rxcode-local")
         }
     }
 
     static func backend(for clientID: AgentClientID) -> AgentBackend? {
-        AgentBackend.supported.first { Self.clientID(for: $0) == clientID }
+        if clientID == .antigravity || clientID.rawValue.hasPrefix("acp:") { return .acp }
+        return AgentBackend.supported.first { Self.clientID(for: $0) == clientID }
     }
 
-    /// Every engine this platform can offer, in preference order.
-    ///
-    /// Built unconditionally rather than filtered by availability: a client that
-    /// cannot run reports so through `isAvailable()`, and the engine menu needs
-    /// to list it anyway so it can explain *why* it is unavailable.
+    /// The SDK picker lists one section per client, including each enabled ACP
+    /// profile. Native clients can be installed directly from the account chip.
     /// - Parameter onModelRejected: Called on the main actor when the
     ///   subscription gateway refuses the model a turn asked for. The SDK
     ///   flattens a thrown error into a description string by the time it
@@ -55,16 +51,27 @@ enum AgentClientFactory {
     ///   handler already knows which thread to tell.
     static func makeClients(
         config: AppConfig?,
-        acpConfiguration: String? = nil,
         onModelRejected: (@MainActor @Sendable (BackendError) -> Void)? = nil
     ) -> [any AgentClient] {
-        AgentBackend.supported.compactMap { make($0, config: config, acpConfiguration: acpConfiguration, onModelRejected: onModelRejected) }
+        let store = AgentManagementStore.shared
+        var clients = AgentBackend.supported.compactMap { backend -> (any AgentClient)? in
+            if backend.isCommandLine, store.manager.lastStorageError != nil { return nil }
+            guard backend.isCommandLine || AgentBackendAvailability.shared.isConfigured(backend, config: config)
+            else { return nil }
+            return make(backend, config: config, onModelRejected: onModelRejected)
+        }
+        var seen = Set(clients.map(\.id))
+        guard store.manager.lastStorageError == nil else { return clients }
+        for item in store.clients where item.enabled {
+            guard let client = try? store.client(for: item), seen.insert(client.id).inserted else { continue }
+            clients.append(client)
+        }
+        return clients
     }
 
     static func make(
         _ backend: AgentBackend,
         config: AppConfig?,
-        acpConfiguration: String? = nil,
         onModelRejected: (@MainActor @Sendable (BackendError) -> Void)? = nil
     ) -> (any AgentClient)? {
         switch backend {
@@ -98,6 +105,7 @@ enum AgentClientFactory {
                     id: clientID(for: backend),
                     displayName: backend.engineLabel,
                     binaryPath: AgentBackendAvailability.shared.executablePath(for: backend),
+                    accountDirectory: AgentManagementStore.shared.manager.activeAccountDirectory(for: .claude),
                     // Inert while the turn supplies its own allowlist, which is
                     // always: `allowedToolArgument` drops the pre-approved set
                     // the moment `allowedTools` is non-nil. Kept in step with
@@ -111,15 +119,9 @@ enum AgentClientFactory {
             #endif
 
         case .acp:
-            #if os(macOS)
-            let pinned = acpConfiguration.flatMap { $0.data(using: .utf8) }
-                .flatMap { try? JSONDecoder().decode(ManagedACPClient.self, from: $0) }
-            guard let client = pinned ?? AgentManagementStore.shared.selected else { return nil }
-            return ACPClient(command: client.command, args: client.arguments,
-                displayName: client.name, id: clientID(for: backend))
-            #else
-            return nil
-            #endif
+            return nil // Added individually by makeClients.
+        case .rxCodeLocal:
+            return RxCodeChatModel.client(models: AgentManagementStore.shared.localModels, id: clientID(for: backend))
 
         case .codex:
             #if os(macOS)
@@ -127,6 +129,7 @@ enum AgentClientFactory {
                     id: clientID(for: backend),
                     displayName: backend.engineLabel,
                     binaryPath: AgentBackendAvailability.shared.executablePath(for: backend),
+                    accountDirectory: AgentManagementStore.shared.manager.activeAccountDirectory(for: .codex),
                     // App-server accepts non-git working directories.
                     //
                     // `approvalPolicy` is inert: the SDK derives the effective
@@ -165,13 +168,15 @@ enum AgentClientFactory {
     /// The signed-in account is metered by Flowcy for each model turn.
     private static func subscriptionConfiguration(
         config: AppConfig?,
-        acpConfiguration: String? = nil,
         onModelRejected: (@MainActor @Sendable (BackendError) -> Void)? = nil
     ) -> OpenAIChatClient.Configuration {
         let configured = config?.subscriptionChatModel.trimmingCharacters(in: .whitespaces)
         return OpenAIChatClient.Configuration.hosted(
             model: configured,
-            extraBody: gatewayCaching
+            extraBody: gatewayCaching,
+            modelOptions: AgentModelCatalog.shared.subscriptionChatModels.map {
+                .init(id: $0.id, displayName: $0.displayName)
+            }
         ) { body in
             do {
                 return try await FlowcyChatTransport.complete(body)

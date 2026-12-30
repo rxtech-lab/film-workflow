@@ -1,6 +1,15 @@
 {
-  "originHash" : "f9fb44731dade1bc19dd5e7961ad9259dbe23b745f1d7cd2a6dc48f67ed94b95",
+  "originHash" : "d79214615ef13252e9c4e1dabc6943947f22648a3a3f9e4b5c043d44e85bb8c6",
   "pins" : [
+    {
+      "identity" : "h",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rarestype/h",
+      "state" : {
+        "revision" : "aa3626829160917d4378330617971977cbd78f5b",
+        "version" : "1.0.1"
+      }
+    },
     {
       "identity" : "mlx-swift",
       "kind" : "remoteSourceControl",
@@ -24,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rxtech-lab/RxAgentSDK",
       "state" : {
-        "revision" : "b2c510b8e8638768f5c569bea4ee2b2c00a23dd5",
-        "version" : "1.1.0"
+        "revision" : "94b4254601362c90ee0d6f8f7417f068540ffaa3",
+        "version" : "1.11.1"
       }
     },
     {
@@ -92,12 +101,30 @@
       }
     },
     {
+      "identity" : "swift-png",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tayloraswift/swift-png",
+      "state" : {
+        "revision" : "f4a0a2149fe46789dfea35794911dee7b086aff2",
+        "version" : "4.5.3"
+      }
+    },
+    {
       "identity" : "swiftdraw",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swhitty/SwiftDraw.git",
       "state" : {
         "revision" : "82699f4bdf2f075793cfa0d392eb27c59b41a3fe",
         "version" : "0.29.0"
+      }
+    },
+    {
+      "identity" : "swiftterm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/migueldeicaza/SwiftTerm.git",
+      "state" : {
+        "revision" : "2ac12e98beadedc67cd56e622285a38f369075b8",
+        "version" : "1.99.6"
       }
     },
     {

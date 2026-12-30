@@ -101,6 +101,7 @@ final class MCPSettings {
     private static let tokenAccount = "mcpToken"
 
     static func loadToken() throws -> String? {
+        if let credentials = TestCredentials.shared { return credentials[.mcpToken] }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -129,6 +130,10 @@ final class MCPSettings {
     }
 
     private static func saveToken(_ value: String) throws {
+        if let credentials = TestCredentials.shared {
+            credentials[.mcpToken] = value
+            return
+        }
         guard let data = value.data(using: .utf8) else {
             throw KeychainError.encodingFailed
         }

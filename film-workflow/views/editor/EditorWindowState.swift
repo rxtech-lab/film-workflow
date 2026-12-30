@@ -329,7 +329,10 @@ final class EditorWindowState {
 
     var showImportSheet = false
     var pendingImportURLs: [URL] = []
-    var showRenderSheet = false
+    /// The export or publish sheet, open while set.
+    var exportRequest: ExportRequest?
+    /// What is being rendered, which need not be the sequence on the timeline.
+    var renderingName = ""
     var renderProgress: SequenceRenderProgress?
     var renderTask: Task<Void, Never>?
     var renderError: String?

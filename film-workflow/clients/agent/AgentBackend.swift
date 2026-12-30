@@ -1,6 +1,4 @@
-#if os(macOS)
-import RxAgentManagement
-#endif
+import RxAgentSDK
 import Foundation
 import FoundationModels
 import Observation
@@ -35,6 +33,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
     /// The `codex` CLI, same arrangement. macOS only.
     case codex
     case acp
+    case rxCodeLocal
 
     var id: String { rawValue }
 
@@ -46,6 +45,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
         case .claudeCode: return "Claude Code"
         case .codex: return "Codex"
         case .acp: return "ACP Client"
+        case .rxCodeLocal: return "RxCode Local"
         }
     }
 
@@ -60,6 +60,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
         case .claudeCode: return "Claude Code"
         case .codex: return "Codex"
         case .acp: return "ACP Client"
+        case .rxCodeLocal: return "RxCode Local"
         }
     }
 
@@ -90,7 +91,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
         case .subscription: raw = config.subscriptionChatModel
         case .claudeCode: raw = config.claudeCodeModel
         case .codex: raw = config.codexModel
-        case .appleIntelligence, .acp: return ""
+        case .appleIntelligence, .acp, .rxCodeLocal: return ""
         }
         return raw.trimmingCharacters(in: .whitespaces)
     }
@@ -106,10 +107,10 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
         return config.codexReasoningEffort.trimmingCharacters(in: .whitespaces)
     }
 
-    var requiresNetwork: Bool { self != .appleIntelligence }
+    var requiresNetwork: Bool { self != .appleIntelligence && self != .rxCodeLocal }
 
     func supports(_ task: CaptionAITask) -> Bool {
-        if self == .acp { return task == .conversation }
+        if self == .acp || self == .rxCodeLocal { return task == .conversation }
         switch task {
         case .conversation, .transcriptReview:
             return true
@@ -131,7 +132,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
     var isCommandLine: Bool {
         switch self {
         case .claudeCode, .codex, .acp: return true
-        case .appleIntelligence, .openAICompatible, .subscription: return false
+        case .appleIntelligence, .openAICompatible, .subscription, .rxCodeLocal: return false
         }
     }
 
@@ -144,7 +145,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
     var contextBudgetCharacters: Int {
         switch self {
         case .appleIntelligence: return 2_500
-        case .openAICompatible, .subscription: return 40_000
+        case .openAICompatible, .subscription, .rxCodeLocal: return 40_000
         case .claudeCode, .codex, .acp: return 40_000
         }
     }
@@ -161,7 +162,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
     var translationBatchCharacters: Int {
         switch self {
         case .appleIntelligence: return 900
-        case .openAICompatible, .subscription: return 6_000
+        case .openAICompatible, .subscription, .rxCodeLocal: return 6_000
         case .claudeCode, .codex, .acp: return 12_000
         }
     }
@@ -174,7 +175,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
     var translationBatchLines: Int {
         switch self {
         case .appleIntelligence: return 12
-        case .openAICompatible, .subscription: return 60
+        case .openAICompatible, .subscription, .rxCodeLocal: return 60
         case .claudeCode, .codex, .acp: return 120
         }
     }
@@ -184,7 +185,7 @@ nonisolated enum AgentBackend: String, CaseIterable, Identifiable, Sendable {
         #if os(macOS)
             return allCases
         #else
-            return allCases.filter { !$0.isCommandLine }
+            return allCases.filter { !$0.isCommandLine && $0 != .rxCodeLocal }
         #endif
     }
 }
@@ -292,7 +293,6 @@ final class AgentBackendAvailability {
 
     /// Bumped to force the availability computed properties to re-evaluate.
     private var refreshToken = 0
-    private(set) var runtimeInstallRevision = 0
 
     private init() {}
 
@@ -301,11 +301,6 @@ final class AgentBackendAvailability {
     func refresh() {
         cliPathCache.removeAll()
         refreshToken &+= 1
-    }
-
-    func runtimeDidInstall() {
-        refresh()
-        runtimeInstallRevision &+= 1
     }
 
     // MARK: - Apple Intelligence
@@ -344,14 +339,17 @@ final class AgentBackendAvailability {
     func executablePath(for backend: AgentBackend) -> String? {
         guard backend.isCommandLine else { return nil }
         #if os(macOS)
-        if backend == .acp {
-            guard let client = AgentManagementStore.shared.selected else { return nil }
-            return client.command.hasPrefix("/")
-                ? (FileManager.default.isExecutableFile(atPath: client.command) ? client.command : nil)
-                : CaptionCLILocator.find(client.command)
+        let manager = AgentManagementStore.shared.manager
+        if backend == .acp { return nil }
+        if let path = manager.nativeInstallation(for: backend == .codex ? .codex : .claude)?.executablePath {
+            return path
         }
+        _ = manager.revision
         #endif
-        if let cached = cliPathCache[backend] { return cached }
+        if let cached = cliPathCache[backend],
+           cached.map({ FileManager.default.isExecutableFile(atPath: $0) }) ?? true {
+            return cached
+        }
         let resolved = CaptionCLILocator.find(backend.executableName)
         cliPathCache[backend] = resolved
         return resolved
@@ -370,7 +368,11 @@ final class AgentBackendAvailability {
             // A thread can pin its own model from the composer, so the account
             // is the only thing that has to be set up here.
             return AuthManager.shared.isAuthenticated
-        case .claudeCode, .codex, .acp:
+        case .rxCodeLocal:
+            return !AgentManagementStore.shared.localModels.isEmpty
+        case .acp:
+            return AgentManagementStore.shared.selected != nil
+        case .claudeCode, .codex:
             return executablePath(for: backend) != nil
         }
     }
@@ -384,13 +386,15 @@ final class AgentBackendAvailability {
         case .openAICompatible:
             return "Add an endpoint, key and model in Settings › AI Provider."
         case .subscription:
-            return "Sign in to your RxLab account on the Account tab."
+            return "Sign in to your RxLab account in Settings › Account."
         case .claudeCode:
             return "The claude command isn't installed."
         case .codex:
             return "The codex command isn't installed."
         case .acp:
-            return "Choose Install Client in Settings › Agent to add an ACP client."
+            return "Choose Catalog in Settings › Agent to add an ACP client."
+        case .rxCodeLocal:
+            return "Install a chat model and its runtime in RxCode."
         }
     }
 
@@ -423,7 +427,7 @@ extension AgentBackend {
         case .claudeCode: return "claude"
         case .codex: return "codex"
         case .acp: return ""
-        case .appleIntelligence, .openAICompatible, .subscription: return ""
+        case .appleIntelligence, .openAICompatible, .subscription, .rxCodeLocal: return ""
         }
     }
 }

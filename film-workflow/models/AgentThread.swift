@@ -1,6 +1,4 @@
-#if os(macOS)
-import RxAgentManagement
-#endif
+import RxAgentSDK
 import Foundation
 import SwiftData
 
@@ -49,7 +47,7 @@ final class AgentThread {
     /// the user changes the app default.
     var backendRaw: String = ""
 
-    /// Snapshot of the ACP launch configuration for this conversation.
+    /// Identity of the ACP client for this conversation.
     var acpClientJSON: String?
 
     /// Retained until the first preparation can resolve the installation on this Mac.
@@ -63,6 +61,10 @@ final class AgentThread {
     /// nothing and, worse, can make the CLI create a junk session. Same reason
     /// rxcode's `ChatThread` keeps `providerSessionIdsJSON`.
     var providerSessionIDsJSON: String?
+    /// Non-secret SDK account scopes. A CLI session can only resume in the
+    /// account directory that created it.
+    var providerSessionScopes: [String: String]?
+    var fastModeOverrides: [String: Bool]?
 
     /// Per-backend model overrides keyed by `AgentBackend.rawValue`, as JSON.
     /// Empty or missing means "follow the model set in Settings › AI Provider".
@@ -194,6 +196,7 @@ final class AgentThread {
     /// compacted hard enough that the CLI's own history would disagree with ours.
     func clearProviderSessionIDs() {
         providerSessionIDsJSON = nil
+        providerSessionScopes = nil
     }
 
     // MARK: - Model overrides
@@ -275,15 +278,14 @@ extension AgentThread {
         acpClientJSON?.data(using: .utf8).flatMap { try? JSONDecoder().decode(ManagedACPClient.self, from: $0) }
     }
 
-    /// Existing conversations use their saved launch command while their client stays enabled.
+    /// Resolve the latest installation without reviving a removed or disabled profile.
     /// New conversations resolve the current installation of the previously selected client.
     @MainActor
     func availableACPClient(in store: AgentManagementStore) -> ManagedACPClient? {
-        guard store.loadError == nil else { return nil }
+        guard store.manager.lastStorageError == nil else { return nil }
         if acpClientJSON != nil {
-            guard let pinned = configuredACPClient,
-                  store.clients.contains(where: { $0.id == pinned.id && $0.enabled }) else { return nil }
-            return pinned
+            guard let pinned = configuredACPClient else { return nil }
+            return store.clients.first { $0.id == pinned.id && $0.enabled }
         }
         return store.clients.first { $0.id == inheritedACPClientID && $0.enabled } ?? store.selected
     }
@@ -304,6 +306,7 @@ extension AgentThread {
             let configuration = String(data: try JSONEncoder().encode(client), encoding: .utf8)
             if configuredACPClient?.id != client.id {
                 setModelOverride(nil, for: .acp)
+                setEffortOverride(nil, for: .acp)
                 setProviderSessionID(nil, for: .acp)
             }
             acpClientJSON = configuration

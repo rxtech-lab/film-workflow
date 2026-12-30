@@ -5,7 +5,7 @@ import TipKit
 struct AgentSettingsView: View {
     var body: some View {
         #if os(macOS)
-        AgentManagementView(inSettings: true)
+        AgentManagementView()
         #else
         AgentPreferencesView()
         #endif
@@ -40,6 +40,18 @@ struct AgentPreferencesView: View {
                 }
             }
             .popoverTip(FilmWorkflowTips.AgentBackendTip(), arrowEdge: .top)
+
+            #if os(macOS)
+            if settings.defaultBackend == .acp {
+                @Bindable var store = AgentManagementStore.shared
+                Picker("Default ACP client", selection: $store.selectedID) {
+                    ForEach(store.clients.filter(\.enabled)) { client in
+                        Text(client.name).tag(client.id)
+                    }
+                }
+                .task { await store.load() }
+            }
+            #endif
 
             if let reason = availability.unavailableReason(settings.defaultBackend, config: config) {
                 Label {

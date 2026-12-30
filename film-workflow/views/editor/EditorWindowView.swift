@@ -195,19 +195,17 @@ struct EditorWindowView: View {
                     state.pendingImportURLs = []
                 }
             }
-            .sheet(isPresented: $state.showRenderSheet) {
-                if let sequence = currentSequence {
-                    SequenceRenderSheet(sequence: sequence) { options, captions, destination, snapshot in
-                        state.showRenderSheet = false
-                        startRender(sequence: sequence, options: options, captions: captions, destination: destination, snapshot: snapshot)
-                    } onCancel: {
-                        state.showRenderSheet = false
-                    }
+            .sheet(item: $state.exportRequest) { request in
+                ExportFlowSheet(request: request, document: document, index: index) { sequence, language, options, captions, destination, snapshot in
+                    state.exportRequest = nil
+                    startRender(sequence: sequence, language: language, options: options, captions: captions, destination: destination, snapshot: snapshot)
+                } onClose: {
+                    state.exportRequest = nil
                 }
             }
             .sheet(isPresented: Binding(get: { state.renderProgress != nil }, set: { if !$0 { state.renderProgress = nil } })) {
                 SequenceRenderProgressSheet(
-                    sequenceName: currentSequence?.name ?? "",
+                    sequenceName: state.renderingName,
                     progress: state.renderProgress ?? .finalizing
                 ) {
                     state.renderTask?.cancel()
@@ -323,18 +321,19 @@ struct EditorWindowView: View {
             RenderQueueToolbarButton()
             // The 3D timeline has its own Render action for the scene being edited.
             if state.blenderEditing.session == nil {
-                Button {
-                    FilmFeatureTip.sequenceRender.didPerform()
-                    beginRender()
+                Menu {
+                    Button("Export to Disk…", systemImage: "square.and.arrow.down") { beginExport(.disk) }
+                    Button("Publish to Social…", systemImage: "paperplane") { beginExport(.social) }
                 } label: {
                     if state.renderProgress != nil {
                         ProgressView().controlSize(.small)
                     } else {
-                        Label("Render", systemImage: "square.and.arrow.up")
+                        Label("Export", systemImage: "square.and.arrow.up")
                     }
                 }
-                .disabled(currentSequence == nil || currentSequence?.timeline.isEmpty == true || state.renderProgress != nil)
-                .help("Render the current sequence as a new version")
+                .disabled(state.renderProgress != nil)
+                .help("Export a sequence or publish it")
+                .accessibilityIdentifier("editor.export")
                 .filmTip(.sequenceRender, when: currentSequence != nil && currentSequence?.timeline.isEmpty == false && state.renderProgress == nil)
             }
             Button {
@@ -650,13 +649,21 @@ struct EditorWindowView: View {
     }
 
     private func beginRender() {
-        guard currentSequence != nil else { return }
-        state.showRenderSheet = true
+        guard let id = currentSequence?.id else { return }
+        state.exportRequest = ExportRequest(goal: .disk, sequenceID: id, skipsSequencePicker: true)
     }
 
-    private func startRender(sequence: SequenceProject, options: TimelineExporter.Options, captions: CaptionRenderRequest,
+    /// The sequence picked in the library comes first, then the one on the timeline.
+    private func beginExport(_ goal: ExportRequest.Goal) {
+        FilmFeatureTip.sequenceRender.didPerform()
+        let picked = state.selection.flatMap { $0.kind == .sequence ? $0.id : nil }
+        state.exportRequest = ExportRequest(goal: goal, sequenceID: picked ?? currentSequence?.id)
+    }
+
+    private func startRender(sequence: SequenceProject, language: String, options: TimelineExporter.Options, captions: CaptionRenderRequest,
                              destination: SequenceRenderDestination, snapshot: BlenderExportSnapshot) {
         state.renderError = nil
+        state.renderingName = sequence.name
         state.renderProgress = .exporting(0)
         state.renderTask = Task { @MainActor in
             defer {
@@ -664,7 +671,7 @@ struct EditorWindowView: View {
                 state.renderTask = nil
             }
             do {
-                let output = try await SequenceRenderService.render(sequence: sequence, document: document, options: options,
+                let output = try await SequenceRenderService.render(sequence: sequence, language: language, document: document, options: options,
                                                                     captions: captions, destination: destination, blenderSnapshot: snapshot) { p in
                     state.renderProgress = p
                 }
