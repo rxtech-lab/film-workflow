@@ -18,7 +18,7 @@ jobs:
 
       - name: Build for macOS
         run: |
-          xcodebuild build \
+          python3 scripts/ci/xcodebuild.py build \
             -project film-workflow.xcodeproj \
             -scheme FlowcyCut \
             -destination 'generic/platform=macOS' \
