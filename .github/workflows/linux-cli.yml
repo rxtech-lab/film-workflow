@@ -1,0 +1,63 @@
+name: Linux CLI
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: CLI version embedded in the release binary
+        type: string
+        default: 0.0.0-ci
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Linux CLI (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - arch: '386'
+            runner: ubuntu-24.04
+          - arch: armv7
+            runner: ubuntu-24.04-arm
+            emulator: qemu-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache: false
+
+      - name: Install media tools and emulator
+        env:
+          EMULATOR: ${{ matrix.emulator }}
+        run: |
+          sudo apt-get update
+          packages=(ffmpeg)
+          if [[ -n "$EMULATOR" ]]; then packages+=(qemu-user); fi
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+
+      - name: Package and test the shipped binary
+        env:
+          ARCH: ${{ matrix.arch }}
+          VERSION: ${{ inputs.version }}
+          EMULATOR: ${{ matrix.emulator }}
+        run: |
+          bash scripts/ci/package-linux-cli.sh "$ARCH" "$VERSION" "$RUNNER_TEMP/linux-cli"
+          python3 scripts/test-filmstudio-linux.py \
+            "$RUNNER_TEMP/linux-cli/filmstudio-core-linux-$ARCH.tar.gz" \
+            --version "${VERSION#v}" --arch "$ARCH" --emulator "$EMULATOR"
+
+      - name: Upload verified archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: filmstudio-core-linux-${{ matrix.arch }}
+          path: ${{ runner.temp }}/linux-cli/filmstudio-core-linux-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error

@@ -1,5 +1,69 @@
 # filmstudio-core
 
+## Install on Linux
+
+Choose the archive matching your Linux userspace. AMD64 is the 64-bit x86 build for both AMD and Intel processors. AArch64 uses the ARM64 archive. A machine running a 32-bit ARMv7 userspace uses the ARMv7 archive even if its CPU also supports AArch64.
+
+| Linux target | Release archive |
+| --- | --- |
+| 32-bit x86 (`i386`/`i686`) | [filmstudio-core-linux-386.tar.gz](https://github.com/rxtech-lab/film-workflow/releases/latest/download/filmstudio-core-linux-386.tar.gz) |
+| 64-bit x86 (`amd64`/`x86_64`) | [filmstudio-core-linux-amd64.tar.gz](https://github.com/rxtech-lab/film-workflow/releases/latest/download/filmstudio-core-linux-amd64.tar.gz) |
+| 32-bit ARMv7 (`armv7l`/`armhf`) | [filmstudio-core-linux-armv7.tar.gz](https://github.com/rxtech-lab/film-workflow/releases/latest/download/filmstudio-core-linux-armv7.tar.gz) |
+| 64-bit ARM (`arm64`/`aarch64`) | [filmstudio-core-linux-arm64.tar.gz](https://github.com/rxtech-lab/film-workflow/releases/latest/download/filmstudio-core-linux-arm64.tar.gz) |
+
+```sh
+tar -xzf filmstudio-core-linux-amd64.tar.gz
+install -D -m 0755 filmstudio-core "$HOME/.local/bin/filmstudio-core"
+"$HOME/.local/bin/filmstudio-core" --version
+```
+
+The executable is statically linked. Install `ffmpeg` and `ffprobe` from your distribution for import and export. H.264 export needs an FFmpeg build with `libx264` and AAC support. Add `~/.local/bin` to your PATH. Upgrade by installing the binary from a newer archive.
+
+On Linux, `film create` creates a portable `.rxfilmstudio` package. The CLI supports local footage import, caption cue creation and SRT export, workspace layouts, timeline edits and gap closure, and MP4/MOV exports with audio and optional selectable subtitles. The [refinement example below](#a-refinement-pass) also works on Linux. Run `filmstudio-core schema` for the platform's supported methods. `serve --stdio` and `mcp --film` expose those operations over stdin/stdout. The Linux JSON-RPC server handles requests sequentially and uses a per-package file lock for each operation. For an interrupted one-shot render, SIGINT or SIGTERM cancels FFmpeg and removes the staged output.
+
+Keep the entire portable package together when moving it between Linux machines. Linux exports support basic video and still-image layers, clip opacity and volume, timeline background color, audio mixing, and caption cues. ARMv6 and older processors are outside the release matrix.
+
+### Work with an existing Apple project
+
+For a native Linux edit, export a snapshot with the Apple CLI. Close the Apple project and keep it closed while copying the package and its snapshot. Use an unfiltered snapshot to include the sequence and its footage records.
+
+```sh
+# On the Mac
+filmstudio-core document snapshot --film "$PWD/Source.rxfilmstudio" > Source.snapshot.json
+
+# On Linux after copying the package and snapshot
+filmstudio-core film import-apple-sequence --film "$PWD/Portable.rxfilmstudio" \
+  --source "$PWD/Source.rxfilmstudio" --snapshot "$PWD/Source.snapshot.json" \
+  --sequence-id "$sequence_id"
+```
+
+Choose a sequence ID from the snapshot's `records` with kind `sequence`. The importer creates a new film ID, preserves sequence, track, clip and source IDs, and copies the media referenced by that sequence. It accepts Apple document formats 1 and 2 and timeline formats 2 and 3 with package-local imported video, audio, or images on video and audio lanes. It rejects missing and externally linked media, caption and composition sources, storyboard links, non-default transforms, retiming, installed effects, and transitions. The portable copy contains the selected sequence and its media. Apple projects retain other sequences, folders, render history, and source metadata. Apple apps cannot open the portable store.
+
+You can also run the Apple CLI directly from Linux via OpenSSH. Use a Mac with the Apple CLI installed at `~/.local/bin/filmstudio-core`, or set `FILMSTUDIO_APPLE_CLI` to its absolute path on that Mac. The SSH alias must already support noninteractive authentication. Film, media, and output paths refer to the Mac.
+
+```sh
+filmstudio-core --apple-host edit-mac sequence render \
+  --film '/Volumes/Films/Source.rxfilmstudio' --sequence-id "$sequence_id"
+```
+
+The Apple-host mode runs the existing CLI with its SwiftData writer, effect registry, render engine and Flowcy account. It streams the remote CLI's output and exit status, including for `serve --stdio` and `mcp`. The Mac owns authentication, including any browser sign-in. The Linux CLI removes its local `FLOWCY_ACCESS_TOKEN` from the SSH child environment. Use this mode for features such as generated takes, localized captions, legacy SwiftData edits, Blender, Apple capture, and Apple render effects.
+
+### Render a composition on Linux
+
+On Ubuntu 24.04 amd64 or ARM64, install `@motionswift/cli` in a trusted MotionSwift-compatible project and install the matching runtime libraries. The project must provide a Remotion entry point and a composition ID. The command runs the project's installed renderer and accepts optional inline JSON props. [MotionSwift Linux runtime requirements](https://github.com/rxtech-lab/MotionSwift/blob/main/docs/npm-release.md#linux-build-jobs)
+
+```sh
+filmstudio-core composition render --project "$PWD/motion" --entry src/index.tsx \
+  --composition-id Main --props '{"title":"Trailer"}' --output "$PWD/Title.mp4"
+filmstudio-core footage import --film "$PWD/Portable.rxfilmstudio" --path "$PWD/Title.mp4"
+```
+
+The export becomes ordinary media in your Linux timeline. Live composition layers and installed Apple effects or transitions still require the Apple renderer. The effects catalog calls Core Image to apply registered effect and transition definitions. The Linux FFmpeg renderer has no equivalent registry. MotionSwift does not ship a Linux renderer for 32-bit x86 or ARMv7.
+
+### Discover Flowcy models on Linux
+
+`filmstudio-core models list --capability video` uses `FLOWCY_ACCESS_TOKEN` and defaults to `https://flowcy.dev`. It reads the catalog without submitting a job and preserves the CLI's authentication and billing error codes. Use `FLOWCY_BASE_URL` for a one-off override. Native portable projects currently have no Flowcy generation, job resume, transcription, translation, or account sign-in. The Apple-host mode provides the existing workflows on Apple projects.
+
 ## Install the standalone CLI
 
 On Apple silicon with macOS 26.2 or newer, download [filmstudio-core-macos-arm64.zip](https://github.com/rxtech-lab/film-workflow/releases/latest/download/filmstudio-core-macos-arm64.zip) from GitHub Releases. Extract it and keep the entire `FilmStudioCore.app` bundle together. It includes the renderer and worker. No editor installation is needed for headless commands.
@@ -147,7 +211,15 @@ Close open films and disconnect persistent clients before updating. If a helper 
 
 ## Local verification
 
-Run these checks from the repository root with `core` set to the standalone or embedded executable path. The scripts use disposable films. The Flowcy test supplies a local HTTP fixture and spends no credits.
+On Linux, verify the actual release archive. Pass `--emulator qemu-arm` or `--emulator qemu-i386` when a matching native userspace is unavailable. The test requires Python 3 and FFmpeg.
+
+```sh
+bash scripts/ci/package-linux-cli.sh amd64 0.0.0-local output/linux-cli
+python3 scripts/test-filmstudio-linux.py output/linux-cli/filmstudio-core-linux-amd64.tar.gz \
+  --arch amd64 --version 0.0.0-local
+```
+
+On macOS, run these checks from the repository root with `core` set to the standalone or embedded executable path. The scripts use disposable films. The Flowcy test supplies a local HTTP fixture and spends no credits.
 
 ```sh
 python3 scripts/test-filmstudio-core.py "$core" --render

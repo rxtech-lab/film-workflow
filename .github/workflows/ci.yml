@@ -7,6 +7,9 @@ on:
     branches: [main]
 
 jobs:
+  linux-cli:
+    uses: ./.github/workflows/linux-cli.yml
+
   build-macos:
     name: Build macOS
     runs-on: self-hosted
