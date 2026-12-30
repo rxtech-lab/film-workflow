@@ -19,7 +19,13 @@ nonisolated struct DocumentMetadata: Codable, Sendable {
 }
 
 extension DocumentMetadata {
+    private enum StorageKey: String, CodingKey { case storage }
+
     nonisolated init(from decoder: Decoder) throws {
+        let format = try decoder.container(keyedBy: StorageKey.self)
+        if let storage = try format.decodeIfPresent(String.self, forKey: .storage) {
+            throw ProjectDocumentError.unsupportedStorage(storage)
+        }
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
         formatVersion = try values.decode(Int.self, forKey: .formatVersion)
@@ -35,6 +41,7 @@ enum ProjectDocumentError: LocalizedError {
     case notAPackage(URL)
     case missingStore(URL)
     case unsupportedFormat(Int)
+    case unsupportedStorage(String)
     case alreadyExists(URL)
 
     var errorDescription: String? {
@@ -45,6 +52,8 @@ enum ProjectDocumentError: LocalizedError {
             return "\"\(url.lastPathComponent)\" is missing its library database."
         case .unsupportedFormat(let v):
             return "This film was saved by a newer version of FlowcyCut (format \(v))."
+        case .unsupportedStorage(let storage):
+            return "This version of FlowcyCut cannot open film storage format \(storage)."
         case .alreadyExists(let url):
             return "\"\(url.lastPathComponent)\" already exists."
         }
