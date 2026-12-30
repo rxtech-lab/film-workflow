@@ -282,7 +282,12 @@ def verify(root, launch, arch, version):
     for at, dominant in [("0.25", 0), ("1.50", 2)]:
         frame = media("ffmpeg", "-v", "error", "-ss", at, "-i", str(video), "-vf", "scale=2:2",
                       "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1")
-        assert len(frame) == 12 and frame[dominant] > 220 and frame[(dominant + 1) % 3] < 40, frame
+        # FFmpeg's RGB conversion can shift brightness depending on the build.
+        # Check every pixel for the expected saturated red or blue.
+        assert len(frame) == 12 and all(
+            channel >= 180 if i % 3 == dominant else channel < 40
+            for i, channel in enumerate(frame)
+        ), (at, frame)
     displaced = imported_path.rename(root / "displaced.mp4")
     failed_dir = root / "failed-export"
     try:
