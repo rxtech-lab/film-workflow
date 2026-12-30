@@ -3,7 +3,9 @@
 
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import fcntl
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -14,6 +16,10 @@ import subprocess
 import tarfile
 import tempfile
 import threading
+import time
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import urlopen
 import uuid
 
 
@@ -107,6 +113,181 @@ def executable(path, script):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(script)
     path.chmod(0o755)
+
+
+def verify_oauth(root, launch):
+    """Exercise the shipped CLI across processes, without a browser or real credentials."""
+    class Issuer(BaseHTTPRequestHandler):
+        grants = []
+        catalog = []
+        reject = set()
+        failure = None
+        redirect = challenge = None
+
+        def log_message(self, *_):
+            pass
+
+        def reply(self, status, result):
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(result).encode())
+
+        def do_POST(self):
+            assert self.path == "/api/oauth/token"
+            form = parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
+            assert form["client_id"] == ["fixture-client"] and "client_secret" not in form
+            if form["grant_type"] == ["authorization_code"]:
+                assert form["code"] == ["fixture-code"] and form["redirect_uri"] == [self.redirect]
+                digest = hashlib.sha256(form["code_verifier"][0].encode()).digest()
+                assert base64.urlsafe_b64encode(digest).decode().rstrip("=") == self.challenge
+                self.grants.append("login")
+                self.reply(200, dict(access_token="access-1", refresh_token="refresh-1", expires_in=10))
+                return
+            assert form["grant_type"] == ["refresh_token"]
+            self.grants.append(form["refresh_token"][0])
+            if self.failure:
+                self.reply(self.failure, dict(error="invalid_grant", error_description="sensitive-response"))
+            elif self.grants[-1] == "refresh-1":
+                self.reply(200, dict(access_token="access-2", refresh_token="refresh-2", expires_in=3600))
+            else:
+                assert self.grants[-1] == "refresh-2"
+                self.reply(200, dict(access_token="access-3", expires_in=3600))
+
+        def do_GET(self):
+            assert self.path == "/api/v1/models"
+            bearer = self.headers["Authorization"]
+            self.catalog.append(bearer)
+            self.reply(401 if bearer in self.reject else 200, {"models": []})
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Issuer) as server:
+        origin = f"http://127.0.0.1:{server.server_port}"
+        config = root / "config"
+        browser = root / "xdg-open"
+        executable(browser, '#!/bin/sh\n[ -z "${FLOWCY_ACCESS_TOKEN+x}" ] || exit 1\nprintf "%s" "$1" > "$BROWSER_LOG"\n')
+        browser_log = root / "opened"
+        env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", BROWSER_LOG=str(browser_log),
+                   XDG_CONFIG_HOME=str(config), HOME=str(root), FLOWCY_BASE_URL=origin,
+                   AppAuthIssuer=origin, AppAuthClientID="fixture-client", AppAuthScopes="openid",
+                   FLOWCY_ACCESS_TOKEN="")
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+
+        def invoke(*args, status=0, overrides=None, stdin=None):
+            run = subprocess.run([*launch, *args], input=stdin, text=True, capture_output=True,
+                                 timeout=30, env={**env, **(overrides or {})})
+            assert run.returncode == status, (args, run)
+            for secret in ("access-", "refresh-", "sensitive-response", "fixture-code"):
+                assert secret not in run.stdout + run.stderr
+            return json.loads(run.stdout) if stdin is None else [json.loads(line) for line in run.stdout.splitlines()]
+
+        def login(manual):
+            browser_log.unlink(missing_ok=True)
+            args = ["--no-browser"] if manual else []
+            with subprocess.Popen([*launch, "auth", "login", *args], text=True, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, env=env) as process:
+                try:
+                    link = next(line.strip() for line in process.stderr if line.startswith(origin))
+                    assert urlsplit(link).path == "/api/oauth/authorize"
+                    query = parse_qs(urlsplit(link).query)
+                    assert query["client_id"] == ["fixture-client"] and query["scope"] == ["openid"]
+                    assert query["response_type"] == ["code"] and query["code_challenge_method"] == ["S256"]
+                    Issuer.challenge = query["code_challenge"][0]
+                    Issuer.redirect = callback = query["redirect_uri"][0]
+                    assert callback == "http://127.0.0.1:53682/callback" and query["state"][0]
+                    if not manual:
+                        for _ in range(100):
+                            if browser_log.exists() and browser_log.read_text() == link:
+                                break
+                            time.sleep(.02)
+                        assert browser_log.read_text() == link
+                    try:
+                        urlopen(callback + "?state=wrong&code=bogus", timeout=5)
+                        raise AssertionError("accepted wrong state")
+                    except HTTPError as error:
+                        assert error.code == 400
+                    assert not Issuer.grants
+                    result = {"error": "access_denied"} if manual else {"code": "fixture-code"}
+                    try:
+                        urlopen(callback + "?" + urlencode(dict(state=query["state"][0], **result)), timeout=5).close()
+                        assert not manual
+                    except HTTPError as error:
+                        assert manual and error.code == 400
+                    stdout, stderr = process.communicate(timeout=15)
+                    assert not stderr
+                    if manual:
+                        assert not browser_log.exists() and process.returncode == 4
+                        assert json.loads(stdout)["error"]["message"] == "auth.required"
+                    else:
+                        assert process.returncode == 0
+                        assert json.loads(stdout) == {"ok": True, "mode": "standalone"}
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+
+        try:
+            models = ("models", "list", "--auth", "standalone")
+            invoke("auth", "login", "--auth", "env", status=2)
+            invoke(*models, overrides={"FLOWCY_ACCESS_TOKEN": "ignore-me"}, status=4)
+            login(manual=True)
+            login(manual=False)
+            store = config / "filmstudio-core"
+            credentials, = store.glob("credentials-*.json")
+            assert store.stat().st_mode & 0o777 == 0o700
+            assert credentials.stat().st_mode & 0o777 == 0o600
+            assert Issuer.grants == ["login"]
+            invoke("models", "list", status=4)
+            for key in ("FLOWCY_BASE_URL", "AppAuthIssuer", "AppAuthClientID"):
+                invoke(*models, overrides={key: origin + "/other"}, status=4)
+            assert not Issuer.catalog
+            # Both processes need a refresh. Only one can spend the rotating grant.
+            with ThreadPoolExecutor(2) as pool:
+                assert list(pool.map(lambda _: invoke(*models), range(2))) == [{"models": []}] * 2
+            assert Issuer.grants == ["login", "refresh-1"]
+            assert Issuer.catalog == ["Bearer access-2"] * 2
+            Issuer.reject.add("Bearer access-2")
+            invoke(*models)
+            assert Issuer.catalog[-2:] == ["Bearer access-2", "Bearer access-3"]
+            assert Issuer.grants[-1] == "refresh-2"
+            # The issuer omitted refresh_token in its last successful response.
+            saved = credentials.read_bytes()
+            assert json.loads(saved)["refresh_token"] == "refresh-2"
+            credentials.chmod(0o644)
+            invoke(*models, status=1)
+            credentials.chmod(0o600)
+            private = store / "private"
+            credentials.rename(private)
+            credentials.symlink_to(private.name)
+            invoke(*models, status=1)
+            private.replace(credentials)
+            store.chmod(0o755)
+            invoke(*models, status=1)
+            store.chmod(0o700)
+            packets = [dict(id=1, method="initialize", params={"auth": {"mode": "standalone"}}),
+                       dict(id=2, method="models.list")]
+            stdin = "".join(json.dumps(dict(jsonrpc="2.0", **p)) + "\n" for p in packets)
+            assert invoke("serve", "--stdio", stdin=stdin)[1]["result"] == {"models": []}
+            assert invoke("serve", "--stdio", "--auth", "env", stdin=stdin)[0]["error"]["code"] == -32602
+            packets[1] = dict(id=2, method="tools/call", params={"name": "models_list"})
+            stdin = "".join(json.dumps(dict(jsonrpc="2.0", **p)) + "\n" for p in packets)
+            result = invoke("mcp", "--film", root, "--auth", "standalone", stdin=stdin)
+            assert not result[1]["result"]["isError"]
+            Issuer.reject.add("Bearer access-3")
+            before = len(Issuer.catalog)
+            invoke(*models, status=4)
+            assert len(Issuer.catalog) == before + 2
+            saved = credentials.read_bytes()
+            Issuer.failure = 503
+            invoke(*models, status=1)
+            assert credentials.read_bytes() == saved
+            Issuer.failure = 400
+            assert invoke(*models, status=4)["error"]["message"] == "auth.required"
+            assert invoke("auth", "logout")["ok"] and not credentials.exists()
+            invoke(*models, status=4)
+            assert invoke("auth", "logout")["ok"]
+        finally:
+            server.shutdown()
+            thread.join()
 
 
 def verify_apple_host(root, launch):
@@ -207,7 +388,7 @@ def verify(root, launch, arch, version):
     assert installed["platform"] == "linux" and installed["architecture"] == TARGETS[arch][2], installed
     schema = cli("schema")
     assert schema["protocolVersion"] == installed["protocolVersion"]
-    assert {"sequence.addClip", "sequence.render"} <= {m["name"] for m in schema["methods"]}
+    assert {"auth.login", "auth.logout", "sequence.addClip", "sequence.render"} <= {m["name"] for m in schema["methods"]}
 
     video = root / "source red.mp4"
     image = root / "source blue.png"
@@ -268,6 +449,7 @@ def verify(root, launch, arch, version):
     verify_composition(root, cli, arch, imported_path)
     verify_apple_host(root, launch)
     verify_flowcy(cli)
+    verify_oauth(root, launch)
     with (film / ".portable.lock").open("r+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         assert cli("sequence", "get", *native_params, status=3)["error"]["message"] == "film.locked"
@@ -312,6 +494,7 @@ def verify(root, launch, arch, version):
     assert rpc[1]["id"] == 2**53+1 and imported["id"] in rpc[1]["result"]["records"]
     mcp = exchange(["mcp"], [dict(id=1, method="initialize"), dict(method="notifications/initialized"),
                    dict(id=2, method="tools/list"), dict(id=3, method="tools/call", params={"name": "footage_list"})])
+    assert not any(t["name"].startswith("auth_") for t in mcp[1]["result"]["tools"])
     assert any(t["name"] == "sequence_render" for t in mcp[1]["result"]["tools"])
     assert len(json.loads(mcp[2]["result"]["content"][0]["text"])["items"]) == 4
 
@@ -342,7 +525,7 @@ def main():
         extract_archive(args.archive, binary, args.arch)
         launch = [args.emulator, binary] if args.emulator else [binary]
         verify(root, launch, args.arch, args.version)
-    print(f"{args.arch} archive, CLI editing, MP4/MOV rendering, locking, RPC and MCP passed")
+    print(f"{args.arch} archive, OAuth, CLI editing, MP4/MOV rendering, locking, RPC and MCP passed")
 
 
 if __name__ == "__main__":

@@ -154,13 +154,13 @@ func (f *filmDocument) info() object {
 	return object{"filmID": f.metadata.ID, "path": f.path, "mode": f.metadata.Mode, "formatVersion": f.metadata.Format, "storage": storage, "revision": f.library.Revision}
 }
 
-func dispatch(ctx context.Context, filmPath string, m method, p params) (any, error) {
+func (s session) dispatch(ctx context.Context, filmPath string, m method, p params) (any, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	switch m.Name {
-	case "models.list":
-		return listFlowcyModels(ctx, p)
+	case "auth.login", "auth.logout", "models.list":
+		return s.flowcy(ctx, m.Name, p)
 	case "composition.render":
 		return renderComposition(ctx, p)
 	case "film.importAppleSequence":

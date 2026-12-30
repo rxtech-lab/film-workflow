@@ -66,7 +66,9 @@ type method struct {
 var methods = []method{
 	{"film.importAppleSequence", "Copy a supported sequence from an Apple snapshot into a new portable film", true, "source snapshot sequenceID"},
 	{"composition.render", "Render a local composition using the installed MotionSwift CLI", true, "project entry compositionID output props?:object"},
-	{"models.list", "List Flowcy models using FLOWCY_ACCESS_TOKEN", false, "capability?"},
+	{"auth.login", "Sign in with browser OAuth and save standalone credentials", true, "noBrowser?:boolean"},
+	{"auth.logout", "Remove local standalone credentials", true, ""},
+	{"models.list", "List Flowcy models using FLOWCY_ACCESS_TOKEN or standalone credentials", false, "capability?"},
 	{"film.create", "Create a portable film package", true, "path? filmID? mode?"},
 	{"film.open", "Open a film package", false, "path?"},
 	{"film.info", "Read film package metadata", false, ""},
@@ -197,7 +199,7 @@ func parseFlags(args []string) ([]string, map[string]string, error) {
 			switch key {
 			case "json", "stdio", "help", "version":
 				value = "true"
-			case "ripple":
+			case "ripple", "no-browser":
 				value = "true"
 				if i+1 < len(args) && (args[i+1] == "true" || args[i+1] == "false") {
 					i++
@@ -253,7 +255,8 @@ func help() object {
 	for _, m := range methods {
 		commands = append(commands, commandName(m.Name))
 	}
-	return object{"commands": commands, "usage": "filmstudio-core <command> --film <path> [--json] [--params '{...}']"}
+	return object{"commands": commands, "usage": "filmstudio-core <command> [--film <path>] [--auth env|standalone] [--json] [--params '{...}']",
+		"auth": "Run auth login [--no-browser], then use --auth standalone. Other commands default to FLOWCY_ACCESS_TOKEN. Run auth logout to remove saved credentials."}
 }
 
 func schema() object {
@@ -279,6 +282,15 @@ func run(ctx context.Context, args []string, input io.Reader, output *json.Encod
 	name := strings.Join(words, " ")
 	film := flags["film"]
 	delete(flags, "film")
+	var s session
+	if mode, ok := flags["auth"]; ok {
+		if err := s.setAuth(mode); err != nil {
+			return nil, err
+		}
+		delete(flags, "auth")
+	} else if name == "auth login" || name == "auth logout" {
+		s.auth = "standalone"
+	}
 	switch name {
 	case "schema":
 		return schema(), noFlags(flags)
@@ -292,7 +304,7 @@ func run(ctx context.Context, args []string, input io.Reader, output *json.Encod
 		if err := noFlags(flags); err != nil {
 			return nil, err
 		}
-		return nil, serve(ctx, input, output, film, name == "mcp")
+		return nil, s.serve(ctx, input, output, film, name == "mcp")
 	}
 	for _, m := range methods {
 		if commandName(m.Name) != name {
@@ -302,7 +314,7 @@ func run(ctx context.Context, args []string, input io.Reader, output *json.Encod
 		if err != nil {
 			return nil, err
 		}
-		return dispatch(ctx, film, m, p)
+		return s.dispatch(ctx, film, m, p)
 	}
 	return nil, &rpcError{Code: -32601, Message: "Command unavailable on Linux. Run filmstudio-core schema for supported commands."}
 }

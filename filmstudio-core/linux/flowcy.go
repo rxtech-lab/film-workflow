@@ -14,24 +14,74 @@ import (
 	"time"
 )
 
-func listFlowcyModels(ctx context.Context, p params) (object, error) {
-	endpoint := os.Getenv("FLOWCY_BASE_URL")
-	if endpoint == "" {
-		endpoint = "https://flowcy.dev"
-	}
+// Never follow a redirect carrying a bearer token or an OAuth grant.
+var flowcyHTTP = &http.Client{
+	Timeout:       30 * time.Second,
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
+func serviceURL(endpoint string) (*url.URL, error) {
 	base, err := url.Parse(endpoint)
-	if err != nil || base.Hostname() == "" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
+	if err != nil || base.Hostname() == "" || base.User != nil || base.RawQuery != "" || base.ForceQuery || base.Fragment != "" {
 		return nil, invalid("Invalid Flowcy endpoint")
 	}
 	host := base.Hostname()
 	if base.Scheme != "https" && !(base.Scheme == "http" && (host == "127.0.0.1" || host == "::1" || host == "localhost")) {
 		return nil, invalid("Flowcy requires HTTPS outside a loopback fixture")
 	}
-	billing := base.JoinPath("dashboard/settings/billing").String()
-	authRequired := &rpcError{Code: -32010, Message: "auth.required", Data: object{"flowcyBillingURL": billing}}
-	token := strings.TrimSpace(os.Getenv("FLOWCY_ACCESS_TOKEN"))
-	if token == "" {
-		return nil, authRequired
+	return base, nil
+}
+
+func (s session) flowcy(ctx context.Context, name string, p params) (object, error) {
+	endpoint := os.Getenv("FLOWCY_BASE_URL")
+	if endpoint == "" {
+		endpoint = "https://flowcy.dev"
+	}
+	base, err := serviceURL(endpoint)
+	if err != nil {
+		return nil, err
+	}
+	var auth *standaloneAuth
+	if s.auth == "standalone" {
+		auth, err = newStandaloneAuth(base)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if name == "models.list" {
+		return listFlowcyModels(ctx, p, base, auth)
+	}
+	if auth == nil {
+		return nil, invalid("Use --auth standalone for sign-in and sign-out")
+	}
+	if name == "auth.login" {
+		err = auth.login(ctx, get(p, "noBrowser", false))
+	} else {
+		err = auth.logout(ctx)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return object{"ok": true, "mode": "standalone"}, nil
+}
+
+func authRequired(base *url.URL) error {
+	return &rpcError{Code: -32010, Message: "auth.required", Data: object{"flowcyBillingURL": base.JoinPath("dashboard/settings/billing").String()}}
+}
+
+func listFlowcyModels(ctx context.Context, p params, base *url.URL, auth *standaloneAuth) (object, error) {
+	var token string
+	var err error
+	if auth != nil {
+		token, err = auth.accessToken(ctx, "")
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		token = strings.TrimSpace(os.Getenv("FLOWCY_ACCESS_TOKEN"))
+		if token == "" {
+			return nil, authRequired(base)
+		}
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base.JoinPath("api/v1/models").String(), nil)
 	if err != nil {
@@ -51,12 +101,17 @@ func listFlowcyModels(ctx context.Context, p params) (object, error) {
 	req.Header.Set("X-Client-Version", coreVersion)
 	req.Header.Set("X-Client-Device-Id", deviceID)
 	req.Header.Set("X-Client-Device-Name", hostName)
-	client := &http.Client{
-		Timeout: 30 * time.Second,
-		// Never follow a catalog redirect with the caller's credential.
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	resp, err := flowcyHTTP.Do(req)
+	if err == nil && resp.StatusCode == http.StatusUnauthorized && auth != nil {
+		resp.Body.Close()
+		// Retry once if the server rejected the token ahead of its expiry.
+		token, err = auth.accessToken(ctx, token)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		resp, err = flowcyHTTP.Do(req)
 	}
-	resp, err := client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -65,7 +120,7 @@ func listFlowcyModels(ctx context.Context, p params) (object, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusUnauthorized {
-		return nil, authRequired
+		return nil, authRequired(base)
 	}
 	const limit = 8 << 20
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
@@ -73,6 +128,7 @@ func listFlowcyModels(ctx context.Context, p params) (object, error) {
 		return nil, fmt.Errorf("Could not read Flowcy catalog response")
 	}
 	if resp.StatusCode == http.StatusPaymentRequired {
+		billing := base.JoinPath("dashboard/settings/billing").String()
 		var problem struct {
 			Code      string `json:"code"`
 			Available *int64 `json:"available_points"`

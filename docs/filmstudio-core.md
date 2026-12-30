@@ -60,9 +60,24 @@ filmstudio-core footage import --film "$PWD/Portable.rxfilmstudio" --path "$PWD/
 
 The export becomes ordinary media in your Linux timeline. Live composition layers and installed Apple effects or transitions still require the Apple renderer. The effects catalog calls Core Image to apply registered effect and transition definitions. The Linux FFmpeg renderer has no equivalent registry. MotionSwift does not ship a Linux renderer for 32-bit x86 or ARMv7.
 
-### Discover Flowcy models on Linux
+### Sign in and discover Flowcy models on Linux
 
-`filmstudio-core models list --capability video` uses `FLOWCY_ACCESS_TOKEN` and defaults to `https://flowcy.dev`. It reads the catalog without submitting a job and preserves the CLI's authentication and billing error codes. Use `FLOWCY_BASE_URL` for a one-off override. Native portable projects currently have no Flowcy generation, job resume, transcription, translation, or account sign-in. The Apple-host mode provides the existing workflows on Apple projects.
+Browser sign-in requires a public OAuth client that allows `http://127.0.0.1:53682/callback`. The production FlowcyCut client currently rejects that URI with `invalid_redirect_uri`. Use a client with the callback already registered, or continue to use `FLOWCY_ACCESS_TOKEN` for the production catalog.
+
+```sh
+filmstudio-core auth login
+filmstudio-core models list --auth standalone --capability video
+```
+
+Sign-in uses OAuth with PKCE. The CLI prints the link to stderr, tries `xdg-open`, and waits up to three minutes for a callback on `http://127.0.0.1:53682/callback`. Use `auth login --no-browser` to open the link yourself. For remote Linux sessions, connect with `ssh -L 53682:127.0.0.1:53682 your-linux-host`, run `filmstudio-core auth login --no-browser` there, and open the printed link in your local browser.
+
+Linux saves access and refresh tokens in an unencrypted, owner-only file (0600) under `${XDG_CONFIG_HOME:-$HOME/.config}/filmstudio-core/` (0700). Keep this directory private. Run `filmstudio-core auth logout` to delete the local credentials for the current configuration. This leaves your browser session and any environment token intact.
+
+Use `--auth standalone` to reuse the saved login. The CLI refreshes tokens within 30 seconds of expiry and retries a rejected catalog request once after refreshing. If the refresh grant expires, sign in again. For JSON-RPC, set `"auth":{"mode":"standalone"}` in `initialize`. For MCP, launch with `--auth standalone` after signing in separately. Sign-in and sign-out are excluded from MCP tools.
+
+By default, `models list` uses `FLOWCY_ACCESS_TOKEN` (`--auth env`). Scripts manage that token's refresh. The catalog defaults to `https://flowcy.dev` and reads models without submitting a job. A `FLOWCY_BASE_URL` override uses separate saved credentials. The Linux CLI defaults to the FlowcyCut public OAuth client with the `openid` scope and `https://auth.rxlab.app`. Set `AppAuthClientID`, `AppAuthIssuer`, or `AppAuthScopes` consistently for login and later commands when using a different registration.
+
+For Flowcy generation, job resume, transcription and translation, use Apple-host mode with an Apple project.
 
 ## Install the standalone CLI
 
@@ -211,7 +226,7 @@ Close open films and disconnect persistent clients before updating. If a helper 
 
 ## Local verification
 
-On Linux, verify the actual release archive. Pass `--emulator qemu-arm` or `--emulator qemu-i386` when a matching native userspace is unavailable. The test requires Python 3 and FFmpeg.
+On Linux, verify the actual release archive. Pass `--emulator qemu-arm` or `--emulator qemu-i386` when a matching native userspace is unavailable. The test requires Python 3, FFmpeg and a free local port 53682. It uses a fake browser, a temporary configuration directory and local OAuth and Flowcy fixtures.
 
 ```sh
 bash scripts/ci/package-linux-cli.sh amd64 0.0.0-local output/linux-cli

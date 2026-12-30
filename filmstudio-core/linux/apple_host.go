@@ -34,8 +34,11 @@ func appleHost(args []string) error {
 	}
 	// OpenSSH carries the arguments through a remote login shell. Passing one
 	// quoted command also preserves JSON and literal shell metacharacters.
-	environment := slices.DeleteFunc(os.Environ(), func(entry string) bool {
+	return syscall.Exec(ssh, []string{"ssh", "-T", "-o", "BatchMode=yes", "--", args[0], command}, withoutFlowcyToken())
+}
+
+func withoutFlowcyToken() []string {
+	return slices.DeleteFunc(os.Environ(), func(entry string) bool {
 		return strings.HasPrefix(entry, "FLOWCY_ACCESS_TOKEN=")
 	})
-	return syscall.Exec(ssh, []string{"ssh", "-T", "-o", "BatchMode=yes", "--", args[0], command}, environment)
 }
