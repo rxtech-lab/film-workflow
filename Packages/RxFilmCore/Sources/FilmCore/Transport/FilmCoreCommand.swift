@@ -54,9 +54,13 @@ public enum FilmCoreCommand {
             case .help:
                 try write(.object([
                     "commands": .array(FilmMethod.all.filter { $0.name != "initialize" && $0.name != "auth.setToken" }
-                        .map { .string($0.command.joined(separator: " ")) }),
+                        .map { .string($0.command.joined(separator: " ")) } + [.string("film import-portable-sequence")]),
                     "usage": .string("filmstudio-core <command> --film <path> [--json] [--params '{...}'] | serve --stdio | mcp --film <path> | mcp --desktop [--port 7711] | schema | --version | check-update | update [--auto on|off]")
                 ]), to: output)
+            case let .importPortable(source, sequence, destination):
+                let importer = try PortableSequenceImport(source: source, sequence: sequence)
+                let result = try await importer.write(to: destination, executable: launchURL(), resources: options.resources)
+                try write(result, to: output)
             case .desktop(let port):
                 await DesktopMCP().run(port: port, output: output)
             case .serve:

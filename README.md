@@ -108,7 +108,12 @@ swift test --package-path Packages/RxFilmCore
 ## Releases & Auto-Update
 
 The [filmstudio-core guide](docs/filmstudio-core.md) covers standalone installation,
-editing and rendering, both MCP stdio servers and opt-in CLI updates.
+editing and rendering, both MCP stdio servers and opt-in signed CLI updates on macOS and Linux.
+You can [edit and render entirely on Linux](docs/filmstudio-core.md#edit-and-render-entirely-on-linux)
+with local media, portable film packages and FFmpeg. The AMD64 and ARM64 archives
+bundle MotionSwift. Keep its runtime directory beside the CLI when installing or
+upgrading. To continue a Linux edit in the Mac
+editor, [convert the portable sequence into a new native film](docs/filmstudio-core.md#return-a-linux-edit-to-the-mac).
 
 The macOS app updates itself with [Sparkle](https://sparkle-project.org). The
 feed lives at `https://update.filmstudio.rxlab.app/appcast.xml`, published to GitHub
@@ -132,7 +137,11 @@ Cutting a release:
    - uploads the DMG, `filmstudio-core-macos-arm64.zip` and `filmstudio-core.json`
      to the release and deploys the appcast to GitHub Pages.
 
-Users get the update on next launch, or via **FlowcyCut → Check for
+The Linux jobs build and test four archives. A macOS runner signs a manifest
+for each Linux architecture and verifies it before uploading the archives
+and manifests to the same release.
+
+Mac app users get the update on next launch, or via **FlowcyCut → Check for
 Updates...**.
 
 Dispatch with `gh workflow run create-release.yaml --ref main`. Check both runs

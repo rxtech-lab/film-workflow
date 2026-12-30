@@ -3,16 +3,21 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 )
 
 type appleRecord struct {
-	Kind   string `json:"kind"`
-	Fields params `json:"fields"`
+	ParentID string `json:"parentID"`
+	Kind     string `json:"kind"`
+	Fields   params `json:"fields"`
 }
 
 func importAppleSequence(ctx context.Context, filmPath string, p params) (object, error) {
@@ -70,7 +75,7 @@ func importAppleSequence(ctx context.Context, filmPath string, p params) (object
 		json.Unmarshal(timelineData, &envelope) != nil || envelope.Version < 2 || envelope.Version > 3 {
 		return nil, invalid("Expected an Apple timeline of format 2 or 3")
 	}
-	cut, err := decodeAppleTimeline(envelope.Timeline)
+	cut, err := decodeTimeline(envelope.Timeline)
 	if err != nil {
 		return nil, err
 	}
@@ -91,13 +96,23 @@ func importAppleSequence(ctx context.Context, filmPath string, p params) (object
 			prefix, id, _ := strings.Cut(c.Source.ID, ":")
 			id = strings.ToUpper(id)
 			asset := snapshot.Records[id]
-			if prefix != "imported" || asset.Kind != "imported" || !uuidPattern.MatchString(id) {
+			if prefix != asset.Kind || !uuidPattern.MatchString(id) {
 				return nil, invalid("Apple sequence references unsupported footage " + c.Source.ID)
 			}
 			if result.library.Footage[id] != nil {
 				continue
 			}
-			if err := result.copyAppleMedia(ctx, source, id, asset); err != nil {
+			switch prefix {
+			case "imported":
+				err = result.copyAppleMedia(ctx, source, id, asset)
+			case "caption":
+				result.library.Footage[id], err = appleCaption(id, asset, snapshot.Records)
+			case "remotion":
+				result.library.Footage[id], err = appleComposition(ctx, source, id, asset)
+			default:
+				return nil, invalid("Unsupported Apple source " + prefix)
+			}
+			if err != nil {
 				return nil, err
 			}
 		}
@@ -160,48 +175,33 @@ func (f *filmDocument) copyAppleMedia(ctx context.Context, source *os.Root, id s
 	return nil
 }
 
-func decodeAppleTimeline(data []byte) (timeline, error) {
+func decodeTimeline(data []byte) (timeline, error) {
 	var cut timeline
 	var raw params
 	if err := json.Unmarshal(data, &raw); err != nil || raw == nil {
-		return cut, invalid("Invalid Apple timeline")
-	}
-	if !appleDefault(raw, "transitions", "[]") {
-		return cut, invalid("Apple timeline uses transitions. Render it with the Apple CLI.")
+		return cut, invalid("Invalid timeline")
 	}
 	var lanes []params
 	if json.Unmarshal(raw["tracks"], &lanes) != nil || lanes == nil {
-		return cut, invalid("Invalid Apple timeline tracks")
+		return cut, invalid("Invalid timeline tracks")
 	}
 	for _, lane := range lanes {
-		delete(lane, "alias") // Apple UI-only track fields.
-		delete(lane, "isPinned")
 		var clips []params
 		if json.Unmarshal(lane["clips"], &clips) != nil {
-			return cut, invalid("Invalid Apple clips")
+			return cut, invalid("Invalid clips")
 		}
 		for _, c := range clips {
-			defaults := map[string]string{"effects": "[]", "playbackRate": "1", "isReversed": "false", "text": "null",
-				"linkGroupID": "null", "recordingInstanceID": "null", "recording": "null", "recordingShortcuts": "null",
-				"recordingZoom": "null", "captions": "null"}
+			defaults := map[string]string{"recordingInstanceID": "null", "recording": "null", "recordingShortcuts": "null",
+				"recordingZoom": "null"}
 			for key, value := range defaults {
 				if !appleDefault(c, key, value) {
-					return cut, invalid("Apple clip uses unsupported " + key)
+					return cut, invalid("Clip uses unsupported " + key)
 				}
-			}
-			if rawTransform, ok := c["transform"]; ok {
-				var transform params
-				if json.Unmarshal(rawTransform, &transform) != nil ||
-					!appleDefault(transform, "fit", `"fit"`) || !appleDefault(transform, "scale", "1") ||
-					!appleDefault(transform, "offsetX", "0") || !appleDefault(transform, "offsetY", "0") || len(transform) != 0 {
-					return cut, invalid("Apple clip uses a non-default transform")
-				}
-				delete(c, "transform")
 			}
 			delete(c, "sourceDuration") // Linux measures the copied media.
 			var source params
 			if json.Unmarshal(c["source"], &source) != nil || source == nil {
-				return cut, invalid("Invalid Apple clip source")
+				return cut, invalid("Invalid clip source")
 			}
 			delete(source, "capabilities") // Apple editor affordances.
 			c["source"], _ = json.Marshal(source)
@@ -216,7 +216,7 @@ func decodeAppleTimeline(data []byte) (timeline, error) {
 	decoder := json.NewDecoder(strings.NewReader(string(portable)))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&cut); err != nil {
-		return cut, invalid("Unsupported Apple timeline: " + err.Error())
+		return cut, invalid("Unsupported timeline: " + err.Error())
 	}
 	return cut, nil
 }
@@ -237,4 +237,143 @@ func appleDefault(fields params, key, expected string) bool {
 	}
 	delete(fields, key)
 	return true
+}
+
+// Only the selected caption version is on the timeline. Preserve its segment
+// IDs and translations so the same edit commands continue to address them.
+func appleCaption(id string, asset appleRecord, records map[string]appleRecord) (*footage, error) {
+	version := get(asset.Fields, "activeVersionID", "")
+	if !uuidPattern.MatchString(version) {
+		return nil, invalid("Missing active caption version")
+	}
+	item := &footage{ID: id, Kind: "caption", MediaKind: "captions", Name: get(asset.Fields, "name", "Captions"), CaptionVersion: version,
+		Duration: float64(get(asset.Fields, "audioDurationMs", int64(0))) / 1000}
+	for segmentID, row := range records {
+		if row.Kind != "segment" || !strings.EqualFold(row.ParentID, id) || !strings.EqualFold(get(row.Fields, "versionID", ""), version) {
+			continue
+		}
+		c := cue{ID: strings.ToUpper(segmentID), Start: get(row.Fields, "startMs", int64(-1)), End: get(row.Fields, "endMs", int64(-1))}
+		if !uuidPattern.MatchString(c.ID) || c.Start < 0 || c.End <= c.Start || c.End > 86400000 || json.Unmarshal(row.Fields["text"], &c.Text) != nil {
+			return nil, invalid("Invalid Apple caption segment")
+		}
+		var lines []struct{ LanguageCode, Text string }
+		if translations := row.Fields["translations"]; translations != nil && json.Unmarshal(translations, &lines) != nil {
+			return nil, invalid("Invalid Apple caption translations")
+		}
+		if len(lines) > 0 {
+			c.Translations = map[string]string{}
+		}
+		for _, line := range lines {
+			if !languagePattern.MatchString(line.LanguageCode) {
+				return nil, invalid("Invalid caption language")
+			}
+			c.Translations[line.LanguageCode] = line.Text
+		}
+		item.Cues = append(item.Cues, c)
+		item.Duration = max(item.Duration, float64(c.End)/1000)
+	}
+	type versionInfo struct {
+		ID           string
+		SegmentCount int
+	}
+	var versions []versionInfo
+	if json.Unmarshal(asset.Fields["versions"], &versions) != nil {
+		return nil, invalid("Invalid Apple caption versions")
+	}
+	index := slices.IndexFunc(versions, func(v versionInfo) bool { return strings.EqualFold(v.ID, version) })
+	if index < 0 || versions[index].SegmentCount != len(item.Cues) || !durationValid(item.Duration) {
+		return nil, invalid("Incomplete caption snapshot. Export an unfiltered snapshot.")
+	}
+	slices.SortFunc(item.Cues, func(a, b cue) int {
+		if a.Start != b.Start {
+			return cmpTime(a.Start, b.Start)
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	return item, nil
+}
+
+func appleComposition(ctx context.Context, source *os.Root, id string, asset appleRecord) (*footage, error) {
+	for _, key := range []string{"imagePaths", "audioFilePaths"} {
+		if !appleDefault(asset.Fields, key, "[]") {
+			return nil, invalid("Composition references external assets")
+		}
+	}
+	if get(asset.Fields, "referenceImagePath", "") != "" {
+		return nil, invalid("Composition references an external image")
+	}
+	item := &footage{ID: id, Kind: "remotion", MediaKind: "video", Name: get(asset.Fields, "name", "Composition"), Projects: map[string]sources{}}
+	var translations []struct{ LanguageCode string }
+	if data := asset.Fields["translations"]; data != nil && json.Unmarshal(data, &translations) != nil {
+		return nil, invalid("Invalid Apple composition translations")
+	}
+	paths := map[string]string{"": filepath.Join("Remotion", id)}
+	for _, translation := range translations {
+		code := translation.LanguageCode
+		if !languagePattern.MatchString(code) || len(code) > 64 {
+			return nil, invalid("Invalid composition language")
+		}
+		paths[code] = filepath.Join(paths[""], "translations", code)
+	}
+	remaining := int64(maxJSONSize)
+	for lang, path := range paths {
+		project, err := source.OpenRoot(path)
+		if err != nil {
+			return nil, err
+		}
+		files, err := appleSources(ctx, project, &remaining)
+		project.Close()
+		if err != nil {
+			return nil, err
+		}
+		item.Projects[lang] = files
+	}
+	item.CompositionSource = item.Projects[""][entryFile]
+	item.Duration = compositionDuration(item.CompositionSource)
+	return item, nil
+}
+
+// Read the actual project tree. The snapshot's compositionSource alone omits
+// sibling TSX files, imports and per-language entry points.
+func appleSources(ctx context.Context, project *os.Root, remaining *int64) (sources, error) {
+	files := sources{}
+	err := fs.WalkDir(project.FS(), "src", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		if !sourcePath(path) || !entry.Type().IsRegular() || len(files) >= 4096 {
+			return invalid("Invalid Apple composition file")
+		}
+		file, err := project.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+		if err != nil {
+			return err
+		}
+		defer file.Close()
+		if info, err := file.Stat(); err != nil || !info.Mode().IsRegular() || info.Size() > *remaining {
+			return invalid("Invalid Apple source file size or type")
+		}
+		data, err := io.ReadAll(io.LimitReader(file, *remaining+1))
+		if err != nil {
+			return err
+		}
+		*remaining -= int64(len(data))
+		if *remaining < 0 || !utf8.Valid(data) {
+			return invalid("Expected UTF-8 composition sources within the portable size limit")
+		}
+		files[path] = string(data)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if files[entryFile] == "" || files["src/index.ts"] == "" {
+		return nil, invalid("Missing Apple composition entry points")
+	}
+	return files, nil
 }

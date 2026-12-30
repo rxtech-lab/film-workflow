@@ -39,6 +39,6 @@ func appleHost(args []string) error {
 
 func withoutFlowcyToken() []string {
 	return slices.DeleteFunc(os.Environ(), func(entry string) bool {
-		return strings.HasPrefix(entry, "FLOWCY_ACCESS_TOKEN=")
+		return strings.HasPrefix(entry, "FLOWCY_ACCESS_TOKEN=") || strings.HasPrefix(entry, "FILMSTUDIO_MCP_TOKEN=")
 	})
 }

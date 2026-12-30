@@ -2,7 +2,7 @@ import Foundation
 import FilmCoreProtocol
 
 struct CommandOptions {
-    enum Mode { case serve, mcp, desktop(UInt16), schema, version, help, update(CoreUpdater.Action), command(FilmMethod) }
+    enum Mode { case importPortable(source: URL, sequence: UUID, destination: URL), serve, mcp, desktop(UInt16), schema, version, help, update(CoreUpdater.Action), command(FilmMethod) }
     let mode: Mode
     var film: URL?
     var resources: String?
@@ -57,6 +57,14 @@ struct CommandOptions {
         noAttach = flags.removeValue(forKey: "no-attach") != nil
         if let path = flags.removeValue(forKey: "film") { film = URL(fileURLWithPath: path) }
         switch words {
+        case ["film", "import-portable-sequence"]:
+            guard let film, let source = flags.removeValue(forKey: "source"), !source.isEmpty,
+                  let sequence = flags.removeValue(forKey: "sequence-id").flatMap(UUID.init(uuidString:)),
+                  flags.isEmpty else {
+                throw RPCError.invalidParams("Use film import-portable-sequence --source <portable film> --sequence-id <id> --film <new film>")
+            }
+            mode = .importPortable(source: URL(fileURLWithPath: source), sequence: sequence, destination: film)
+            return
         case ["serve"]:
             guard flags.removeValue(forKey: "stdio") != nil else { throw RPCError.invalidParams("Use serve --stdio") }
             mode = .serve

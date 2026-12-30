@@ -21,7 +21,7 @@ func privateToUser(info os.FileInfo) bool {
 
 // Lock the directory, since writeAtomic replaces the token file's inode.
 // Hold the lock across read, exchange, and save: RxAuth rotates refresh tokens.
-func (a *standaloneAuth) withStore(ctx context.Context, use func(*os.Root) error) error {
+func withConfig(ctx context.Context, use func(*os.Root) error) error {
 	config, err := os.UserConfigDir()
 	if err != nil {
 		return err
@@ -65,7 +65,7 @@ func (a *standaloneAuth) withStore(ctx context.Context, use func(*os.Root) error
 }
 
 func (a *standaloneAuth) logout(ctx context.Context) error {
-	return a.withStore(ctx, func(root *os.Root) error {
+	return withConfig(ctx, func(root *os.Root) error {
 		err := root.Remove(a.filename)
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -104,7 +104,7 @@ func (a *standaloneAuth) load(root *os.Root) (*oauth2.Token, error) {
 
 func (a *standaloneAuth) accessToken(ctx context.Context, rejected string) (string, error) {
 	var access string
-	err := a.withStore(ctx, func(root *os.Root) error {
+	err := withConfig(ctx, func(root *os.Root) error {
 		token, err := a.load(root)
 		if err != nil {
 			return err

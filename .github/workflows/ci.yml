@@ -90,11 +90,17 @@ jobs:
           ./scripts/ci/package-cli.sh
           echo "CLI_BINARY=$PWD/output/cli/FilmStudioCore.app/Contents/MacOS/filmstudio-core" >> "$GITHUB_ENV"
 
+      - name: Check Linux method definitions against the macOS CLI
+        run: python3 scripts/sync-linux-methods.py "$CLI_BINARY" --check
+
       - name: Test standalone editing and headless MCP
         run: python3 scripts/test-filmstudio-core.py "$CLI_BINARY" --render
 
       - name: Test standalone rendering
         run: python3 scripts/test-filmstudio-render.py "$CLI_BINARY"
+
+      - name: Test portable import into SwiftData
+        run: python3 scripts/test-filmstudio-portable-import.py "$CLI_BINARY"
 
       - name: Test standalone Flowcy sessions
         run: python3 scripts/test-filmstudio-flowcy.py "$CLI_BINARY"

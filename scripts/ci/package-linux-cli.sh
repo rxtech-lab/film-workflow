@@ -26,7 +26,21 @@ out=$(cd "$out" && pwd)
 stage=$(mktemp -d "$out/.filmstudio-core-XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 archive=filmstudio-core-linux-$arch.tar.gz
+public_key=$(python3 - "$root/Info.plist" <<'PYKEY'
+import base64, plistlib, sys
+with open(sys.argv[1], "rb") as file:
+    key = plistlib.load(file)["SUPublicEDKey"]
+if len(base64.b64decode(key, validate=True)) != 32:
+    sys.exit("Invalid CLI update public key")
+print(key)
+PYKEY
+)
 go -C "$root/filmstudio-core/linux" build -trimpath -buildvcs=false \
-  -ldflags "-s -w -X main.coreVersion=$version" -o "$stage/filmstudio-core" .
-COPYFILE_DISABLE=1 tar --no-xattrs -C "$stage" -czf "$stage/$archive" filmstudio-core
+  -ldflags "-s -w -X main.coreVersion=$version -X main.updatePublicKey=$public_key" -o "$stage/filmstudio-core" .
+contents=(filmstudio-core)
+if [[ "$arch" == amd64 || "$arch" == arm64 ]]; then
+  python3 "$root/scripts/ci/stage-linux-motionswift.py" "$arch" "$stage"
+  contents+=(MotionSwift)
+fi
+COPYFILE_DISABLE=1 tar --no-xattrs -C "$stage" -czf "$stage/$archive" "${contents[@]}"
 mv -f "$stage/$archive" "$out/$archive"
