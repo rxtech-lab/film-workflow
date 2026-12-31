@@ -21,9 +21,15 @@ nonisolated enum BroadcastCompositor {
     }
 
     static func layer(_ image: CIImage, source: BroadcastSource, elapsed: Double, movement: Double, exiting: Double?) -> CIImage? {
-        let crop = rect(source.crop, in: image.extent)
+        var crop = rect(source.crop, in: image.extent)
         var target = rect(placement(source, elapsed: movement), in: canvas)
         guard crop.width > 0, crop.height > 0, target.width > 0, target.height > 0 else { return nil }
+        if source.preserveAspectRatio == true {
+            let scale = max(target.width / crop.width, target.height / crop.height)
+            let size = CGSize(width: target.width / scale, height: target.height / scale)
+            crop = CGRect(x: crop.midX - size.width / 2, y: crop.midY - size.height / 2,
+                          width: size.width, height: size.height)
+        }
         let duration = max(0.01, source.transitionDuration)
         let entering = min(1, elapsed / duration)
         let leaving = min(1, (exiting ?? 0) / duration)

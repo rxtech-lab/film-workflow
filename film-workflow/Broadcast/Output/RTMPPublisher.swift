@@ -223,7 +223,7 @@ nonisolated final class RTMPPublisher: @unchecked Sendable {
             switch reply.status {
             case .started where phase == .publish:
                 do { encoder = try BroadcastStreamEncoder(streamID: streamID) }
-                catch { return fail("Cannot start the H.264 or AAC encoder on this Mac.") }
+                catch { return fail("Cannot start the H.264 or AAC encoder on this device.") }
                 retryDelay = 1
                 acceptedAt = .now()
                 phase = .live

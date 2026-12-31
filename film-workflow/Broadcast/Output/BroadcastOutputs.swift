@@ -23,8 +23,12 @@ nonisolated struct BroadcastOutputSettings: Codable, Sendable, Equatable {
     var mode: Mode = .both
     var destination: Destination = .youtube
     var customURL = ""
+    #if os(iOS)
+    var recordingFolder: URL = .documentsDirectory
+    #else
     var recordingFolder: URL = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
         ?? FileManager.default.homeDirectoryForCurrentUser
+    #endif
     private var credentialID = UUID()
 
     var ingestURL: String {
@@ -66,6 +70,7 @@ nonisolated struct BroadcastOutputSettings: Codable, Sendable, Equatable {
     }
 }
 
+#if os(macOS)
 nonisolated enum BroadcastKeychain {
     private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
@@ -104,6 +109,8 @@ nonisolated enum BroadcastKeychain {
         }
     }
 }
+
+#endif
 
 /// A separate queue and admission limit for each sink. Neither may stall the render queue.
 /// The barrier in finish() runs only after all admitted frames have been consumed.

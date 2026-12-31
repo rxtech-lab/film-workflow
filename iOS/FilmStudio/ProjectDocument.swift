@@ -9,12 +9,14 @@ nonisolated enum FileStorage {
 
 @MainActor
 final class ProjectDocument: Identifiable {
+    let mode: ProjectMode
     let storage: ProjectStorage
     let container: ModelContainer
     var context: ModelContext { container.mainContext }
     var name: String { storage.packageURL.deletingPathExtension().lastPathComponent }
 
-    init(url: URL) throws {
+    init(url: URL, mode: ProjectMode = .video) throws {
+        self.mode = mode
         storage = ProjectStorage(packageURL: url)
         let config = ModelConfiguration(schema: Self.schema, url: storage.storeURL)
         container = try ModelContainer(for: Self.schema, configurations: [config])
@@ -73,19 +75,23 @@ extension ProjectDocument {
         return url
     }
 
-    static func create(_ name: String, format: CanvasFormat) throws -> ProjectDocument {
+    static func create(_ name: String, format: CanvasFormat, mode: ProjectMode = .video) throws -> ProjectDocument {
         let url = try destination(name)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
         do {
             let storage = ProjectStorage(packageURL: url)
             try storage.ensureDirectories()
             let metadata = DocumentMetadata(id: UUID(), formatVersion: DocumentMetadata.currentFormatVersion,
-                                            createdAt: Date(), appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "iOS")
+                                            createdAt: Date(), appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "iOS", mode: mode)
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
             try encoder.encode(metadata).write(to: storage.metadataURL, options: .atomic)
-            let film = try ProjectDocument(url: url)
-            film.context.insert(format.sequence(name: String(localized: "Sequence 1")))
+            let film = try ProjectDocument(url: url, mode: mode)
+            if mode == .video {
+                film.context.insert(format.sequence(name: String(localized: "Sequence 1")))
+            } else {
+                try BroadcastShow().save(to: url)
+            }
             try film.context.save()
             return film
         } catch {
@@ -99,12 +105,11 @@ extension ProjectDocument {
         guard metadata.formatVersion == DocumentMetadata.currentFormatVersion else {
             throw FilmError(String(localized: "Open this film in the latest Mac app to update its project format."))
         }
-        guard metadata.mode == .video else { throw FilmError(String(localized: "Open streaming projects on a Mac.")) }
         let storage = ProjectStorage(packageURL: url)
         guard (try storage.storeURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) > 0 else {
             throw ProjectDocumentError.missingStore(url)
         }
-        let film = try ProjectDocument(url: url)
+        let film = try ProjectDocument(url: url, mode: metadata.mode)
         for sequence in try film.context.fetch(FetchDescriptor<SequenceProject>()) {
             _ = try TimelineCodec.decode(sequence.timelineData)
         }

@@ -6,7 +6,7 @@ import Observation
 final class BroadcastDesk {
     let document: ProjectDocument
     let outputs = BroadcastOutputs()
-    let director = BroadcastDirector()
+    let director: BroadcastDirector
     let speech = BroadcastSpeech()
     private(set) var running = false
     private(set) var issues: [UUID: String] = [:]
@@ -16,7 +16,6 @@ final class BroadcastDesk {
     private(set) var loadFailure: String?
     var error: String?
     var preparing: String?
-    var progress: Double?
     var show: BroadcastShow {
         didSet {
             if oldValue != show { scheduleSave() }
@@ -31,7 +30,13 @@ final class BroadcastDesk {
     private var session = UUID()
     private let blank = BroadcastScene(name: "No scene")
 
-    init(document: ProjectDocument) {
+    init(document: ProjectDocument, agent: DirectorAgent? = nil) {
+        let agent = agent ?? DirectorAgent()
+        #if os(iOS)
+        director = BroadcastDirector(match: { _, _ in nil }, agent: agent)
+        #else
+        director = BroadcastDirector(agent: agent)
+        #endif
         self.document = document
         let initial: BroadcastShow
         do { initial = try BroadcastShow.load(from: document.storage.packageURL) }
@@ -41,6 +46,33 @@ final class BroadcastDesk {
         }
         show = initial
         selection = initial.lastCut?.id ?? initial.scenes[0].id
+        if let settings = initial.director {
+            director.updatesStreamDirectly = settings.updatesStreamDirectly
+            for permission in settings.permissions.compactMap(DirectorPermission.init(rawValue:)) {
+                director.set(permission, true)
+            }
+            #if os(macOS)
+            agent.restore(settings)
+            #else
+            agent.isEnabled = settings.useFoundationModels ?? false
+            #endif
+        }
+        let changed: () -> Void = { [weak self] in self?.saveDirectorSettings() }
+        director.settingsChanged = changed
+        agent.settingsChanged = changed
+    }
+
+    private func saveDirectorSettings() {
+        var settings = show.director ?? .init()
+        settings.permissions = DirectorPermission.allCases.filter { director.grants[$0] != nil }.map(\.rawValue)
+        settings.updatesStreamDirectly = director.updatesStreamDirectly
+        #if os(macOS)
+        settings.agent = director.agent?.backend?.rawValue ?? "none"
+        settings.models = director.agent?.models
+        #else
+        settings.useFoundationModels = director.agent?.isEnabled
+        #endif
+        show.director = settings
     }
 
     var edited: BroadcastScene {
@@ -68,6 +100,13 @@ final class BroadcastDesk {
 
     func ready(_ scene: BroadcastScene) -> Bool {
         running && hasPicture(scene) && !scene.sources.contains { $0.isVisible && engine?.isReady($0) != true }
+    }
+
+    var remoteHosts: [String] {
+        let scenes = show.scenes + [show.lastCut].compactMap { $0 }
+        return Set(scenes.flatMap(\.sources).compactMap { item in
+            item.kind == .webRTC ? WHEPEndpoint.url(item.locator)?.host : nil
+        }).sorted()
     }
 
     func start() {
@@ -127,7 +166,12 @@ final class BroadcastDesk {
     func save() {
         saveTask?.cancel()
         guard loadFailure == nil else { return }
-        do { try show.save(to: document.storage.packageURL); document.session?.scheduleSave() }
+        do {
+            try show.save(to: document.storage.packageURL)
+            #if os(macOS)
+            document.session?.scheduleSave()
+            #endif
+        }
         catch { self.error = "Couldn’t save the show. \(error.localizedDescription)" }
     }
 
@@ -235,10 +279,19 @@ final class BroadcastDesk {
 
     func stage(_ item: BroadcastSource, select: Bool) {
         var graphic = item
-        graphic.frame = show.overlayArea
+        if graphic.usesCanvasPlacement != true { graphic.frame = show.overlayArea }
         show.staged.append(graphic)
         if select { chooseLayer(graphic.id, staged: true) }
         else { update() }
+    }
+
+    #if os(macOS)
+    private(set) var directorProgress: RenderProgress?
+    private(set) var preparationProgress: RenderProgress?
+
+    func retryGraphic(_ id: UUID) {
+        guard running else { return }
+        director.retryGraphic(id, actions: directorActions)
     }
 
     func prepare(name: String, build: @escaping (@escaping @MainActor (RenderProgress) -> Void) async throws -> BroadcastSource,
@@ -248,9 +301,11 @@ final class BroadcastDesk {
         preparing = name
         preparation = Task { [weak self] in
             guard let self else { return }
-            defer { preparing = nil; progress = nil; preparation = nil }
+            defer { preparing = nil; preparationProgress = nil; preparation = nil }
             do {
-                let item = try await build { [weak self] in self?.progress = $0.fraction }
+                let item = try await build { [weak self] update in
+                    self?.preparationProgress = update
+                }
                 try Task.checkCancellation()
                 accept(item)
             } catch {
@@ -260,6 +315,7 @@ final class BroadcastDesk {
     }
 
     func cancelPreparation() { preparation?.cancel() }
+    #endif
 
     func setDirector(_ enabled: Bool, install: Bool = false) {
         if enabled && running {
@@ -274,7 +330,11 @@ final class BroadcastDesk {
 
     func hear(_ phrase: String) {
         guard running else { return }
-        director.receive(phrase, actions: .init(
+        director.receive(phrase, actions: directorActions)
+    }
+
+    private var directorActions: BroadcastDirector.Actions {
+        .init(
             readyScenes: show.scenes.filter(ready),
             create: { [weak self] name in
                 guard let self, !show.scenes.contains(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) else { return false }
@@ -282,34 +342,67 @@ final class BroadcastDesk {
                 update()
                 return true
             }, change: { [weak self] id in
-                guard let self, let scene = show.scenes.first(where: { $0.id == id }),
-                      ready(scene), show.lastCut != scene else { return false }
-                show.lastCut = scene
-                update()
+                guard let self, let scene = show.scenes.first(where: { $0.id == id }), ready(scene) else { return false }
+                if director.updatesStreamDirectly {
+                    guard show.lastCut != scene else { return false }
+                    show.lastCut = scene
+                    update()
+                } else {
+                    select(id)
+                }
                 return true
-            }, generate: { [document] name, animated in
-                try await BroadcastGraphics.prepare(name, animated: animated, in: document)
+            }, generate: { [weak self] name, style in
+                guard let self else { throw CancellationError() }
+                #if os(macOS)
+                let id = director.renderID
+                directorProgress = nil
+                defer { if director.renderID == id { directorProgress = nil } }
+                return try await BroadcastGraphics.generate(name, style: style, agent: director.agent, in: document) { [weak self] update in
+                    if self?.director.renderID == id { self?.directorProgress = update }
+                }
+                #else
+                return try await BroadcastGraphics.prepare(name, animated: style == .animatedTitle, in: document)
+                #endif
             }, stage: { [weak self] item in self?.stage(item, select: false) },
             ready: { [weak self] id in
                 guard let self, let item = show.staged.first(where: { $0.id == id }) else { return false }
                 return engine?.isReady(item) == true
             },
             display: { [weak self] name, id in
-                guard let self, canStart else { return false }
-                if name == nil && id == nil {
-                    guard liveOverlay != nil else { return false }
-                    liveOverlay = nil
-                } else {
-                    guard var graphic = show.staged.first(where: {
-                        $0.id == id || $0.name.localizedCaseInsensitiveCompare(name ?? "") == .orderedSame
-                    }), engine?.isReady(graphic) == true else { return false }
+                self?.directGraphic(name: name, id: id) ?? false
+            },
+            graphics: show.staged.map(\.name)
+        )
+    }
+
+    private func directGraphic(name: String?, id: UUID?) -> Bool {
+        let direct = director.updatesStreamDirectly
+        guard !direct || canStart else { return false }
+        if name == nil && id == nil {
+            if direct {
+                guard liveOverlay != nil else { return false }
+                liveOverlay = nil
+            } else {
+                guard previewGraphic != nil else { return false }
+                previewGraphic = nil
+            }
+        } else {
+            guard var graphic = show.staged.first(where: {
+                if let id { return $0.id == id }
+                return $0.name.localizedCaseInsensitiveCompare(name ?? "") == .orderedSame
+            }), engine?.isReady(graphic) == true else { return false }
+            if direct {
+                if graphic.usesCanvasPlacement != true {
                     graphic.frame = show.overlayArea
                     graphic.endFrame = nil
-                    liveOverlay = graphic
                 }
-                update()
-                return true
+                liveOverlay = graphic
+            } else {
+                selectedSource = nil
+                previewGraphic = graphic.id
             }
-        ))
+        }
+        update()
+        return true
     }
 }

@@ -9,6 +9,9 @@ struct film_workflowApp: App {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
     @State private var controller = ProjectDocumentController.shared
+    /// Read from `body`, not stored: deciding who is new looks at the recent
+    /// documents, which need a running application.
+    private var setup: SetupStore { .shared }
 
     #if FINAL_CUT_VALIDATION
     @State private var showingFinalCutValidation = ProcessInfo.processInfo.arguments.contains("-finalCutValidation")
@@ -135,6 +138,10 @@ struct film_workflowApp: App {
                 Button("Welcome to FlowcyCut") {
                     openWindow(id: WelcomeWindowID.value)
                 }
+                Button("Set Up FlowcyCut…") {
+                    setup.restart()
+                    openWindow(id: WelcomeWindowID.value)
+                }
             }
             CommandGroup(after: .appInfo) {
                 Button("What's New…") {
@@ -183,14 +190,13 @@ struct film_workflowApp: App {
         .defaultSize(width: 1320, height: 860)
 
         Window("Welcome to FlowcyCut", id: WelcomeWindowID.value) {
-            WelcomeWindowView()
+            WelcomeRootView()
                 #if FINAL_CUT_VALIDATION
                 .sheet(isPresented: $showingFinalCutValidation) { FinalCutValidationSheet() }
                 #endif
-                .subscriptionGate()
                 .signInSheetPresenter()
                 .topUpSheetPresenter()
-                .whatsNewSheetPresenter(automatically: true)
+                .whatsNewSheetPresenter(automatically: !setup.isActive)
                 .task { await Self.bootstrapServices() }
         }
         .windowStyle(.hiddenTitleBar)

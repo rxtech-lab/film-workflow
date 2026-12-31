@@ -1,3 +1,6 @@
+#if os(macOS)
+import FilmCoreProtocol
+#endif
 import CoreGraphics
 import CoreText
 import Foundation
@@ -6,41 +9,122 @@ import SwiftData
 import UniformTypeIdentifiers
 
 enum BroadcastGraphics {
+    #if os(iOS)
+    static func prepare(_ text: String, animated: Bool, in document: ProjectDocument) async throws -> BroadcastSource {
+        let title = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+        guard !title.isEmpty else { throw CocoaError(.fileWriteInvalidFileName) }
+        let png = try await Task.detached(priority: .userInitiated) { try namePlate(title) }.value
+        try Task.checkCancellation()
+        let path = try document.storage.saveImage(png, fileExtension: "png")
+        return BroadcastSource(name: title, kind: .image, locator: path, frame: BroadcastSource.lowerThird,
+                               entry: animated ? .slide : .fade, exit: .fade)
+    }
+    #else
+    static func generate(_ name: String, style: BroadcastGraphicStyle, agent: DirectorAgent?, in document: ProjectDocument,
+                         progress: @escaping @MainActor (RenderProgress) -> Void = { _ in }) async throws -> BroadcastSource {
+        let brief: String
+        switch style {
+        case .title:
+            return try await prepare(name, animated: false, in: document, progress: progress)
+        case .animatedTitle:
+            guard agent?.isEnabled == true else {
+                return try await prepare(name, animated: true, in: document, progress: progress)
+            }
+            brief = "Design an animated speaker introduction in the lower third. Exact name: \(name)"
+        case .remotion(let request):
+            brief = request
+        }
+        guard let agent, agent.isEnabled else {
+            throw DirectorAgent.Failure(message: String(localized: "Choose an agent in Director Settings to draw a Remotion graphic."))
+        }
+
+        // Retry an invalid composition once. Provider, cancellation, storage
+        // and session failures must not start another generation.
+        var prompt = "Visual brief:\n" + brief
+        let configuration = agent.configurationID
+        var retry = false
+        while true {
+            guard configuration == agent.configurationID else { throw CancellationError() }
+            let phase = retry ? String(localized: "Correcting graphic") : String(localized: "Writing graphic")
+            progress(.init(stage: .starting, detail: phase))
+            var reported = 0
+            let answer = try await agent.complete(instructions: DirectorComposition.instructions, prompt: prompt,
+                                                  timeout: .seconds(120), maximumDuration: .seconds(480)) { bytes in
+                // Avoid redrawing the desk for every token.
+                guard reported == 0 || bytes - reported >= 256 else { return }
+                reported = bytes
+                let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+                progress(.init(stage: .starting, detail: "\(phase) · \(size)"))
+            }
+            do {
+                progress(.init(stage: .starting, detail: String(localized: "Checking graphic…")))
+                let design = try await DirectorComposition.read(answer)
+                try Task.checkCancellation()
+                return try await render(name, source: design.source, frames: design.frames, brief: brief,
+                                        in: document, progress: progress)
+            } catch {
+                try Task.checkCancellation()
+                guard !retry else { throw error }
+                let problem: String
+                if let invalid = error as? DirectorComposition.Invalid {
+                    problem = invalid.message
+                } else if let rpc = error as? RPCError, rpc.code == -32603,
+                          let diagnostic = rpc.message.range(of: #"error TS\d+|ms/[\w-]+|JavaScript: (?:\w*Error):"#, options: .regularExpression) {
+                    // Do not send local project paths or the full compiler log to a provider.
+                    let line = rpc.message[diagnostic.lowerBound...].prefix(while: { !$0.isNewline }).prefix(350)
+                    problem = line.contains("/") ? String(rpc.message[diagnostic]) : String(line)
+                } else { throw error }
+                retry = true
+                prompt += "\nMotionSwift rejected the previous file. \(problem)\nFix it and return the entire file.\n\(answer.prefix(16000))"
+            }
+        }
+    }
+
     static func prepare(_ text: String, animated: Bool, in document: ProjectDocument,
                         progress: @escaping @MainActor (RenderProgress) -> Void = { _ in }) async throws -> BroadcastSource {
         let title = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
         guard !title.isEmpty else { throw CocoaError(.fileWriteInvalidFileName) }
-        let path: String
         if animated {
-            let context = document.container.mainContext
-            let project = RemotionProject(name: title)
-            project.transparentBackground = true
-            project.compositionWidth = 960
-            project.compositionHeight = 240
-            project.compositionFps = BroadcastFrame.fps
-            project.durationSeconds = 1
-            project.compositionSource = try composition(title: title)
-            context.insert(project)
-            do {
-                try RemotionCodeBuilder.writeComposition(project: project, source: project.compositionSource)
-                let movie = try await RemotionRenderService.ensureRender(project: project, width: 960, height: 240,
-                                                                        fps: project.compositionFps, context: context,
-                                                                        preserveAlpha: true, onProgress: progress)
-                try Task.checkCancellation()
-                path = movie.filePath
-            } catch {
-                RemotionProjectService.delete(project, context: context)
-                try? context.save()
-                throw error
-            }
-        } else {
-            let png = try await Task.detached(priority: .userInitiated) { try namePlate(title) }.value
-            try Task.checkCancellation()
-            path = try document.storage.saveImage(png, fileExtension: "png")
+            return try await render(title, source: composition(title: title), frames: BroadcastFrame.fps, brief: nil,
+                                    in: document, progress: progress)
         }
-        return BroadcastSource(name: title, kind: animated ? .animation : .image, locator: path,
-                               frame: BroadcastSource.lowerThird, entry: animated ? .none : .slide, exit: .fade)
+        let png = try await Task.detached(priority: .userInitiated) { try namePlate(title) }.value
+        try Task.checkCancellation()
+        let path = try document.storage.saveImage(png, fileExtension: "png")
+        return BroadcastSource(name: title, kind: .image, locator: path, frame: BroadcastSource.lowerThird,
+                               entry: .slide, exit: .fade)
     }
+
+    private static func render(_ name: String, source: String, frames: Int, brief: String?, in document: ProjectDocument,
+                               progress: @escaping @MainActor (RenderProgress) -> Void) async throws -> BroadcastSource {
+        let canvas = brief != nil
+        let context = document.container.mainContext
+        let project = RemotionProject(name: name)
+        project.transparentBackground = true
+        project.prompt = brief ?? ""
+        project.compositionWidth = canvas ? BroadcastFrame.width : 960
+        project.compositionHeight = canvas ? BroadcastFrame.height : 240
+        project.compositionFps = BroadcastFrame.fps
+        project.durationSeconds = Double(frames) / Double(project.compositionFps)
+        project.compositionSource = source
+        context.insert(project)
+        do {
+            try RemotionCodeBuilder.writeComposition(project: project, source: source)
+            let movie = try await RemotionRenderService.ensureRender(
+                project: project, width: project.compositionWidth, height: project.compositionHeight,
+                fps: project.compositionFps, context: context, preserveAlpha: true, onProgress: progress
+            )
+            try Task.checkCancellation()
+            return BroadcastSource(name: name, kind: .animation, locator: movie.filePath,
+                                   frame: canvas ? BroadcastSource.full : BroadcastSource.lowerThird,
+                                   exit: .fade, usesCanvasPlacement: canvas)
+        } catch {
+            RemotionProjectService.delete(project, context: context)
+            try? context.save()
+            throw error
+        }
+    }
+    #endif
 
     // Local, deterministic alpha output. The spoken name never goes to an image provider.
     nonisolated static func namePlate(_ title: String) throws -> Data {

@@ -24,11 +24,6 @@ struct WelcomeWindowView: View {
                 .background(Color(nsColor: .controlBackgroundColor))
         }
         .frame(width: 790, height: 472)
-        .onAppear {
-            controller.openWindowRequest = { url in
-                openWindow(id: EditorWindowID.value, value: url)
-            }
-        }
         .alert("Couldn’t Open Project", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }

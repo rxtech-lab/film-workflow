@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
+import UniformTypeIdentifiers
 
 @testable import film_workflow
 
@@ -11,6 +12,21 @@ struct ProjectDocumentTests {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("ProjectDocumentTests-\(UUID().uuidString)")
             .appendingPathExtension("flowcycut")
+    }
+
+    @Test("Finder and the Open panel recognize both project packages")
+    func registeredProjectTypes() throws {
+        #expect(UTType.flowcyCutProject.preferredFilenameExtension == ProjectStorage.packageExtension)
+        for ext in [ProjectStorage.packageExtension, ProjectStorage.legacyExtension] {
+            let url = temporaryPackage().deletingPathExtension().appendingPathExtension(ext)
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+            defer { try? FileManager.default.removeItem(at: url) }
+            let values = try url.resourceValues(forKeys: [.contentTypeKey, .isPackageKey])
+            #expect(values.isPackage == true)
+            let type = try #require(values.contentType)
+            #expect(UTType.readableFilmProjects.contains(type))
+            #expect(type.preferredFilenameExtension == ext)
+        }
     }
 
     @Test("Create writes the package layout, open reads it back")

@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 nonisolated enum BroadcastSourceKind: String, Codable, CaseIterable, Sendable {
-    case window, display, camera, microphone, gameAudio, image, video, animation
+    case window, display, camera, uvc, webRTC, microphone, gameAudio, image, video, animation
 
     var isAudio: Bool { self == .microphone || self == .gameAudio }
     var isFile: Bool { self == .video || self == .image || self == .animation }
@@ -12,6 +12,8 @@ nonisolated enum BroadcastSourceKind: String, Codable, CaseIterable, Sendable {
         case .window: "Game or window"
         case .display: "Display"
         case .camera: "Webcam"
+        case .uvc: "USB camera (UVC)"
+        case .webRTC: "WebRTC (WHEP)"
         case .microphone: "Microphone"
         case .gameAudio: "Game audio"
         case .image: "Image"
@@ -24,6 +26,8 @@ nonisolated enum BroadcastSourceKind: String, Codable, CaseIterable, Sendable {
         case .window: "macwindow"
         case .display: "display"
         case .camera: "video"
+        case .uvc: "cable.connector"
+        case .webRTC: "network"
         case .microphone: "mic"
         case .gameAudio: "speaker.wave.2"
         case .image: "photo"
@@ -54,6 +58,11 @@ nonisolated struct BroadcastSource: Identifiable, Codable, Equatable, Sendable {
     var transitionDuration = 0.35
     var isVisible = true
     var volume = 1.0
+    // Older projects explicitly stretched layers to their saved rectangles.
+    var preserveAspectRatio: Bool?
+    // Full-canvas artwork keeps its own placement when recalled by voice.
+    // Older renders and title graphics follow the director's text position.
+    var usesCanvasPlacement: Bool?
 
     func copy() -> Self {
         var duplicate = self
@@ -81,11 +90,22 @@ nonisolated struct BroadcastScene: Identifiable, Codable, Equatable, Sendable {
 }
 
 nonisolated struct BroadcastShow: Codable, Equatable, Sendable {
+    // Keep platform-specific choices when a show moves between Mac and iPad.
+    // The keys are stable permission IDs, never display strings or active tickets.
+    struct DirectorSettings: Codable, Equatable, Sendable {
+        var permissions: [String] = []
+        var updatesStreamDirectly = false
+        var agent: String?
+        var models: [String: String]?
+        var useFoundationModels: Bool?
+    }
+
     var scenes = [BroadcastScene(name: "Scene 1")]
     var staged: [BroadcastSource] = []
     var output = BroadcastOutputSettings()
     var overlayArea = BroadcastSource.lowerThird
     var language = Locale.current.identifier
+    var director: DirectorSettings?
 
     // Keep the last cut separate from unpublished edits. Never restore active outputs,
     // live overlays, capture state, transcript or director authorization.
@@ -115,6 +135,9 @@ nonisolated struct BroadcastShow: Codable, Equatable, Sendable {
             if item.kind.isFile {
                 let asset = package.appending(path: item.locator).resolvingSymlinksInPath().standardizedFileURL
                 guard asset.path.hasPrefix(base) else { throw CocoaError(.fileReadCorruptFile) }
+            }
+            if item.kind == .webRTC, WHEPEndpoint.url(item.locator) == nil {
+                throw CocoaError(.fileReadCorruptFile)
             }
         }
         return show

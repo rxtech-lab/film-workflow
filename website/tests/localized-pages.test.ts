@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { scenes } from "@/app/film-script";
+import { beachLine, captionWords, scenes } from "@/app/film-script";
+import { notes } from "@/app/movie/movie";
 import { languages, contentLocale, isLanguage, pathFor, switchLanguage } from "@/lib/i18n/routing";
 import { pageMetadata } from "@/lib/i18n/seo";
 import { pageCopy } from "@/lib/i18n/web";
@@ -57,6 +58,23 @@ describe("localized pages", () => {
           if (key) expect(tr(key)).not.toBe(key);
         }
       }
+    }
+  });
+
+  it.each(languages)("keeps the timed beach caption legible in %s on both layouts", lang => {
+    const { tr, translateLabel } = pageCopy(lang);
+    const line = tr(beachLine), caption = captionWords(line, lang);
+    expect(caption.words.length).toBeGreaterThan(1);
+    expect(caption.words.at(-1)).toMatch(/[^.。][.。]$/);
+    for (const [width, height] of [[320, 460], [1440, 640]]) {
+      const region = { x: 0, y: 0, width, height };
+      const layers = notes(8.4, 0, { width, height, region, tall: height > width, scale: 1,
+        font: "sans-serif", translate: translateLabel, caption });
+      const words = layers.filter(layer => layer.kind === "text");
+      expect(words.map(layer => layer.text).join(caption.spaced ? " " : "")).toBe(line);
+      expect(new Set(words.map(layer => layer.color)).size).toBeGreaterThan(1);
+      expect(layers[0].x).toBeGreaterThan(0);
+      expect(layers[0].x! + layers[0].width!).toBeLessThan(width);
     }
   });
 });

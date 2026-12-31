@@ -1,9 +1,23 @@
 import type { WebKey } from "@/lib/i18n/web";
+import type { Language } from "@/lib/i18n/routing";
 import { acts, movieLength } from "./movie/cues";
 import { ramp } from "./movie/stage";
 
 /** Portrait frames use the tall layout of each scene. */
 export const isTall = (aspect: number) => aspect < 1;
+
+export const beachLine = "Black sand beneath my feet." satisfies WebKey;
+
+/** Split the translated sentence once, keeping punctuation with the preceding word. */
+export function captionWords(line: string, lang: Language) {
+  if (!Intl.Segmenter) return { words: line.split(" "), spaced: line.includes(" ") };
+  const words: string[] = [];
+  for (const { segment, isWordLike } of new Intl.Segmenter(lang, { granularity: "word" }).segment(line)) {
+    if (isWordLike) words.push(segment);
+    else if (segment.trim() && words.length) words[words.length - 1] += segment;
+  }
+  return { words, spaced: line.includes(" ") };
+}
 
 /** The strip under the film: its shots, and the sections between them. */
 export const clips: { from: number; still: string; label?: WebKey | "3D" }[] = [
@@ -56,6 +70,7 @@ export const scenes: Scene[] = [
   },
   {
     id: "captions", still: "/images/subtitles.webp", range: [7.85, 8.9],
+    line: beachLine,
     alt: "The caption editor with five timed lines and a subtitle preview on the beach",
     title: "Caption every line.",
     text: "Transcribe dialogue, edit each line, and check its timing against the picture.",

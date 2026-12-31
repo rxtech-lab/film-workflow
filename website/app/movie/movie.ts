@@ -69,19 +69,23 @@ function boardNotes(stage: Stage, at: number, picture: Take): Paint[] {
 
 /** Words of the caption, lighting up as they are spoken. */
 function caption(stage: Stage, at: number): Paint[] {
-  const { region, scale } = stage, words = ["Black", "sand", "beneath", "my", "feet."], shown = ramp(at, 7.95, 8.1) - ramp(at, 8.85, 8.95);
+  const { region, scale, caption: { words, spaced } } = stage, shown = ramp(at, 7.95, 8.1) - ramp(at, 8.85, 8.95);
   if (shown <= 0) return [];
-  const spoken = clamp((at - 8.05) / 0.6), size = Math.min(Math.max(24, region.height / scale * 0.055), region.width / scale * 0.054), width = (word: string) => word.length * size * 0.56 * scale;
-  const gap = size * 0.34 * scale, long = words.reduce((sum, word) => sum + width(word) + gap, -gap), left = region.x + (region.width - long) / 2;
+  const spoken = clamp((at - 8.05) / 0.6);
+  // CJK glyphs fill an em. Leave only a hairline between their progress bars.
+  const gapEm = spaced ? 0.34 : 0.06, glyphEm = spaced ? 0.56 : 1;
+  const lengthEm = words.join("").length * glyphEm + (words.length - 1) * gapEm;
+  const size = Math.min(Math.max(24, region.height / scale * 0.055), region.width / scale * 0.94 / (lengthEm + 1.1));
+  const gap = size * gapEm * scale, long = lengthEm * size * scale, left = region.x + (region.width - long) / 2;
   const base = region.y + region.height * 0.8, pad = size * 0.55 * scale, painted: Paint[] = [
     polygon(corners({ x: left - pad, y: base - pad * 0.55, width: long + 2 * pad, height: size * scale * 1.2 + pad * 1.1 }), { color: css(hex("#0a0d0f")), opacity: 0.74 * shown }),
   ];
   // Each word sits over its place in time.
   let x = left;
   words.forEach((word, i) => {
-    const wide = width(word), p = clamp(spoken * words.length - i), rail = base + size * scale * 1.2 + pad * 1.35;
+    const wide = word.length * glyphEm * size * scale, p = clamp(spoken * words.length - i), rail = base + size * scale * 1.2 + pad * 1.35;
     painted.push(
-      label({ ...stage, translate: value => value }, word, [x + wide / 2, base], size, { align: "center", weight: 700, maxWidth: wide, color: css(blend(quiet, hex("#ffffff"), ramp(p, 0, 0.3))), opacity: shown }),
+      label(stage, word, [x + wide / 2, base], size, { align: "center", weight: 700, maxWidth: wide, color: css(blend(quiet, hex("#ffffff"), ramp(p, 0, 0.3))), opacity: shown }),
       polygon(corners({ x, y: rail, width: wide, height: 4 * scale }), { color: css(hex("#ffffff")), opacity: 0.28 * shown }),
       ...p > 0 ? [polygon(corners({ x, y: rail, width: wide * p, height: 4 * scale }), { color: css(accent), opacity: shown })] : [],
     );

@@ -364,6 +364,11 @@ final class AgentController {
 
         let generation = sendGenerations[threadID, default: 0]
         Task { @MainActor in
+            #if DEBUG
+            // Puts the stand-in agent in place first, so a UI test that sends
+            // never reaches a provider or starts a local CLI.
+            if AgentManagementStore.usesPreviewClients { await prepare(thread: thread, context: context) }
+            #endif
             do {
                 _ = await MarketplaceAuthoringService.shared.refreshAccess()
                 let agent = try await agent(

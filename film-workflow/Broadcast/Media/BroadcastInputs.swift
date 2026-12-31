@@ -1,14 +1,16 @@
-import AppKit
 @preconcurrency import AVFoundation
 import CoreImage
+#if os(macOS)
+import AppKit
 @preconcurrency import ScreenCaptureKit
 
 @MainActor enum BroadcastDevices {
     static func options(for kind: BroadcastSourceKind) async throws -> [RecordingSource] {
         switch kind {
-        case .camera, .microphone:
+        case .camera, .uvc, .microphone:
             let devices = RecordingSources()
             devices.refreshDevices()
+            if kind == .uvc { return devices.cameras.filter { $0.deviceTypeLabel == "Physical USB camera" } }
             return kind == .camera ? devices.cameras : devices.microphones
         case .window, .display:
             let devices = RecordingSources()
@@ -32,12 +34,14 @@ import CoreImage
     }
 }
 
+#endif
+
 nonisolated struct BroadcastInputKey: Hashable, Sendable {
     let kind: BroadcastSourceKind
     let locator: String
 
     init(_ source: BroadcastSource) {
-        kind = source.kind
+        kind = source.kind == .uvc ? .camera : source.kind
         locator = source.locator
     }
 }
@@ -143,6 +147,11 @@ nonisolated final class BroadcastInput: @unchecked Sendable {
         accept(at: time) { samples.append(oriented, at: time) }
     }
 
+    func remoteVideo(_ image: CIImage) {
+        let time = clock.elapsed
+        accept(at: time) { samples.append(image, at: time) }
+    }
+
     func audio(_ sample: CMSampleBuffer, clock sourceClock: CMClock? = nil) {
         guard let time = clock.time(for: sample.presentationTimeStamp, clock: sourceClock) else { return }
         guard samples.append(sample, at: time) else {
@@ -153,6 +162,7 @@ nonisolated final class BroadcastInput: @unchecked Sendable {
     }
 }
 
+#if os(macOS)
 nonisolated private final class BroadcastScreen: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     let input: BroadcastInput
     private var stream: SCStream?
@@ -213,16 +223,23 @@ nonisolated private final class BroadcastScreen: NSObject, SCStreamOutput, SCStr
     }
 }
 
+#endif
+
 /// Device sessions live on the main actor. Sample callbacks bypass that actor
 /// and write straight to the corresponding producer's short history.
 @MainActor final class BroadcastCapture {
     let input: BroadcastInput
     private var task: Task<Void, Never>?
+    private var remote: WHEPReceiver?
+    #if os(macOS)
     private var camera: SharedWebcamCameraCapture?
     private var mic: SharedWebcamMicrophoneCapture?
     private var tap: RecordingAudioTap?
     private var audioWatch: Task<Void, Never>?
     private var screen: BroadcastScreen?
+    #else
+    private var device: MobileBroadcastCapture?
+    #endif
 
     init(input: BroadcastInput) { self.input = input }
 
@@ -242,11 +259,16 @@ nonisolated private final class BroadcastScreen: NSObject, SCStreamOutput, SCStr
     private func begin(_ package: URL) async throws {
         let id = input.key.locator
         switch input.key.kind {
+        case .webRTC:
+            let receiver = WHEPReceiver(input: input)
+            remote = receiver
+            try await receiver.start()
+        #if os(macOS)
         case .window, .display:
             let stream = BroadcastScreen(input: input)
             try await stream.start()
             screen = stream
-        case .camera:
+        case .camera, .uvc:
             guard await AVCaptureDevice.requestAccess(for: .video) else {
                 throw RecordingError.message("Camera access denied. Enable Camera in System Settings.")
             }
@@ -287,6 +309,14 @@ nonisolated private final class BroadcastScreen: NSObject, SCStreamOutput, SCStr
                     }
                 }
             }
+        #else
+        case .window, .display, .gameAudio:
+            throw RecordingError.message("This source requires a Mac. Replace it with an available source.")
+        case .camera, .uvc, .microphone:
+            let capture = MobileBroadcastCapture(input: input)
+            device = capture
+            try await capture.start()
+        #endif
         case .image, .animation, .video:
             try await input.prepare(at: package)
         }
@@ -298,13 +328,19 @@ nonisolated private final class BroadcastScreen: NSObject, SCStreamOutput, SCStr
         stopDevices()
     }
 
+    #if os(macOS)
     private func gameExited() {
         guard !Task.isCancelled else { return }
         input.fail("Game audio disconnected. Start the app and retry.")
         stopDevices()
     }
 
+    #endif
+
     private func stopDevices() {
+        remote?.stop()
+        remote = nil
+        #if os(macOS)
         audioWatch?.cancel()
         audioWatch = nil
         if let camera { Task { await camera.stop() } }
@@ -315,5 +351,9 @@ nonisolated private final class BroadcastScreen: NSObject, SCStreamOutput, SCStr
         mic = nil
         screen = nil
         tap = nil
+        #else
+        device?.stop()
+        device = nil
+        #endif
     }
 }

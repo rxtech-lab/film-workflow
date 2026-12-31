@@ -89,6 +89,44 @@
   background: var(--color-accent);
 }
 .primary:hover { background: #ffc14f; }
+.projectDownload, .sound {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #ffffff1a;
+  transition: background-color .2s;
+}
+.projectDownload:hover, .sound:hover { background: #ffffff30; }
+.sound { flex: none; transition: none; }
+.sound svg { color: var(--color-accent); }
+.sound[aria-pressed="true"] { color: #141000; background: var(--color-accent); }
+.sound[aria-pressed="true"] svg { color: inherit; }
+.audioError {
+  position: fixed;
+  inset: auto 12px 84px;
+  margin-inline: auto;
+  width: fit-content;
+  z-index: 2;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #171513;
+  font-size: 14px;
+}
+@media (scripting: none) {
+  .sound { display: none; }
+}
+.projectDownload span:last-child { display: none; }
+.openingActions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.opening :is(.projectDownload, .sound) { min-height: 50px; border-radius: 5px; }
+.opening :is(.projectDownload, .sound[aria-pressed="false"]) { background: #171513c7; }
+.opening :is(.projectDownload, .sound[aria-pressed="false"]):hover { background: #373532; }
 
 /* The page without motion: a title card, then one still per scene. */
 
@@ -188,6 +226,7 @@
   }
 
   .opening { position: absolute; inset: auto 0 calc(var(--dock) + 48px + 28px); min-height: 0; padding-block: 0; background: none; }
+  .opening :is(.projectDownload, .sound) { display: none; }
   .scene { max-width: none; padding: 0; opacity: 0; pointer-events: none; }
   .still { display: none; }
   .title {
@@ -210,6 +249,8 @@
     text-shadow: 0 1px 3px #000c, 0 0 22px #0009;
   }
   .ending { display: block; bottom: 17svh; opacity: 0; }
+  /* MotionSwift paints this line word by word. Keep the text for screen readers and stills. */
+  .stage:has(.film[data-showing][data-annotations]) .line[data-caption] { opacity: 0; }
 
   /* The page stops here for a moment before the credits. */
   .end { height: calc(100svh + var(--hold)); --hold: 210svh; }
@@ -230,7 +271,7 @@
     max-width: var(--pill);
     height: 48px;
     margin-inline: auto;
-    padding: 0 14px 0 6px;
+    padding: 0 6px;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -239,9 +280,9 @@
     box-shadow: inset 0 0 0 1px #ffffff14, 0 8px 30px #0006;
     backdrop-filter: blur(16px);
   }
-  .transport button { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; color: #141414; background: #f6f1ea; transition: background-color .2s; }
-  .transport button:hover { background: white; }
-  .strip { position: relative; display: flex; gap: 3px; flex: 1; height: 28px; }
+  .play { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; color: #141414; background: #f6f1ea; transition: background-color .2s; }
+  .play:hover { background: white; }
+  .strip { position: relative; display: flex; gap: 3px; flex: 1; height: 28px; container-type: inline-size; }
   .strip > [data-part="clip"] {
     flex-basis: 0;
     display: grid;
@@ -256,6 +297,11 @@
     white-space: nowrap;
     opacity: .5;
     transition: opacity .3s, background-color .3s;
+  }
+  .strip > [data-part="clip"]:empty { background-image: var(--still); }
+  /* Use thumbnails throughout when the project button leaves little room for labels. */
+  @container (max-width: 210px) {
+    .strip > [data-part="clip"] { background-image: var(--still); font-size: 0; }
   }
   .strip > [data-part="clip"]:first-child { border-radius: 9px 5px 5px 9px; }
   .strip > [data-part="clip"]:nth-last-child(3) { border-radius: 5px 9px 9px 5px; }
@@ -387,6 +433,12 @@
   .title h2 { font-size: clamp(30px, min(9vw, 5svh), 44px); }
   .title p { margin-top: 8px; }
   .primary { height: 50px; }
+  .projectDownload { padding: 0 11px; }
+  .projectDownload span:first-of-type { display: none; }
+  .projectDownload span:last-child { display: inline; }
+  .transport { gap: 8px; }
+  .transport .sound { width: 36px; padding: 0; justify-content: center; }
+  .transport .sound span { display: none; }
   .credits dl > div { gap: 14px; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) and (min-height: 480px) and (scripting: enabled) {

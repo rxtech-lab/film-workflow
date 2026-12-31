@@ -16,7 +16,8 @@ import Foundation
                 let project = try controller.createDocument(at: url, mode: .streaming)
                 var show = try makeShow(in: project)
                 show.output.recordingFolder = root
-                try show.save(to: url)
+                // The open document edits a staging copy, not the package on disk.
+                try show.save(to: project.storage.packageURL)
             }
             controller.requestOpen(url)
         } catch {
