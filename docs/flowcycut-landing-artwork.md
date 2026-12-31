@@ -1,6 +1,8 @@
 # FlowcyCut landing page artwork
 
-The landing page plays one silent film. [Three.js scenes](../website/app/movie/world/) render live as the visitor scrolls. MotionSwift draws the captions, labels, waveforms and wires over them. The website copies the renderer from the installed `@motionswift/wasm` distribution during development and production builds.
+The landing page starts muted. [Three.js scenes](../website/app/movie/world/) render live as the visitor scrolls. MotionSwift draws the localized captions, labels, waveforms and wires over them. The website copies the renderer from the installed `@motionswift/wasm` distribution during development and production builds.
+
+**Background music** loads [the instrumental loop](../website/public/film/northbound.mp3) on the first click. [FilmMusic](../website/app/film-music.ts) fades the music as the film leaves the viewport, pauses it offscreen, and brings it back when the visitor scrolls back. The film's pause button pauses the music too.
 
 - [film-script.ts](../website/app/film-script.ts) holds the copy and when each title shows.
 - [cues.ts](../website/app/movie/cues.ts) holds when each shot starts, and which frame belongs to a scroll position.
@@ -13,11 +15,13 @@ Choose **Download project**, unzip `Northbound.flowcycut.zip`, and open `Northbo
 
 **Homepage** contains 13 Remotion scenes and separate caption tracks for scene titles and dialogue. **Original shots** contains five compositions without captions. Select a composition in the library and choose **Edit** to work on its elements in MotionSwift or **Source** to change its TSX.
 
-All 18 compositions use live MotionSwift `ThreeCanvas` scenes stored as editable TSX in the SwiftData library. They share the homepage's camera paths, shot timing and model definitions. Native materials, geometry and miniature monitor scenes replace browser-only shaders and render textures, so lighting and surface details can differ. The project contains no SVG scenes or video files.
+All 18 compositions use live MotionSwift `ThreeCanvas` scenes stored as editable TSX in the SwiftData library. In 11 room compositions, MotionSwift 1.6.0 or later renders the project’s shots onto the monitors. The browser and project share [the monitor shader, crop, timing and exposure](../website/app/movie/world/monitor.ts). Scene geometry, lighting and other materials can still differ. The project contains no SVG scenes or video files.
 
 The [download route](../website/app/api/v1/film/northbound/route.ts) loads the versioned library from S3 and generates a ZIP containing only `Library.store` and fresh `Document.json` metadata. Keep the project and download outside Git.
 
-To update the sample, save the self-contained compositions in FlowcyCut and close the document. From `website/`, run `bun --conditions=react-server scripts/northbound.ts /path/to/Northbound.flowcycut --publish` to stage just the library through a presigned PUT. Set `revision` in the route to the printed digest.
+To rebuild the monitor scenes from the original sample, run `bun --conditions=react-server scripts/northbound-monitors.mjs /path/to/original.flowcycut /path/to/new.flowcycut.zip` from `website/`. The script checks the original revision before copying the shared monitor code into the archive.
+
+To update the download, unzip the reviewed archive and run `bun --conditions=react-server scripts/northbound.ts /path/to/Northbound.flowcycut --publish` from `website/` with the document closed. Set `revision` in the route to the printed digest. Verify that the downloaded `Library.store` matches the reviewed file byte for byte. Each request gets a fresh document ID and creation time, so the ZIP checksums will differ.
 
 ## Blender shots and stills
 

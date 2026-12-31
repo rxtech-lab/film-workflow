@@ -432,30 +432,30 @@
         }
       }
     },
-    "“Create scene Highlights” copies the preview off air.\n“Switch to Gameplay” takes a ready scene.\n“Generate overlay Maya” prepares a PNG.\n“Introduce Maya” prepares an animated name.\n“Show overlay Maya” and “Hide overlay” control a staged graphic." : {
+    "“Create scene Highlights” copies the preview off air.\n“Switch to Gameplay” selects a ready scene.\n“Generate overlay Maya” prepares a PNG.\n“Introduce Maya” prepares an animated name.\n“Show overlay Maya” and “Hide overlay” control a staged graphic." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Create scene Highlights” はプレビューをオフエアでコピーします。\n\n「Switch to Gameplay」は、準備ができたシーンです。\n\n“Generate overlay Maya” は PNG を作成します。\n\n「Introduce Maya」はアニメーション化された名前を準備します。\n\n「Show overlay Maya」と「Hide overlay」はステージングされたグラフィックを制御します。"
+            "value" : "「Create scene Highlights」でプレビューを本番に出さずに複製します。\n「Switch to Gameplay」で準備済みのシーンを選択します。\n「Generate overlay Maya」で PNG を作成します。\n「Introduce Maya」で動く名前を作成します。\n「Show overlay Maya」と「Hide overlay」でグラフィックを表示、非表示にします。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“创建场景亮点”将预览复制到播出。\n\n“切换到游戏”需要一个准备好的场景。\n\n“生成叠加Maya”准备PNG。\n\n“介绍玛雅”准备了一个动画名字。\n\n“显示叠加Maya”和“隐藏叠加”控制分阶段的图形。"
+            "value" : "“Create scene Highlights”复制预览场景，不会播出。\n“Switch to Gameplay”选择已就绪的场景。\n“Generate overlay Maya”生成 PNG 图形。\n“Introduce Maya”生成动态姓名条。\n“Show overlay Maya”和“Hide overlay”显示或隐藏已准备好的图形。"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“創建場景亮點”將預覽複製到播出。\n\n“切換到遊戲”需要一個準備好的場景。\n\n“生成疊加Maya”準備PNG。\n\n“介紹瑪雅”準備了一個動畫名字。\n\n“顯示疊加Maya”和“隱藏疊加”控制分階段的圖形。"
+            "value" : "「Create scene Highlights」複製預覽場景，不會播出。\n「Switch to Gameplay」選擇已就緒的場景。\n「Generate overlay Maya」生成 PNG 圖形。\n「Introduce Maya」生成動態姓名條。\n「Show overlay Maya」和「Hide overlay」顯示或隱藏已準備好的圖形。"
           }
         },
         "zh-Hant-TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“建立場景亮點”將預覽複製到播出。\n\n“切換到遊戲”需要一個準備好的場景。\n\n“生成疊加Maya”準備PNG。\n\n“介紹瑪雅”準備了一個動畫名字。\n\n“顯示疊加Maya”和“隱藏疊加”控制分階段的圖形。"
+            "value" : "「Create scene Highlights」複製預覽場景，不會播出。\n「Switch to Gameplay」選擇已就緒的場景。\n「Generate overlay Maya」產生 PNG 圖形。\n「Introduce Maya」產生動態姓名條。\n「Show overlay Maya」和「Hide overlay」顯示或隱藏已準備好的圖形。"
           }
         }
       }
@@ -15703,6 +15703,34 @@
         }
       }
     },
+    "Change scenes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シーンを切り替える"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换场景"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換場景"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換場景"
+          }
+        }
+      }
+    },
     "Change Sequence Settings" : {
       "localizations" : {
         "ja" : {
@@ -16421,6 +16449,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在檢查效果…"
+          }
+        }
+      }
+    },
+    "Checking graphic…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックを検証中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查图形…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查圖形…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查圖形…"
           }
         }
       }
@@ -19979,6 +20035,34 @@
         }
       }
     },
+    "Compiling graphic…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックをコンパイル中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在编译图形…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在編譯圖形…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在編譯圖形…"
+          }
+        }
+      }
+    },
     "Compiling natively" : {
       "localizations" : {
         "ja" : {
@@ -20916,6 +21000,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在複製影片…"
+          }
+        }
+      }
+    },
+    "Correcting graphic" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックを修正中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在修正图形代码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在修正圖形代碼"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在修正圖形程式碼"
           }
         }
       }
@@ -22797,6 +22909,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建立或開啟專案後，就能在這裡找到它。"
+          }
+        }
+      }
+    },
+    "Create scenes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シーンを作成"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建场景"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立場景"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立場景"
           }
         }
       }
@@ -26274,6 +26414,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "導演圖形區域"
+          }
+        }
+      }
+    },
+    "Director output" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディレクターの出力先"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导演输出"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導演輸出"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導演輸出"
           }
         }
       }
@@ -29820,6 +29988,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已啟用"
+          }
+        }
+      }
+    },
+    "Encoding graphic…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックをエンコード中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在编码图形…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在編碼圖形…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在編碼圖形…"
           }
         }
       }
@@ -34160,6 +34356,34 @@
         }
       }
     },
+    "Future scene and overlay cues go directly to Program, including recordings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後のシーンとオーバーレイの指示は、収録を含む本番の映像に直接反映されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来的场景和叠加图形指令将直接改变播出画面，录制内容也会同步更新。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來的場景和疊加圖形指令將直接變更播出畫面，錄製內容也會同步更新。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來的場景和疊加圖形指令將直接變更播出畫面，錄製內容也會同步更新。"
+          }
+        }
+      }
+    },
     "G Major" : {
       "localizations" : {
         "ja" : {
@@ -34872,6 +35096,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生成位置"
+          }
+        }
+      }
+    },
+    "Generate overlays" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーバーレイを生成"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成叠加图形"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成疊加圖形"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "產生疊加圖形"
           }
         }
       }
@@ -36177,6 +36429,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "圖形"
+          }
+        }
+      }
+    },
+    "Graphic canceled" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックの作成をキャンセルしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消图形生成"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消圖形生成作業"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消圖形產生作業"
           }
         }
       }
@@ -54958,6 +55238,34 @@
         }
       }
     },
+    "Preview only" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレビューのみ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅预览"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅預覽"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅預覽"
+          }
+        }
+      }
+    },
     "Preview recorded take" : {
       "localizations" : {
         "ja" : {
@@ -61519,6 +61827,34 @@
         }
       }
     },
+    "Rendering graphic…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックをレンダリング中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在渲染图形…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在渲染圖形…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在算繪圖形…"
+          }
+        }
+      }
+    },
     "Rendering Remotion clip %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -62690,6 +63026,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即重試"
+          }
+        }
+      }
+    },
+    "Retry off air" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本番に出さずに再試行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅重试，不播出"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅重試，不播出"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅重試，不播出"
           }
         }
       }
@@ -64734,6 +65098,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存到"
+          }
+        }
+      }
+    },
+    "Save to Project" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロジェクトに保存"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存到项目"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存至項目"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存至專案"
           }
         }
       }
@@ -68968,6 +69360,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "直播"
+          }
+        }
+      }
+    },
+    "Show overlays" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーバーレイを表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示叠加图形"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示疊加圖形"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示疊加圖形"
           }
         }
       }
@@ -78499,6 +78919,62 @@
         }
       }
     },
+    "This project remembers the agent, output mode and permissions. Listening starts paused." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプロジェクトにエージェント、出力先、権限を保存します。再度開くと音声認識は一時停止しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目会记住智能体、输出模式和权限。重新打开时，语音监听处于暂停状态。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目會記住代理程式、輸出模式和權限。重新開啟時，語音監聽會暫停。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案會記住代理程式、輸出模式和權限。重新開啟時，語音監聽會暫停。"
+          }
+        }
+      }
+    },
+    "This project remembers these settings. Listening starts paused." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定はこのプロジェクトに保存されます。開くたびに音声認識は一時停止しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置保存在项目中。重新打开时，语音监听处于暂停状态。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定會儲存在項目中。重新開啟時，語音監聽會暫停。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定會儲存在專案中。重新開啟時，語音監聽會暫停。"
+          }
+        }
+      }
+    },
     "This proposal can no longer be read." : {
       "localizations" : {
         "ja" : {
@@ -82919,6 +83395,62 @@
         }
       }
     },
+    "Update stream" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本番に反映"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接更新直播"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接更新直播"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接更新直播"
+          }
+        }
+      }
+    },
+    "Update stream sends future scene and overlay cues directly to Program, including recordings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「本番に反映」を選ぶと、今後のシーンとオーバーレイの指示が収録を含む本番の映像に直接反映されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择“直接更新直播”后，接下来的场景和叠加图形指令将直接改变播出和录制画面。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇「直接更新直播」後，接下來的場景和疊加圖形指令將直接變更播出和錄製畫面。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇「直接更新直播」後，接下來的場景和疊加圖形指令將直接變更播出和錄製畫面。"
+          }
+        }
+      }
+    },
     "Update the Report" : {
       "localizations" : {
         "ja" : {
@@ -84052,6 +84584,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用已儲存的版本"
+          }
+        }
+      }
+    },
+    "Use Take or Show on air to send preview changes to Program." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シーンをテイクするか、グラフィックを放送に出すと、プレビューの変更が本番に反映されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动切换场景或选择图形的“直播”，即可将预览内容送到播出画面。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手動切換場景或選擇圖形的「直播」，即可將預覽內容送到播出畫面。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手動切換場景或選擇圖形的「直播」，即可將預覽內容送到播出畫面。"
           }
         }
       }
@@ -87137,30 +87697,30 @@
         }
       }
     },
-    "With both overlay permissions enabled, the director can show a graphic when it finishes rendering." : {
+    "Enable both overlay switches to see finished graphics automatically. Preview only keeps changes off air until you choose Take Scene or Show on air. Update stream sends future cues directly to Program." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オーバーレイの両方の権限が有効になっている場合、ディレクターはレンダリングが完了した際にグラフィックを表示できます。"
+            "value" : "オーバーレイの両方のスイッチをオンにすると、完成したグラフィックが自動表示されます。「プレビューのみ」ではシーンやグラフィックを手動で本番に送ります。「本番に反映」では以降の指示が直接反映されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启用两个叠加权限后，导演可以在渲染完成后显示图形。"
+            "value" : "打开两个叠加图形开关即可自动显示生成的图形。在“仅预览”模式下，场景和图形需要手动播出。选择“直接更新直播”后，后续指令会直接改变播出画面。"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "啓用兩個疊加權限後，導演可以在渲染完成後顯示圖形。"
+            "value" : "開啟兩個疊加圖形開關即可自動顯示生成的圖形。在「僅預覽」模式下，場景和圖形需要手動播出。選擇「直接更新直播」後，後續指令會直接變更播出畫面。"
           }
         },
         "zh-Hant-TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "啟用兩個疊加許可權後，導演可以在算圖完成後顯示圖形。"
+            "value" : "開啟兩個疊加圖形開關即可自動顯示產生的圖形。在「僅預覽」模式下，場景和圖形需要手動播出。選擇「直接更新直播」後，後續指令會直接變更播出畫面。"
           }
         }
       }
@@ -87939,6 +88499,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在撰寫：%@…"
+          }
+        }
+      }
+    },
+    "Writing graphic" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックを作成中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在编写图形代码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在撰寫圖形代碼"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在撰寫圖形程式碼"
           }
         }
       }

@@ -24,7 +24,10 @@ final class DirectorAgent {
         var graphics: [String]
     }
 
-    var isEnabled = false
+    @ObservationIgnored var settingsChanged: (() -> Void)?
+    var isEnabled = false {
+        didSet { settingsChanged?() }
+    }
     private(set) var working = false
     private(set) var errors: [UUID: String] = [:]
 

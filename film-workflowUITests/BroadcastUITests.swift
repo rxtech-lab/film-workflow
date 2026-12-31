@@ -10,6 +10,7 @@ final class BroadcastUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["RXFILM_BROADCAST_UI_TEST_ROOT"] = root.path
         app.launchArguments = ["-uiTesting", "-skipStartupAuth", "-AppleLanguages", "(en)", "-NSQuitAlwaysKeepsWindows", "NO"]
+        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         app.launch()
         defer { app.terminate() }
         let preview = app.buttons["broadcast.preview"]
@@ -34,9 +35,9 @@ final class BroadcastUITests: XCTestCase {
         capture(window, "Broadcast outputs")
         app.typeKey(.escape, modifierFlags: [])
         app.buttons["Director Settings"].click()
-        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Save to Project"].waitForExistence(timeout: 5))
         capture(window, "Director settings")
-        app.typeKey(.escape, modifierFlags: [])
+        app.buttons["Save to Project"].click()
         app.buttons["broadcast.director.activity"].click()
         XCTAssertTrue(app.buttons["Choose Agent…"].waitForExistence(timeout: 5))
         capture(window, "Director activity")

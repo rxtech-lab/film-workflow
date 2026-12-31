@@ -68,14 +68,19 @@ struct BroadcastDeskView: View {
                     Button("Cancel", role: .cancel) {}
                 }
                 .overlay(alignment: .top) {
-                    if let name = desk.preparing {
+                    let manual = desk.preparing != nil
+                    if manual || desk.director.rendering {
+                        let update = manual ? desk.preparationProgress : desk.directorProgress
                         HStack {
-                            if let progress = desk.progress {
+                            if let progress = update?.fraction {
                                 ProgressView(value: progress).frame(width: 90)
                                 Text(progress, format: .percent.precision(.fractionLength(0))).monospacedDigit()
                             } else { ProgressView().controlSize(.small) }
-                            Text(name)
-                            Button("Cancel") { desk.cancelPreparation() }
+                            Text(update?.status ?? desk.preparing ?? String(localized: "Preparing graphic…"))
+                            Button("Cancel") {
+                                if manual { desk.cancelPreparation() }
+                                else { desk.director.cancelRender() }
+                            }
                         }
                         .padding(.horizontal, 16).padding(.vertical, 10)
                         .glassEffect(.regular, in: .capsule)

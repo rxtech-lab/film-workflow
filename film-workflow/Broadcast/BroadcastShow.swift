@@ -90,11 +90,22 @@ nonisolated struct BroadcastScene: Identifiable, Codable, Equatable, Sendable {
 }
 
 nonisolated struct BroadcastShow: Codable, Equatable, Sendable {
+    // Keep platform-specific choices when a show moves between Mac and iPad.
+    // The keys are stable permission IDs, never display strings or active tickets.
+    struct DirectorSettings: Codable, Equatable, Sendable {
+        var permissions: [String] = []
+        var updatesStreamDirectly = false
+        var agent: String?
+        var models: [String: String]?
+        var useFoundationModels: Bool?
+    }
+
     var scenes = [BroadcastScene(name: "Scene 1")]
     var staged: [BroadcastSource] = []
     var output = BroadcastOutputSettings()
     var overlayArea = BroadcastSource.lowerThird
     var language = Locale.current.identifier
+    var director: DirectorSettings?
 
     // Keep the last cut separate from unpublished edits. Never restore active outputs,
     // live overlays, capture state, transcript or director authorization.

@@ -1,7 +1,7 @@
 import { createArchive, loadLibrary, projectName } from "@/lib/film/northbound";
 
-// All 18 compositions use live MotionSwift ThreeCanvas scenes.
-const revision = "c3cc7d703f1f170042d317127750f41e0501bcf2cefc3c7ebf85479b72ba0d1d";
+// Eleven room compositions use live monitor feeds with MotionSwift 1.6.0 or newer.
+const revision = "1e9f296e39ef38a95cacb5374a2e1b686aa11e8e667ce8e3271eb9eaf41e7581";
 let library: ReturnType<typeof loadLibrary> | undefined;
 
 export async function GET(request: Request) {

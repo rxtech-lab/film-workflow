@@ -2,11 +2,17 @@ import Foundation
 import FoundationModels
 import Observation
 
-enum DirectorPermission: String, CaseIterable {
-    case create = "Create scenes"
-    case change = "Change scenes"
-    case generate = "Generate overlays"
-    case show = "Show overlays"
+nonisolated enum DirectorPermission: String, CaseIterable {
+    case create, change, generate, show
+
+    var title: String {
+        switch self {
+        case .create: String(localized: "Create scenes")
+        case .change: String(localized: "Change scenes")
+        case .generate: String(localized: "Generate overlays")
+        case .show: String(localized: "Show overlays")
+        }
+    }
 }
 
 enum BroadcastGraphicStyle: Equatable {
@@ -73,6 +79,7 @@ final class BroadcastDirector {
         let id = UUID()
         let phrase: String
         var action: String?
+        var failedGraphic: DirectorCue?
     }
 
     // Each grant has its own lifetime. A revocation followed by re-enabling
@@ -83,6 +90,15 @@ final class BroadcastDirector {
         let intent: UUID
     }
     private(set) var grants: [DirectorPermission: UUID] = [:]
+    @ObservationIgnored var settingsChanged: (() -> Void)?
+    var updatesStreamDirectly = false {
+        didSet {
+            guard oldValue != updatesStreamDirectly else { return }
+            // Never promote an earlier preview request when the operator goes live.
+            manualChange()
+            settingsChanged?()
+        }
+    }
     private(set) var paused = true
     private(set) var events: [Event] = []
     private var intent = UUID()
@@ -120,9 +136,14 @@ final class BroadcastDirector {
             if permission == .generate { cancelRender() }
             if permission == .change { decision?.cancel() }
         }
+        settingsChanged?()
     }
 
-    private func cancelRender() {
+    func cancelRender() {
+        if let index = events.firstIndex(where: { $0.id == renderID }), events[index].action == nil {
+            events[index].action = String(localized: "Graphic canceled")
+            recent[.generate] = nil
+        }
         render?.cancel()
         renderID = nil
         render = nil
@@ -256,7 +277,7 @@ final class BroadcastDirector {
         guard let cue = try? await agent.interpret(request, for: last.event.id),
               asking?.id == run, let permission = cue.permission else { return }
         guard let ticket = last.tickets[permission], grants[permission] != nil else {
-            return log("“\(permission.rawValue)” is off", for: last.event)
+            return log("“\(permission.title)” is off", for: last.event)
         }
         guard valid(ticket) else { return log("Skipped because the show changed", for: last.event) }
         _ = perform(cue, key: "agent " + last.event.id.uuidString, event: last.event,
@@ -267,6 +288,20 @@ final class BroadcastDirector {
     }
 
     // MARK: - Cues
+
+    /// Retry the original brief without sending the transcript again. A retry
+    /// never publishes, even if the operator has since enabled direct output.
+    @discardableResult
+    func retryGraphic(_ id: UUID, actions: Actions) -> Task<Void, Never>? {
+        guard !rendering, ticket(.generate) != nil,
+              let index = events.firstIndex(where: { $0.id == id }),
+              let cue = events[index].failedGraphic else { return nil }
+        events[index].failedGraphic = nil
+        events[index].action = nil
+        var tickets = currentTickets()
+        if updatesStreamDirectly { tickets[.show] = nil }
+        return perform(cue, key: "retry " + id.uuidString, event: events[index], tickets: tickets, actions: actions)
+    }
 
     private func perform(_ cue: DirectorCue, key: String, event: Event,
                          tickets: [DirectorPermission: Ticket], actions: Actions) -> Task<Void, Never>? {
@@ -282,20 +317,20 @@ final class BroadcastDirector {
             // A pending graphic for the previous scene may still finish in staging.
             intent = UUID()
             recent[.change] = (key, .now)
-            log("Switched to \(scene.name)")
+            log(updatesStreamDirectly ? "Switched to \(scene.name)" : "Previewing \(scene.name)")
         case .show(let name):
             guard valid(tickets[.show]) else { return nil }
             intent = UUID()
             if actions.display(name, nil) {
                 recent[.show] = (key, .now)
-                log("Showing \(name)")
+                log(updatesStreamDirectly ? "Showing \(name)" : "Previewing \(name)")
             }
         case .dismiss:
             guard valid(tickets[.show]) else { return nil }
             intent = UUID()
             if actions.display(nil, nil) {
                 recent[.show] = (key, .now)
-                log("Dismissed graphic")
+                log(updatesStreamDirectly ? "Dismissed graphic" : "Cleared preview graphic")
             }
         case .generate(let name, let style):
             guard let generate = tickets[.generate] else { return nil }
@@ -327,7 +362,9 @@ final class BroadcastDirector {
                         guard self.valid(show), self.valid(generate), !Task.isCancelled else { return }
                         if actions.ready(item.id) {
                             if self.valid(show), self.valid(generate), !Task.isCancelled,
-                               actions.display(nil, item.id) { log("Showing \(name)") }
+                               actions.display(nil, item.id) {
+                                log(self.updatesStreamDirectly ? "Showing \(name)" : "Previewing \(name)")
+                            }
                             return
                         }
                         try await Task.sleep(for: .milliseconds(50))
@@ -335,6 +372,9 @@ final class BroadcastDirector {
                 } catch {
                     if !Task.isCancelled, self.renderID == event.id {
                         self.recent[.generate] = nil
+                        if let index = self.events.firstIndex(where: { $0.id == event.id }) {
+                            self.events[index].failedGraphic = cue
+                        }
                         log(error.localizedDescription)
                     }
                 }
@@ -356,7 +396,7 @@ final class BroadcastDirector {
                   self.valid(cut), !Task.isCancelled, actions.change(id) else { return }
             self.intent = UUID()
             self.recent[.change] = nil
-            self.log("Switched to \(scene.name)", for: event)
+            self.log(self.updatesStreamDirectly ? "Switched to \(scene.name)" : "Previewing \(scene.name)", for: event)
         }
         return decision
     }

@@ -2,6 +2,39 @@ import XCTest
 
 @MainActor
 final class FilmStudioUITests: XCTestCase {
+    func testDirectorStartsInPreviewAndRemembersTheOutputMode() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        continueAfterFailure = false
+        let name = "Studio " + UUID().uuidString.prefix(5)
+        func tap(_ label: String) {
+            let button = app.buttons[label].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "Missing \(label)")
+            button.tap()
+        }
+        tap("New Film")
+        tap("Live broadcast")
+        let field = app.textFields.firstMatch
+        field.tap()
+        field.typeText(String(name))
+        tap("Save")
+        tap("AI Director")
+        let preview = app.buttons["Preview only"].firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertTrue(preview.isSelected)
+        capture(app, "Director preview")
+        tap("Update stream")
+        tap("Done")
+        tap("Films")
+        tap("Open \(name)")
+        tap("AI Director")
+        let direct = app.buttons["Update stream"].firstMatch
+        XCTAssertTrue(direct.waitForExistence(timeout: 10))
+        XCTAssertTrue(direct.isSelected)
+        capture(app, "Director direct")
+    }
+
     private func openAssistant() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-agent.engine", "apple"]

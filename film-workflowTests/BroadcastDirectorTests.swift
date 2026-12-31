@@ -165,7 +165,7 @@ struct BroadcastDirectorTests {
     }
 
     enum Interruption: CaseIterable {
-        case none, grantShowLate, revokeShow, revokeGenerate, pause, manualChange, switchScene, dismiss
+        case none, grantShowLate, revokeShow, revokeGenerate, pause, manualChange, switchScene, dismiss, enableDirect
     }
 
     @Test(arguments: Interruption.allCases)
@@ -190,6 +190,7 @@ struct BroadcastDirectorTests {
                 director.pause()
                 director.resume()
             case .manualChange: director.manualChange()
+            case .enableDirect: director.updatesStreamDirectly = true
             case .switchScene: director.receive("Switch to Gameplay", actions: show.actions)
             case .dismiss: director.receive("Dismiss overlay", actions: show.actions)
             }
@@ -200,6 +201,27 @@ struct BroadcastDirectorTests {
         #expect(show.displays == (interruption == .none ? ["Maya"] : interruption == .dismiss ? ["Dismissed"] : []))
         #expect(show.cuts.count == (interruption == .switchScene ? 1 : 0))
         #expect(!director.rendering)
+    }
+
+    @Test func retryUsesTheOriginalBriefAndNeverTakesItLive() async throws {
+        let director = BroadcastDirector()
+        director.set(.generate, true)
+        director.set(.show, true)
+        director.resume()
+        let show = Show()
+        var failed = show.actions
+        failed.generate = { _, _ in throw DirectorAgent.Failure(message: "Timed out") }
+        await director.receive("Generate Remotion New Year border", actions: failed)?.value
+        let event = try #require(director.events.first)
+        #expect(event.failedGraphic == .generate("New Year border", .remotion(brief: "New Year border")))
+        director.updatesStreamDirectly = true
+        director.set(.generate, false)
+        #expect(director.retryGraphic(event.id, actions: show.actions) == nil)
+        director.set(.generate, true)
+        await director.retryGraphic(event.id, actions: show.actions)?.value
+        #expect(show.staged.map(\.name) == ["New Year border"])
+        #expect(show.displays.isEmpty)
+        #expect(director.events.first?.failedGraphic == nil)
     }
 
     @Test func revocationDuringReadinessCheckPreventsDisplay() async {
@@ -279,12 +301,19 @@ struct DirectorAgentTests {
         private let lock = NSLock()
         private var replies: [String]
         private var sent: [AgentSendRequest] = []
+        private let deltaDelay: Duration
+        private let chunkSize: Int
+        private let finishDelay: Duration
         var requests: [AgentSendRequest] { lock.withLock { sent } }
         /// Runs on the main actor once the answer is on its way.
         let during: @MainActor @Sendable () -> Void
 
-        init(_ replies: [String], during: @escaping @MainActor @Sendable () -> Void = {}) {
+        init(_ replies: [String], deltaDelay: Duration = .zero, chunkSize: Int = 1, finishDelay: Duration = .zero,
+             during: @escaping @MainActor @Sendable () -> Void = {}) {
             self.replies = replies
+            self.deltaDelay = deltaDelay
+            self.chunkSize = chunkSize
+            self.finishDelay = finishDelay
             self.during = during
         }
 
@@ -298,12 +327,49 @@ struct DirectorAgentTests {
                 return replies.isEmpty ? #"{"action":"none"}"# : replies.removeFirst()
             }
             return AsyncStream { continuation in
-                Task { @MainActor in
+                let task = Task { @MainActor in
                     during()
-                    for piece in reply { continuation.yield(.textDelta(String(piece))) }
+                    var remaining = reply[...]
+                    while !remaining.isEmpty {
+                        if deltaDelay > .zero { try await Task.sleep(for: deltaDelay) }
+                        continuation.yield(.textDelta(String(remaining.prefix(chunkSize))))
+                        remaining = remaining.dropFirst(chunkSize)
+                    }
                     continuation.yield(.turnEnded(TurnResult()))
+                    if finishDelay > .zero { try await Task.sleep(for: finishDelay) }
                     continuation.finish()
                 }
+                continuation.onTermination = { _ in task.cancel() }
+            }
+        }
+    }
+
+    @Test func activeCompositionOutlivesTheIdleTimeoutAndDoesNotWaitForTeardown() async throws {
+        let reply = Self.drawing.replacingOccurrences(of: "GOAL", with: "进球")
+        let client = ScriptedClient([reply], deltaDelay: .milliseconds(60), chunkSize: 80, finishDelay: .seconds(5))
+        let agent = DirectorAgent(client: client)
+        var received: [Int] = []
+        let answer = try await agent.complete(instructions: DirectorComposition.instructions, prompt: "Draw a scoreboard",
+                                              timeout: .milliseconds(350), maximumDuration: .seconds(3)) {
+            received.append($0)
+        }
+        #expect(answer == reply)
+        #expect(received.last == reply.utf8.count)
+        let composition = try await DirectorComposition.read(answer)
+        #expect(composition.frames == 18 && composition.source.contains("进球"))
+    }
+
+    @Test func stalledAndEndlessGenerationsAreBounded() async throws {
+        for stalled in [true, false] {
+            let client = ScriptedClient([String(repeating: "x", count: 50)],
+                                        deltaDelay: stalled ? .seconds(4) : .milliseconds(20))
+            let agent = DirectorAgent(client: client)
+            do {
+                _ = try await agent.complete(instructions: "Test", prompt: "Draw",
+                                             timeout: .milliseconds(200), maximumDuration: .milliseconds(500))
+                Issue.record("A stalled or overlong generation succeeded")
+            } catch let error as DirectorAgent.Failure {
+                #expect(error.message.contains(stalled ? "stopped responding" : "time limit"))
             }
         }
     }
@@ -344,7 +410,7 @@ struct DirectorAgentTests {
         await director.receive("写着呃生日快乐。", actions: screen.actions)?.value
         try await settle(director)
         #expect(screen.displays == ["生日快乐"])
-        #expect(director.events.first?.action == "Showing 生日快乐")
+        #expect(director.events.first?.action == "Previewing 生日快乐")
         // The second question carries the first line, and neither can use a tool.
         #expect(client.requests.last?.prompt.contains("能不能给我加一点文字在屏幕上") == true)
         #expect(client.requests.allSatisfy { $0.allowedTools == [] && $0.mcpServers.isEmpty })
@@ -512,6 +578,7 @@ struct DirectorAgentTests {
         }
         desk.take()
         #expect(desk.canStart)
+        desk.director.updatesStreamDirectly = true
         desk.director.resume()
         desk.director.set(.generate, true)
         desk.director.set(.show, true)

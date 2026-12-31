@@ -235,10 +235,22 @@ struct MobileBroadcastView: View {
             if !desk.show.staged.isEmpty {
                 Section("Graphics") {
                     ForEach(desk.show.staged) { item in
-                        Button(item.name) { desk.display(desk.liveOverlay?.id == item.id ? nil : item) }
-                            .disabled(!desk.canStart || desk.issues[item.id] != nil)
+                        let showing = desk.liveOverlay?.id == item.id
+                        let previewing = desk.previewGraphic == item.id
+                        Menu {
+                            Button(previewing ? "Clear Preview" : "Preview") {
+                                desk.chooseLayer(previewing ? nil : item.id, staged: true)
+                            }
+                            Button(showing ? "Dismiss" : "Show on air") { desk.display(showing ? nil : item) }
+                                .disabled(!showing && (!desk.canStart || desk.issues[item.id] != nil))
+                        } label: {
+                            Label(item.name, systemImage: showing ? "dot.radiowaves.left.and.right" :
+                                    (previewing ? "eye" : item.kind.icon))
+                        }
                     }
                 }
+                .sensoryFeedback(.selection, trigger: desk.previewGraphic)
+                .sensoryFeedback(.impact, trigger: desk.liveOverlay?.id)
             }
         }
     }

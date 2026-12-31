@@ -42,7 +42,8 @@ final class DirectorAgent {
     private(set) var backend: AgentBackend?
     private(set) var turns: [UUID: Turn] = [:]
     private(set) var working = false
-    private let defaults: UserDefaults
+    private(set) var models: [String: String] = [:]
+    @ObservationIgnored var settingsChanged: (() -> Void)?
     private let fixed: (any AgentClient)?
     private(set) var configurationID = UUID()
     private var prepared: (client: any AgentClient, effort: String?)?
@@ -50,10 +51,14 @@ final class DirectorAgent {
 
     /// - Parameter client: Replaces the chosen engine in tests.
     init(defaults: UserDefaults = .standard, client: (any AgentClient)? = nil) {
-        self.defaults = defaults
         fixed = client
+        // Migrate the old choice for shows without project preferences. Never
+        // write one show's choices back to the defaults for another show.
         if let saved = defaults.string(forKey: "broadcast.director.agent") {
             backend = AgentBackend(rawValue: saved).flatMap { Self.engines.contains($0) ? $0 : nil }
+            if let backend {
+                models[saved] = defaults.string(forKey: "broadcast.director.model.\(backend.rawValue)")
+            }
         } else if AgentBackendAvailability.shared.isAppleIntelligenceAvailable {
             // Free and on this Mac. Sending speech elsewhere is always a choice.
             backend = .appleIntelligence
@@ -64,7 +69,14 @@ final class DirectorAgent {
     var label: String { fixed?.displayName ?? backend?.engineLabel ?? "Spoken commands only" }
 
     func model(for backend: AgentBackend) -> String {
-        defaults.string(forKey: "broadcast.director.model.\(backend.rawValue)") ?? ""
+        models[backend.rawValue] ?? ""
+    }
+
+    func restore(_ settings: BroadcastShow.DirectorSettings) {
+        guard let saved = settings.agent else { return }
+        models = settings.models ?? [:]
+        let backend = Self.engines.first { $0.rawValue == saved }
+        choose(backend, model: backend.map { model(for: $0) } ?? "")
     }
 
     func choose(_ backend: AgentBackend?, model: String) {
@@ -72,9 +84,9 @@ final class DirectorAgent {
             configurationID = UUID()
         }
         self.backend = backend
-        defaults.set(backend?.rawValue ?? "none", forKey: "broadcast.director.agent")
-        if let backend { defaults.set(model, forKey: "broadcast.director.model.\(backend.rawValue)") }
+        if let backend { models[backend.rawValue] = model.isEmpty ? nil : model }
         prepared = nil
+        settingsChanged?()
     }
 
     func forget(except events: Set<UUID>) { turns = turns.filter { events.contains($0.key) } }
@@ -157,10 +169,10 @@ final class DirectorAgent {
 
     // Keep design code out of the spoken transcript. Both turns use the selected
     // model with the same no-tools policy, each in a fresh thread.
-    func complete(instructions: String, prompt: String, timeout: Duration, event: UUID? = nil) async throws -> String {
+    func complete(instructions: String, prompt: String, timeout: Duration, maximumDuration: Duration? = nil,
+                  event: UUID? = nil, onBytes: @escaping (Int) -> Void = { _ in }) async throws -> String {
         try Task.checkCancellation()
         let configuration = configurationID
-        var output = ""
         let folder = try Self.workingDirectory()
         var model = backend.map { self.model(for: $0) } ?? ""
         if model.isEmpty, let backend { model = backend.model(config: try? AppConfig.loadFromKeychain()) }
@@ -173,40 +185,76 @@ final class DirectorAgent {
             permissions: DenyAllPermissions(), allowedTools: [],
             disallowedTools: AgentToolPolicy.builtInTools, maxToolIterations: 1
         )
-        var timedOut = false
-        let watchdog = Task {
-            try await Task.sleep(for: timeout)
-            timedOut = true
-            await client.cancel(turn: send.turnID)
-        }
-        defer { watchdog.cancel() }
-        try await withTaskCancellationHandler {
+        // Short cues have a fixed deadline. A full composition can take longer
+        // while it is actively streaming. Still bound a runaway response.
+        let start = ContinuousClock.now
+        let deadline = start + (maximumDuration ?? timeout)
+        var lastActivity = start
+        let reader = Task { @MainActor in
+            try Task.checkCancellation()
+            var output = ""
+            var bytes = 0
             for await item in client.send(send) {
+                try Task.checkCancellation()
                 switch item {
                 case .textDelta(let text):
-                    output += text
-                    if output.utf8.count > 65_536 {
-                        await client.cancel(turn: send.turnID)
+                    guard !text.isEmpty else { continue }
+                    lastActivity = .now
+                    bytes += text.utf8.count
+                    if bytes > 65_536 {
+                        Task { await client.cancel(turn: send.turnID) }
                         throw Failure(message: "The agent’s answer was too long.")
                     }
+                    output += text
+                    onBytes(bytes)
                     if let event { turns[event]?.output += text }
+                case .thinkingDelta(let text) where !text.isEmpty:
+                    lastActivity = .now
                 case .failed(let error):
-                    if timedOut { throw Failure(message: "\(label) took too long to answer.") }
                     if error == .cancelled { throw CancellationError() }
                     throw Failure(message: error.description)
-                case .turnEnded(let result) where result.isError:
+                case .turnEnded(let result):
+                    // Completion precedes CLI teardown, which can itself stall.
+                    if !result.isError { return output }
                     let detail = event == nil ? "" : output
                     throw Failure(message: detail.isEmpty ? "\(label) couldn’t answer." : detail)
                 default: break
                 }
             }
+            try Task.checkCancellation()
+            return output
+        }
+        var timeoutFailure: Failure?
+        let watchdog = Task { @MainActor in
+            while true {
+                try await Task.sleep(until: min(deadline, lastActivity + timeout), clock: .continuous)
+                let now = ContinuousClock.now
+                guard now >= deadline || now - lastActivity >= timeout else { continue }
+                let message = if event != nil {
+                    "\(label) timed out interpreting the cue."
+                } else if now >= deadline {
+                    "\(label) reached the graphic generation time limit. Try a simpler design."
+                } else {
+                    "\(label) stopped responding while writing the graphic."
+                }
+                timeoutFailure = Failure(message: message)
+                // End our wait even if the provider ignores its cancellation.
+                reader.cancel()
+                await client.cancel(turn: send.turnID)
+                return
+            }
+        }
+        defer { watchdog.cancel() }
+        let result = await withTaskCancellationHandler {
+            await reader.result
         } onCancel: {
+            reader.cancel()
             Task { await client.cancel(turn: send.turnID) }
         }
         try Task.checkCancellation()
-        if timedOut { throw Failure(message: "\(label) took too long to answer.") }
         guard configuration == configurationID else { throw CancellationError() }
-        return output
+        if let timeoutFailure { throw timeoutFailure }
+        return try result.get()
     }
 
     // MARK: - Prompt and reply

@@ -48,14 +48,40 @@ struct BroadcastDeskTests {
         desk.director.set(.change, true)
         desk.update()
         desk.hear("Switch to Highlights")
-        #expect(desk.program.name == "Highlights")
+        #expect(!desk.director.updatesStreamDirectly)
+        #expect(desk.edited.name == "Highlights")
+        #expect(desk.program == original)
         #expect(desk.liveOverlay == nil)
         #expect(desk.show.staged.count == 1)
         desk.director.set(.show, true)
         desk.show.overlayArea = CGRect(x: 0.3, y: 0.3, width: 0.35, height: 0.2)
         desk.hear("Show overlay Maya.")
+        #expect(desk.previewGraphic == graphic.id)
+        #expect(desk.program == original)
+        desk.hear("Hide overlay")
+        #expect(desk.previewGraphic == nil)
+        desk.director.updatesStreamDirectly = true
+        #expect(desk.program == original)
+        desk.hear("Switch to Highlights")
+        #expect(desk.program.name == "Highlights")
+        desk.hear("Show overlay Maya.")
         #expect(desk.liveOverlay?.frame == desk.show.overlayArea)
         #expect(desk.liveOverlay?.id == graphic.id)
+        let live = desk.program
+        desk.director.updatesStreamDirectly = false
+        desk.director.set(.generate, true)
+        desk.hear("Generate overlay Welcome")
+        try await eventually { !desk.director.rendering }
+        #expect(desk.currentLayer?.name == "Welcome")
+        #expect(desk.program == live)
+        desk.hear("Hide overlay")
+        #expect(desk.previewGraphic == nil && desk.program == live)
+        desk.director.updatesStreamDirectly = true
+        desk.hear("Hide overlay")
+        #expect(desk.liveOverlay == nil)
+        desk.director.set(.create, false)
+        desk.show.language = "zh_CN"
+        desk.director.agent?.choose(.codex, model: "project-model")
         desk.show.output.destination = .custom
         desk.show.output.customURL = "rtmps://example.invalid/show"
         let saved = desk.show
@@ -65,9 +91,43 @@ struct BroadcastDeskTests {
         #expect(fresh.loadFailure == nil)
         #expect(fresh.show == saved)
         #expect(!fresh.running && !fresh.outputs.isActive && fresh.liveOverlay == nil)
-        #expect(fresh.director.grants.isEmpty && fresh.director.paused && fresh.director.events.isEmpty)
+        #expect(Set(fresh.director.grants.keys) == [.change, .show, .generate])
+        #expect(fresh.director.paused && fresh.director.events.isEmpty)
+        #expect(fresh.director.ticket(.show) == nil)
+        #expect(fresh.director.updatesStreamDirectly)
+        #expect(fresh.director.agent?.backend == .codex)
+        #expect(fresh.director.agent?.model(for: .codex) == "project-model")
         #expect(!fresh.speech.listening)
         await reopened.close()
+    }
+
+    @Test func previewWorksBeforeFirstCutAndPreferencesStayInTheirProject() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).flowcycut")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let project = try ProjectDocument.create(at: url, mode: .streaming)
+        let defaults = try #require(UserDefaults(suiteName: UUID().uuidString))
+        defaults.set("codex", forKey: "broadcast.director.agent")
+        defaults.set("prior-model", forKey: "broadcast.director.model.codex")
+        defer { defaults.removeObject(forKey: "broadcast.director.agent"); defaults.removeObject(forKey: "broadcast.director.model.codex") }
+        let desk = BroadcastDesk(document: project, agent: DirectorAgent(defaults: defaults))
+        project.broadcastDesk = desk
+        #expect(desk.director.grants.isEmpty && !desk.director.updatesStreamDirectly)
+        #expect(desk.director.agent?.model(for: .codex) == "prior-model")
+        desk.director.agent?.choose(nil, model: "")
+        desk.start()
+        desk.director.set(.generate, true)
+        desk.director.set(.show, true)
+        desk.director.resume()
+        desk.hear("Generate overlay Welcome")
+        try await eventually { !desk.director.rendering }
+        #expect(desk.previewGraphic != nil && desk.currentLayer?.name == "Welcome")
+        #expect(desk.show.lastCut == nil && desk.liveOverlay == nil)
+        desk.save()
+        let restored = BroadcastDesk(document: project, agent: DirectorAgent(defaults: defaults))
+        #expect(restored.director.agent?.backend == nil)
+        #expect(DirectorAgent(defaults: defaults).backend == .codex)
+        #expect(DirectorAgent(defaults: defaults).model(for: .codex) == "prior-model")
+        await project.close()
     }
 
     @Test("Scene changes during a copy keep the import in the original scene")

@@ -31,7 +31,7 @@ struct DirectorActivityView: View {
                             Text(speech.partial).foregroundStyle(.secondary)
                         }
                         ForEach(director.events) { event in
-                            entry(event, turn: director.agent?.turns[event.id], rendering: director.renderID == event.id)
+                            entry(event, turn: director.agent?.turns[event.id])
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,7 +43,7 @@ struct DirectorActivityView: View {
         .accessibilityIdentifier("broadcast.director.activity.content")
     }
 
-    private func entry(_ event: BroadcastDirector.Event, turn: DirectorAgent.Turn?, rendering: Bool) -> some View {
+    private func entry(_ event: BroadcastDirector.Event, turn: DirectorAgent.Turn?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(event.phrase).fontWeight(.medium).textSelection(.enabled)
             if let turn {
@@ -60,7 +60,7 @@ struct DirectorActivityView: View {
                     Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).textSelection(.enabled)
                 }
             }
-            DirectorOutcome(action: event.action, rendering: rendering)
+            DirectorOutcome(desk: desk, event: event)
         }
         .font(.callout)
     }
@@ -68,14 +68,31 @@ struct DirectorActivityView: View {
 
 /// The result of one sentence, shared by the panel and the popover.
 struct DirectorOutcome: View {
-    let action: String?
-    let rendering: Bool
+    let desk: BroadcastDesk
+    let event: BroadcastDirector.Event
 
     var body: some View {
-        if let action {
+        if let action = event.action, event.failedGraphic != nil {
+            Label(action, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).textSelection(.enabled)
+            Button("Retry off air") { desk.retryGraphic(event.id) }
+                .controlSize(.small)
+                .disabled(desk.director.rendering || desk.director.ticket(.generate) == nil)
+        } else if let action = event.action {
             Label(action, systemImage: "arrow.turn.down.right").foregroundStyle(.secondary)
-        } else if rendering {
-            Label("Preparing graphic…", systemImage: "hourglass").foregroundStyle(.secondary)
+        } else if desk.director.renderID == event.id {
+            Label(desk.directorProgress?.status ?? String(localized: "Preparing graphic…"), systemImage: "hourglass")
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension RenderProgress {
+    var status: String {
+        switch stage {
+        case .starting: detail ?? String(localized: "Preparing graphic…")
+        case .bundling, .gettingCompositions: String(localized: "Compiling graphic…")
+        case .rendering: String(localized: "Rendering graphic…")
+        case .encoding: String(localized: "Encoding graphic…")
         }
     }
 }

@@ -33,10 +33,13 @@ const counts = execFileSync("sqlite3", ["-readonly", path, `
                      AND ZCOMPOSITIONSOURCE NOT LIKE '%staticFile(%'
                      AND ZCOMPOSITIONSOURCE NOT LIKE '%<Video%'
                      AND ZCOMPOSITIONSOURCE NOT LIKE '%<OffthreadVideo%'
+                    THEN 1 END),
+         count(CASE WHEN ZCOMPOSITIONSOURCE LIKE '%<RenderTexture %'
+                     AND ZCOMPOSITIONSOURCE LIKE '%emissiveShader=%'
                     THEN 1 END)
   FROM ZREMOTIONPROJECT;`], { encoding: "utf8" }).trim();
-if (counts !== "2|0|18|18") {
-  throw new Error("Expected two sequences and 18 live MotionSwift ThreeCanvas scenes without SVG or imported footage");
+if (counts !== "2|0|18|18|11") {
+  throw new Error("Expected two sequences and 18 editable ThreeCanvas scenes, including 11 with live monitor feeds");
 }
 const revision = digest(data);
 console.log("Northbound revision", revision);

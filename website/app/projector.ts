@@ -39,7 +39,7 @@ export class Projector {
   private budget = matchMedia("(pointer: coarse)").matches ? 2 : 0;
   private late = 0;
 
-  constructor(private host: HTMLElement, private style: Pick<Stage, "font" | "translate">, private signal: AbortSignal) {
+  constructor(private host: HTMLElement, private style: Pick<Stage, "font" | "translate" | "caption">, private signal: AbortSignal) {
     const canvas = document.createElement("canvas");
     this.notes.hidden = true;
     host.replaceChildren(canvas, this.notes);
@@ -52,7 +52,12 @@ export class Projector {
       this.stamp++;
     }).catch(this.fail);
     // The scenes still play if the words cannot be drawn.
-    import("@motionswift/wasm").then(wasm => { this.wasm = wasm; this.stamp++; }).catch(console.error);
+    import("@motionswift/wasm").then(wasm => {
+      if (signal.aborted) return;
+      this.wasm = wasm;
+      this.host.dataset.annotations = "";
+      this.stamp++;
+    }).catch(console.error);
   }
 
   private close() {
@@ -62,6 +67,7 @@ export class Projector {
     this.world = undefined;
     this.showing = false;
     delete this.host.dataset.showing;
+    delete this.host.dataset.annotations;
   }
   /** Leaves the still behind the film to stand in for it. */
   private fail = (error: unknown) => {
@@ -101,7 +107,12 @@ export class Projector {
     const started = performance.now();
     this.busy = true;
     this.write(layers, stage).then(() => { this.notes.hidden = false; }).catch(error => {
-      if (!this.signal.aborted) { console.error(error); this.wasm = undefined; this.notes.hidden = true; }
+      if (!this.signal.aborted) {
+        console.error(error);
+        this.wasm = undefined;
+        this.notes.hidden = true;
+        delete this.host.dataset.annotations;
+      }
     }).finally(() => {
       // Leave some of the main thread free, so words drop frames before scrolling does.
       const done = performance.now();

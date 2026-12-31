@@ -10,8 +10,21 @@ struct MobileDirectorSheet: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
+        @Bindable var director = desk.director
         NavigationStack {
             Form {
+                Section {
+                    Picker("Director output", selection: $director.updatesStreamDirectly) {
+                        Text("Preview only").tag(false)
+                        Text("Update stream").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .sensoryFeedback(.selection, trigger: director.updatesStreamDirectly)
+                } footer: {
+                    Text(director.updatesStreamDirectly
+                         ? "Future scene and overlay cues go directly to Program, including recordings."
+                         : "Use Take or Show on air to send preview changes to Program.")
+                }
                 Section {
                     if let agent = desk.director.agent {
                         Toggle("Apple Foundation Models", isOn: Binding(get: { agent.isEnabled }, set: { value in
@@ -44,13 +57,17 @@ struct MobileDirectorSheet: View {
                 } footer: {
                     Text("Only program audio is transcribed. Take a scene with a microphone to use voice cues. No cloud fallback.")
                 }
-                Section("Allow the director to") {
+                Section {
                     ForEach(DirectorPermission.allCases, id: \.self) { item in
-                        Toggle(item.rawValue, isOn: Binding(get: { desk.director.grants[item] != nil }, set: { value in
+                        Toggle(item.title, isOn: Binding(get: { desk.director.grants[item] != nil }, set: { value in
                             desk.director.set(item, value)
                             desk.update()
                         }))
                     }
+                } header: {
+                    Text("Allow the director to")
+                } footer: {
+                    Text("This project remembers these settings. Listening starts paused.")
                 }
                 Section("Cue") {
                     TextField("Type a cue", text: $cue)

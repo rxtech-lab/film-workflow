@@ -3,6 +3,7 @@ import { frameAt, reels, type Shot } from "../cues";
 import type { Stage } from "../stage";
 import { Engine, type Place, target } from "./engine";
 import { aim, viewOf } from "./poses";
+import { feedSize, monitorFrame } from "./monitor";
 import { places, type Feeds, type PlaceName } from "./room";
 
 /** What is on screen: one shot, or a dissolve or wipe from one to another. */
@@ -11,16 +12,14 @@ export interface Cut { under: Shot; over?: Shot; mixed: number; wiped?: boolean 
 const isPlace = (shot: Shot): shot is PlaceName => (places as readonly Shot[]).includes(shot);
 /** Shown in full, a place is framed exactly as a screen in the room shows it when the camera is up close. */
 const PLACE_ZOOM = 1.03;
-const FEED = { width: 960, height: 540 };
-const exposures: Record<PlaceName, number> = { coast: 1.3, shore: 1.3, road: 1.22, rain: 1.5, beacon: 1.85 };
 
 /** Every scene of the movie, live. Scenes are built one after another while the page is in use. */
 export class World {
   private engine: Engine;
   private ready = new Map<string, Place>();
   private building?: Promise<void>;
-  private images = Object.fromEntries(places.map(name => [name, target(FEED.width, FEED.height, 4, true)])) as Record<PlaceName, WebGLRenderTarget>;
-  private feeds = Object.fromEntries(places.map(name => [name, { texture: this.images[name].texture, exposure: exposures[name] }])) as Feeds;
+  private images = Object.fromEntries(places.map(name => [name, target(feedSize.width, feedSize.height, 4, true)])) as Record<PlaceName, WebGLRenderTarget>;
+  private feeds = Object.fromEntries(places.map(name => [name, this.images[name].texture])) as Feeds;
   private cameras = [0, 1, 2].map(() => new PerspectiveCamera(35, 1, 0.1, 5000));
   private turn = 0;
   private gone = false;
@@ -86,7 +85,7 @@ export class World {
       const place = this.ready.get(name);
       if (!place) return;
       // Between its own scenes, the drive plays on the monitors as a loop.
-      const g = name === "road" ? t * 0.07 % 1 : frameAt(name, at), stage = { region: { x: 0, y: 0, ...FEED }, ...FEED, tall: false };
+      const g = monitorFrame(name, at, t), stage = { region: { x: 0, y: 0, ...feedSize }, ...feedSize, tall: false };
       this.engine.picture({ place, camera: aim(this.cameras[2], viewOf(name, g, false), stage), f: g }, t, this.images[name]);
     };
     if (close) draw(close);

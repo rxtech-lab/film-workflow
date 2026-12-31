@@ -8,7 +8,7 @@ struct DirectorPanel: View {
     @State private var showingActivity = false
 
     var body: some View {
-        let director = desk.director
+        @Bindable var director = desk.director
         DeskPanel(title: "AI Director") {
             Button(action: settings) {
                 Image(systemName: "slider.horizontal.3").frame(width: 24, height: 24).contentShape(Rectangle())
@@ -21,13 +21,21 @@ struct DirectorPanel: View {
             .disabled(!desk.running).controlSize(.small).buttonBorderShape(.capsule)
             .accessibilityIdentifier("broadcast.director")
         } content: {
-            VStack(spacing: 6) {
+            Picker("Director output", selection: $director.updatesStreamDirectly) {
+                Text("Preview only").tag(false)
+                Text("Update stream").tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden()
+            .accessibilityIdentifier("broadcast.director.output")
+            .help("Update stream sends future scene and overlay cues directly to Program, including recordings.")
+            .padding(.horizontal, DeskMetrics.panelInset).padding(.bottom, 6)
+            VStack(spacing: 4) {
                 ForEach(DirectorPermission.allCases, id: \.self) { permission in
                     Toggle(isOn: Binding(get: { director.grants[permission] != nil }, set: {
                         director.set(permission, $0)
                         desk.update()
                     })) {
-                        Text(permission.rawValue).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(permission.title).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .toggleStyle(.switch).controlSize(.small)
                 }
@@ -43,7 +51,8 @@ struct DirectorPanel: View {
     /// Names the agent, says what it is doing, and opens its live answers.
     private var activity: some View {
         let agent = desk.director.agent
-        let failed = !(agent?.working ?? false) && desk.director.events.first.flatMap { agent?.turns[$0.id]?.error } != nil
+        let latest = desk.director.events.first
+        let failed = latest?.failedGraphic != nil || latest.flatMap { agent?.turns[$0.id]?.error } != nil
         return Button { showingActivity = true } label: {
             HStack(spacing: 8) {
                 if agent?.working == true { ProgressView().controlSize(.mini).frame(width: 16) }
@@ -94,7 +103,7 @@ struct DirectorPanel: View {
                     ForEach(director.events) { event in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(event.phrase).textSelection(.enabled)
-                            DirectorOutcome(action: event.action, rendering: director.renderID == event.id)
+                            DirectorOutcome(desk: desk, event: event)
                         }
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
@@ -132,7 +141,7 @@ struct DirectorSettings: View {
     }
 
     var body: some View {
-        DeskForm(title: "Director", action: "Save", height: 540) {
+        DeskForm(title: String(localized: "Director Settings"), action: String(localized: "Save to Project"), height: 620) {
             desk.director.manualChange()
             let restart = desk.show.language != language && !desk.director.paused
             desk.show.language = language
@@ -167,6 +176,7 @@ struct DirectorSettings: View {
                     }
                 }
             } footer: {
+                Text("This project remembers the agent, output mode and permissions. Listening starts paused.")
                 if let engine {
                     Text(engine.requiresNetwork ? "Gets a transcript of everything said on air, and uses your plan."
                          : "Runs on this Mac. Just say what you want on screen.")
@@ -198,10 +208,10 @@ struct DirectorSettings: View {
     private var commands: some View {
         Form {
             Section {
-                Text("“Create scene Highlights” copies the preview off air.\n“Switch to Gameplay” takes a ready scene.\n“Generate overlay Maya” prepares a PNG.\n“Introduce Maya” prepares an animated name.\n“Show overlay Maya” and “Hide overlay” control a staged graphic.")
+                Text("“Create scene Highlights” copies the preview off air.\n“Switch to Gameplay” selects a ready scene.\n“Generate overlay Maya” prepares a PNG.\n“Introduce Maya” prepares an animated name.\n“Show overlay Maya” and “Hide overlay” control a staged graphic.")
                 Text("With an agent selected, say “Generate Remotion” followed by a description, or ask for an animation in your own words.")
             } footer: {
-                Text("With both overlay permissions enabled, the director can show a graphic when it finishes rendering.")
+                Text("Enable both overlay switches to see finished graphics automatically. Preview only keeps changes off air until you choose Take Scene or Show on air. Update stream sends future cues directly to Program.")
             }
         }
         .formStyle(.grouped).navigationTitle("Voice Commands")
@@ -260,7 +270,7 @@ private struct TextPositionPicker: View {
         }
         .background(.primary.opacity(0.06), in: .rect(cornerRadius: 12))
         .aspectRatio(16 / 9, contentMode: .fit)
-        .frame(height: 150)
+        .frame(height: 132)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
     }

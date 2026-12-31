@@ -45,9 +45,19 @@ enum BroadcastGraphics {
         var retry = false
         while true {
             guard configuration == agent.configurationID else { throw CancellationError() }
+            let phase = retry ? String(localized: "Correcting graphic") : String(localized: "Writing graphic")
+            progress(.init(stage: .starting, detail: phase))
+            var reported = 0
             let answer = try await agent.complete(instructions: DirectorComposition.instructions, prompt: prompt,
-                                                  timeout: .seconds(120))
+                                                  timeout: .seconds(120), maximumDuration: .seconds(480)) { bytes in
+                // Avoid redrawing the desk for every token.
+                guard reported == 0 || bytes - reported >= 256 else { return }
+                reported = bytes
+                let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+                progress(.init(stage: .starting, detail: "\(phase) · \(size)"))
+            }
             do {
+                progress(.init(stage: .starting, detail: String(localized: "Checking graphic…")))
                 let design = try await DirectorComposition.read(answer)
                 try Task.checkCancellation()
                 return try await render(name, source: design.source, frames: design.frames, brief: brief,

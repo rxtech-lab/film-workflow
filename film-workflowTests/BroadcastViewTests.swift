@@ -28,6 +28,22 @@ struct BroadcastViewTests {
         try await settle()
         let desk = try #require(document.broadcastDesk)
         #expect(!desk.running && !desk.outputs.isActive && desk.director.paused)
+        func outputPicker(_ view: NSView) -> NSSegmentedControl? {
+            if let picker = view as? NSSegmentedControl, picker.segmentCount == 2,
+               picker.label(forSegment: 1) == "Update stream" { return picker }
+            return view.subviews.lazy.compactMap(outputPicker).first
+        }
+        let content = try #require(window.contentView)
+        let output = try #require(outputPicker(content))
+        #expect(output.label(forSegment: 0) == "Preview only" && output.selectedSegment == 0)
+        output.selectedSegment = 1
+        #expect(output.sendAction(output.action, to: output.target))
+        try await settle()
+        #expect(desk.director.updatesStreamDirectly)
+        output.selectedSegment = 0
+        #expect(output.sendAction(output.action, to: output.target))
+        try await settle()
+        #expect(!desk.director.updatesStreamDirectly)
         try press("broadcast.preview", in: window)
         for _ in 0..<100 where !desk.ready(desk.edited) || desk.editImage == nil {
             try await Task.sleep(for: .milliseconds(50))
@@ -44,7 +60,15 @@ struct BroadcastViewTests {
         #expect(desk.edited == show.scenes[1])
         #expect(desk.previewGraphic == show.staged[0].id)
         #expect(desk.liveOverlay == nil)
+        desk.chooseLayer(nil)
+        desk.director.set(.generate, true)
+        desk.director.set(.show, true)
+        desk.director.resume()
+        desk.hear("Show graphic Alex Rivera")
+        try await settle()
+        #expect(desk.previewGraphic == show.staged[0].id && desk.liveOverlay == nil)
         try snapshot(window, name: "desk")
+        desk.director.pause()
         try press("Show on air", in: window)
         try await settle()
         #expect(desk.liveOverlay == show.staged[0])

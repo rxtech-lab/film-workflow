@@ -35,6 +35,7 @@ export interface Stage {
   tall: boolean;
   font: string;
   translate: (key: string) => string;
+  caption: { words: string[]; spaced: boolean };
 }
 
 /** The whole canvas. */

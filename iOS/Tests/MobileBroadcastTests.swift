@@ -27,6 +27,17 @@ final class MobileBroadcastTests: XCTestCase {
         XCTAssertEqual(restored.edited.sources, desk.edited.sources)
         XCTAssertFalse(restored.outputs.isActive)
         XCTAssertEqual(restored.director.agent?.isEnabled, false)
+        XCTAssertFalse(restored.director.updatesStreamDirectly)
+        restored.director.agent?.isEnabled = true
+        restored.director.set(.show, true)
+        restored.director.updatesStreamDirectly = true
+        restored.save()
+        let saved = BroadcastDesk(document: reopened)
+        XCTAssertEqual(saved.director.agent?.isEnabled, true)
+        XCTAssertTrue(saved.director.updatesStreamDirectly)
+        XCTAssertNotNil(saved.director.grants[.show])
+        XCTAssertTrue(saved.director.paused)
+        XCTAssertNil(saved.director.ticket(.show))
     }
 
     func testRecordingProgramToLocalMovie() async throws {

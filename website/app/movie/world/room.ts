@@ -7,31 +7,27 @@ import { detailed, lit, matte } from "./materials";
 import { boulder, box, car, contact, lathe, lighthouse, put, rod, studio, traveler } from "./models";
 import { airScreen, bigScreen, castAt, deskScreens, micAt, second, tile } from "./poses";
 import { rgb } from "./sky";
+import { feedEmission, feedUniforms, monitorSettings, roomExposure } from "./monitor";
 
 export const places = ["coast", "shore", "road", "rain", "beacon"] as const satisfies readonly Shot[];
 export type PlaceName = (typeof places)[number];
-/** A live picture of each place, and the exposure it is meant to be seen at. */
-export type Feeds = Record<PlaceName, { texture: Texture; exposure: number }>;
-
-const EXPOSURE = 1.35;
-/** What to keep when a picture is cropped, across its width. */
-const middles: Record<PlaceName, number> = { coast: 0.62, shore: 0.55, road: 0.52, rain: 0.52, beacon: 0.62 };
+export type Feeds = Record<PlaceName, Texture>;
 
 /** A lit picture behind glass. */
 class Screen {
   readonly mesh: Mesh;
   private uniforms = { uFeed: { value: null as Texture | null }, uCrop: { value: new Vector4(0, 0, 1, 1) }, uPower: { value: 1 } };
   constructor(private feeds: Feeds) {
-    const glass = detailed(matte([0.004, 0.004, 0.005], 0.09), "totalEmissiveRadiance = min(texture2D(uFeed, uCrop.xy + vAt * uCrop.zw).rgb, vec3(30.0)) * uPower;", this.uniforms, undefined, "uniform sampler2D uFeed; uniform vec4 uCrop; uniform float uPower;");
+    const glass = detailed(matte([0.004, 0.004, 0.005], 0.09), feedEmission, this.uniforms, undefined, feedUniforms);
     glass.envMapIntensity = 0.25;
     this.mesh = new Mesh(new PlaneGeometry(1, 1), glass);
   }
   show(name: PlaceName, width: number, height: number, on = 1) {
-    const ratio = width / height / (16 / 9), w = Math.min(1, ratio), h = Math.min(1, 1 / ratio), { texture, exposure } = this.feeds[name];
+    const { crop, power } = monitorSettings(name, width, height, on);
     this.mesh.scale.set(width, height, 1);
-    this.uniforms.uFeed.value = texture;
-    this.uniforms.uCrop.value.set(Math.min(1 - w, Math.max(0, middles[name] - w / 2)), (1 - h) / 2, w, h);
-    this.uniforms.uPower.value = exposure / EXPOSURE * on;
+    this.uniforms.uFeed.value = this.feeds[name];
+    this.uniforms.uCrop.value.set(...crop);
+    this.uniforms.uPower.value = power;
   }
 }
 
@@ -71,7 +67,7 @@ function shell() {
     if (stand) scene.add(box([0.5, 0.12, low + 0.08], [middle.x, middle.y + 0.18, low / 2], steel), box([1.7, 0.75, 0.035], [middle.x, middle.y + 0.15, 0.0175], steel, 0.012));
     return { screen, width, height: h };
   };
-  const look = { scene, mirror, exposure: EXPOSURE, bloom: 0.13, ambient: 0.9, studio: studio([[[-5.5, 1.5, 4.2], 2.2, [3.2, 4.2, 6]], [[5.5, 2.2, 3.4], 2, [5, 3.3, 2]], [[-3, -6, 7], 2.5, [3, 2.7, 2.3]]], [0.012, 0.014, 0.018]) };
+  const look = { scene, mirror, exposure: roomExposure, bloom: 0.13, ambient: 0.9, studio: studio([[[-5.5, 1.5, 4.2], 2.2, [3.2, 4.2, 6]], [[5.5, 2.2, 3.4], 2, [5, 3.3, 2]], [[-3, -6, 7], 2.5, [3, 2.7, 2.3]]], [0.012, 0.014, 0.018]) };
   return { scene, steel, unseen, monitor, look };
 }
 const hide = (object: Object3D, hidden: boolean) => { object.visible = !hidden; };
