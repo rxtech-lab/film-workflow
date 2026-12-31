@@ -8,6 +8,9 @@
 .home button { cursor: pointer; }
 .home :focus-visible { outline: 2px solid white; outline-offset: 4px; }
 
+/* How far the closing title has been played, in percent. */
+@property --cut { syntax: "<number>"; inherits: true; initial-value: 103; }
+
 /* Header */
 
 .header {
@@ -75,7 +78,7 @@
   gap: 32px 6vw;
   min-height: 100svh;
   padding: calc(var(--bar) + 40px) var(--gutter) 56px;
-  background: linear-gradient(transparent 35%, #000d), url(/videos/coast.webp) 68% center / cover;
+  background: linear-gradient(transparent 35%, #000d), url(/videos/coast.webp) 70% center / cover;
 }
 .opening h1 { flex: none; font-size: clamp(80px, min(17.5vw, 31svh), 340px); margin-left: -.02em; white-space: nowrap; }
 .opening > div { max-width: 23em; font-size: clamp(16px, 1.25vw, 20px); padding-bottom: .5em; }
@@ -90,7 +93,7 @@
 
 /* End title and credits */
 
-.end {
+.endCard {
   display: grid;
   place-items: center;
   align-content: center;
@@ -125,17 +128,12 @@
 
   .gate, .slot, .scene { display: block; position: absolute; inset: 0; }
   .slot { inset: var(--bar) 0 var(--foot); pointer-events: none; }
-  .gate { background: #0a0a0a url(/videos/coast.webp) 68% center / cover; overflow: hidden; }
+  .gate { background: #0a0a0a url(/videos/coast.webp) 70% center / cover; overflow: hidden; }
 
-  /* Laid out at the screenshots' own size, then framed by the camera. */
-  .world { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; background: #0a0a0a; box-shadow: 0 0 0 4000px #0a0a0a; border-radius: 26px; }
-  .world:not([style*="transform"]) { visibility: hidden; }
-  .editor, .editor > div { position: absolute; inset: 0; background-size: 100% 100%; }
-  .editor > div:not(:first-child), .inset { opacity: 0; }
-  .inset { position: absolute; background-size: 100% 100%; }
-  .film { position: absolute; background-size: cover; overflow: hidden; }
-  .film canvas { display: block; width: 100%; height: 100%; }
-  .film canvas[hidden] { display: none; }
+  /* The live scenes, and the captions and labels over them. */
+  .film { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
+  .film[data-showing] { opacity: 1; }
+  .film canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
   .shade, .grain { position: absolute; inset: 0; pointer-events: none; }
   .shade { background: linear-gradient(transparent 30%, #0009 68%, #000d); }
@@ -169,6 +167,10 @@
     text-shadow: 0 1px 3px #000c, 0 0 22px #0009;
   }
   .ending { display: block; bottom: 17svh; opacity: 0; }
+
+  /* The page stops here for a moment before the credits. */
+  .end { height: calc(100svh + var(--hold)); --hold: 130svh; }
+  .endCard { position: sticky; top: 0; min-height: 100svh; padding-block: var(--bar) 40px; }
 
   .transport {
     position: absolute;
@@ -216,6 +218,46 @@
       animation-timeline: view();
       animation-range: entry 0% cover 28%;
     }
+
+    /*
+     * While the page is stopped, a playhead lights the closing title from left to right.
+     * Then the title is cut in two on a slant, slips apart, and closes again.
+     */
+    .end { view-timeline: --end block; }
+    .end h2 {
+      position: relative;
+      animation: fadeUp linear both, sweep linear both, base linear both;
+      animation-timeline: --end;
+      animation-range: entry 35% entry 100%, contain 4% contain 52%, contain 0% contain 100%;
+    }
+    .end h2::before, .end h2::after {
+      content: attr(data-text) / "";
+      position: absolute;
+      inset: 0;
+      color: #f6f1ea;
+      --x: calc(var(--cut) * 1%);
+      --y: calc(66% - var(--cut) * .28%);
+      animation: slipUp cubic-bezier(.6, 0, .3, 1) both;
+      animation-timeline: --end;
+      animation-range: contain 54% contain 88%;
+    }
+    .end h2::before { clip-path: polygon(-4% -40%, var(--x) -40%, var(--x) var(--y), -4% 67.1%); }
+    .end h2::after { clip-path: polygon(-4% 67.1%, var(--x) var(--y), var(--x) 150%, -4% 150%); animation-name: slipDown; }
+    .blade {
+      position: absolute;
+      inset: -14% auto -16% calc(var(--cut) * 1%);
+      width: max(3px, .012em);
+      background: var(--color-accent);
+      box-shadow: 0 0 .12em color-mix(in srgb, var(--color-accent) 55%, transparent);
+      animation: blade linear both;
+      animation-timeline: --end;
+      animation-range: contain 0% contain 56%;
+    }
+    @keyframes sweep { from { --cut: -3; } to { --cut: 103; } }
+    @keyframes base { 0%, 53% { color: #35312d; } 54%, 88% { color: transparent; } 89%, 100% { color: #f6f1ea; } }
+    @keyframes slipUp { 35%, 55% { translate: -1.4% -7%; } }
+    @keyframes slipDown { 35%, 55% { translate: 1.4% 7%; } }
+    @keyframes blade { 0%, 100% { opacity: 0; } 7%, 92% { opacity: 1; } }
     @keyframes fadeUp { from { opacity: 0; } to { opacity: 1; } }
   }
 }

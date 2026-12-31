@@ -35,8 +35,10 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       </Film>
 
       <section className={styles.end}>
-        <h2>{tr("Start cutting.")}</h2>
-        <DownloadButton label={tr("Download for Mac")} url={release.dmgUrl} />
+        <div className={styles.endCard}>
+          <h2 data-text={tr("Start cutting.")}>{tr("Start cutting.")}<span className={styles.blade} aria-hidden="true" /></h2>
+          <DownloadButton label={tr("Download for Mac")} url={release.dmgUrl} />
+        </div>
       </section>
 
       <footer className={styles.credits}>

@@ -1,41 +1,43 @@
 # FlowcyCut landing page artwork
 
-The landing page is one silent MotionSwift project, composed at 24 fps in [coast-reel.ts](../website/app/coast-reel.ts). Scrolling drives its transitions, and each shot loops on its own once it is in. [film-script.ts](../website/app/film-script.ts) holds the scroll positions, camera moves, and copy. The website copies the renderer from the installed `@motionswift/wasm` distribution during development and production builds.
+The landing page plays one silent film. Its pictures are path traced in Blender from the scripts in [website/film](../website/film/). In the browser, MotionSwift draws those frames and everything over them: captions, labels, waveforms, wires, and transitions. The website copies the renderer from the installed `@motionswift/wasm` distribution during development and production builds.
 
-## Diagrams
+- [film-script.ts](../website/app/film-script.ts) holds the copy and when each title shows.
+- [cues.ts](../website/app/movie/cues.ts) holds when each shot starts, and which frame belongs to a scroll position.
+- [movie.ts](../website/app/movie/movie.ts) turns a scroll position and a clock into layers.
+- [footage.ts](../website/app/movie/footage.ts) fetches frames, a shot at a time, shortly before they are needed.
+- [projector.ts](../website/app/projector.ts) plays the result on the page.
 
-Between the filmed shots, [diagrams.ts](../website/app/diagrams.ts) draws the storyboard, 3D, and streaming diagrams. MotionSwift's `magic-move` transition carries any layer with the same `magicId` from one shot to the next.
+## Shots
 
-Three diagrams line up with an app screenshot, which then fades in over them. If you retake a screenshot, update the matching coordinates:
-
-| Diagram | Screenshot | Coordinates |
+| Script | Shots | Moved by |
 | --- | --- | --- |
-| `cards` | `storyboard.webp` | card pictures |
-| `model` | `three.webp` | `viewport`, the keyframe tracks, and the camera in [model.ts](../website/app/model.ts) |
-| `desk` | `broadcast.webp` | `preview`, `program`, and the lower third |
+| `coast.py` | `coast`, and `beacon` at night | the clock, as an 84-frame loop |
+| `shore.py`, `road.py`, `rain.py` | `shore`, `road`, `rain` | the clock, as an 84-frame loop |
+| `room.py` | `edit` (storyboard to timeline), `sound`, `live` | the scroll |
+| `set.py` | `set`, which ends on the camera of the 3D editor screenshot | the scroll |
 
-Coordinates are in the reel's own 1280 × 720 pixels, so multiply screenshot pixels by 1280 / 2800. Diagrams that don't match a screenshot have a second layout for portrait screens.
+Each shot is rendered twice: 1440 × 810, and 720 × 1280 for portrait screens. Wide mattes crop the picture to about 2.4:1, so keep anything important away from the top and bottom.
 
-## Original film stills
+## Rendering
 
-The two source images were generated with the built-in imagegen tool. Files live in [website/public/videos](../website/public/videos/).
+You need Blender 5, bun, and a GPU. A full render takes a few hours.
 
-- `coast.webp` is the first shot. `coast-share.jpg` is the social preview background.
-- `shore.webp`, `rain.webp`, `road.webp`, and `lighthouse.webp` are the four contact sheet crops in reading order.
-- `traveler.webp`, `coastline.webp`, and `sedan.webp` in [website/public/images](../website/public/images/) are square crops of the coast, shore, and road stills.
+```sh
+website/film/render.sh          # two scenes at a time
+website/film/render.sh --one    # one at a time, to leave room for other work
+```
 
-### Opening frame prompt
+This renders into `website/film/frames`, which git ignores. It then packs the result into `public/film`, the stills, and `app/movie/marks.json`. Finished frames are kept, so you can stop and restart it. To change a shot, delete its folder in `film/frames` and run it again. The screens in `room.py` show frames of the other shots, so if you change a place, delete `loop`, `edit`, `sound`, and `live` too, for both shapes.
 
-> Cinematic still photography. A single stunning full-bleed wide 16:9 analog 35mm frame from an original atmospheric indie film set on the wild Icelandic coast. A close, intimate, left-facing side profile of a female traveler in her late 20s with short tousled black hair, strands flying back in the wind, wearing a deep burnt vermilion red high-collared windbreaker. She looks towards the horizon. She is ONLY on the right third, eye at x=72%, y=39%, head and shoulders filling the right 40 percent, top of her head fully inside the frame, a clear beautifully defined dark profile with a little delicate luminous copper light grazing her eye, cheekbone and nose. Strands of backlit hair. Silhouette against a blazing apricot and orange break of late sunset under a dark storm cloud. Far below, black volcanic coastline, sea mist, luminous breakers, receding craggy sea stacks, glassy reflections. The left 45 percent is open negative space with low-key smoky blue-black mountainous cliffs fading into shadow and textured clouds, dark enough to set type over later. Most intense warm light concentrated directly behind her face, upper edge dark. Sweeping, quiet, melancholic, natural, tactile film grain, deep rich black shadows, warm halation. Real live-action anamorphic cinematography with a beautiful restrained color grade, very photographic. No text, no letters, no logo, no graphics or UI, no borders, no bars, no collage.
+To try a scene quickly, render a few small frames: `blender -b -P website/film/road.py -- /tmp/road 0,40 24 40 wide`.
 
-### Contact sheet prompt
-
-> A contact sheet of exactly FOUR different full-bleed wide cinematic still photographs, arranged in a precise 2x2 grid with NO spacing or borders between the pictures and each image the exact same size. Overall image 16:9. A visually cohesive original indie film following an isolated woman on the volcanic coast of Iceland. Exceptionally beautiful naturalistic widescreen 35mm analog cinematography with moody rich blacks, grain, amber halation, muted petrol blue shadows and orange light. Upper left quarter: a distant tiny woman in a red windbreaker on the far right third on black volcanic beach, mist, rough ocean and towering Icelandic basalt cliffs, steel blue overcast sky. Upper right quarter: a close-up low tracking shot looking out a rain streaked side car window towards glowing orange headlights and winding coastal road at dusk, dramatic shallow focus, amber bokeh. Lower left quarter: wide aerial of a lone vintage pale ivory car driving on a dark winding empty road between misty dark mountains, with a sliver of apricot twilight sky. Lower right quarter: a lighthouse on the right third shining through mist above the rocky coast at deep blue hour, waves breaking below. Each scene looks like an actual frame from the same live action art film. In each shot the focal point is right of center. Exactly 2 rows and 2 columns. No lettering, text, typography, overlays, borders, gutters or black padding.
+`marks.json` records the size of every frame and where named things are in it, so labels can follow them. Packing also writes the five stills in [website/public/videos](../website/public/videos/), the social preview background `coast-share.jpg`, and `animatic.webp`.
 
 ## Mac screenshots
 
-The [website/public/images](../website/public/images/) files `timeline.webp`, `sound.webp`, `subtitles.webp`, and `render.webp` are 2800 × 1800 captures from the native Mac editor. The Northbound sample project uses the five stills above, a sound bed and timed captions.
+The [website/public/images](../website/public/images/) files `timeline.webp`, `sound.webp`, `subtitles.webp`, and `render.webp` are 2800 × 1800 captures from the native Mac editor. The Northbound sample project uses five earlier photographic stills, a sound bed and timed captions.
 
 `storyboard.webp`, `three.webp`, and `broadcast.webp` are 2800 × 1576 captures of the app's own storyboard, 3D, and streaming windows, filled with the same sample film. In the 3D scene, the camera is at frame 40 of 96.
 
-`animatic.webp` is a frame of the reel's `strip` diagram. It stands in for the diagram when the page is shown without motion.
+The movie shows `three.webp` over its own model. If you retake it, update `setWindow` and `windowSize` in [cues.ts](../website/app/movie/cues.ts) and `lens_at_end` in [set.py](../website/film/set.py). The other captures appear only when the page is shown without motion.
