@@ -1,8 +1,10 @@
 # The `.flowcycut` film package
 
 FlowcyCut creates `.flowcycut` packages. Existing `.rxfilmstudio` packages
-open in place and keep their original names. The package layout and type
-identifier are unchanged.
+open in place and keep their original names. Both use the same package layout.
+Finder and Files recognize `.flowcycut` as `rxlab.flowcycut.project` and
+`.rxfilmstudio` as `rxlab.film-workflow.project`. Separate declarations let
+Finder recognize new projects even when an older app is also installed.
 
 Every film is a package directory (Finder shows it as one file) that holds the
 film's SwiftData store and all media generated for it. The app owns the

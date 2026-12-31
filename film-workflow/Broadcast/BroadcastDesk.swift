@@ -6,7 +6,7 @@ import Observation
 final class BroadcastDesk {
     let document: ProjectDocument
     let outputs = BroadcastOutputs()
-    let director = BroadcastDirector()
+    let director: BroadcastDirector
     let speech = BroadcastSpeech()
     private(set) var running = false
     private(set) var issues: [UUID: String] = [:]
@@ -31,7 +31,13 @@ final class BroadcastDesk {
     private var session = UUID()
     private let blank = BroadcastScene(name: "No scene")
 
-    init(document: ProjectDocument) {
+    init(document: ProjectDocument, agent: DirectorAgent? = nil) {
+        let agent = agent ?? DirectorAgent()
+        #if os(iOS)
+        director = BroadcastDirector(match: { _, _ in nil }, agent: agent)
+        #else
+        director = BroadcastDirector(agent: agent)
+        #endif
         self.document = document
         let initial: BroadcastShow
         do { initial = try BroadcastShow.load(from: document.storage.packageURL) }
@@ -68,6 +74,13 @@ final class BroadcastDesk {
 
     func ready(_ scene: BroadcastScene) -> Bool {
         running && hasPicture(scene) && !scene.sources.contains { $0.isVisible && engine?.isReady($0) != true }
+    }
+
+    var remoteHosts: [String] {
+        let scenes = show.scenes + [show.lastCut].compactMap { $0 }
+        return Set(scenes.flatMap(\.sources).compactMap { item in
+            item.kind == .webRTC ? WHEPEndpoint.url(item.locator)?.host : nil
+        }).sorted()
     }
 
     func start() {
@@ -127,7 +140,12 @@ final class BroadcastDesk {
     func save() {
         saveTask?.cancel()
         guard loadFailure == nil else { return }
-        do { try show.save(to: document.storage.packageURL); document.session?.scheduleSave() }
+        do {
+            try show.save(to: document.storage.packageURL)
+            #if os(macOS)
+            document.session?.scheduleSave()
+            #endif
+        }
         catch { self.error = "Couldn’t save the show. \(error.localizedDescription)" }
     }
 
@@ -235,12 +253,13 @@ final class BroadcastDesk {
 
     func stage(_ item: BroadcastSource, select: Bool) {
         var graphic = item
-        graphic.frame = show.overlayArea
+        if graphic.usesCanvasPlacement != true { graphic.frame = show.overlayArea }
         show.staged.append(graphic)
         if select { chooseLayer(graphic.id, staged: true) }
         else { update() }
     }
 
+    #if os(macOS)
     func prepare(name: String, build: @escaping (@escaping @MainActor (RenderProgress) -> Void) async throws -> BroadcastSource,
                  accept: @escaping (BroadcastSource) -> Void) {
         guard preparing == nil else { return }
@@ -260,6 +279,7 @@ final class BroadcastDesk {
     }
 
     func cancelPreparation() { preparation?.cancel() }
+    #endif
 
     func setDirector(_ enabled: Bool, install: Bool = false) {
         if enabled && running {
@@ -287,8 +307,12 @@ final class BroadcastDesk {
                 show.lastCut = scene
                 update()
                 return true
-            }, generate: { [document] name, animated in
-                try await BroadcastGraphics.prepare(name, animated: animated, in: document)
+            }, generate: { [document, agent = director.agent] name, style in
+                #if os(macOS)
+                return try await BroadcastGraphics.generate(name, style: style, agent: agent, in: document)
+                #else
+                return try await BroadcastGraphics.prepare(name, animated: style == .animatedTitle, in: document)
+                #endif
             }, stage: { [weak self] item in self?.stage(item, select: false) },
             ready: { [weak self] id in
                 guard let self, let item = show.staged.first(where: { $0.id == id }) else { return false }
@@ -303,13 +327,16 @@ final class BroadcastDesk {
                     guard var graphic = show.staged.first(where: {
                         $0.id == id || $0.name.localizedCaseInsensitiveCompare(name ?? "") == .orderedSame
                     }), engine?.isReady(graphic) == true else { return false }
-                    graphic.frame = show.overlayArea
-                    graphic.endFrame = nil
+                    if graphic.usesCanvasPlacement != true {
+                        graphic.frame = show.overlayArea
+                        graphic.endFrame = nil
+                    }
                     liveOverlay = graphic
                 }
                 update()
                 return true
-            }
+            },
+            graphics: show.staged.map(\.name)
         ))
     }
 }

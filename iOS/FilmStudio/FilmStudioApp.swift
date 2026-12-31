@@ -13,10 +13,6 @@ struct FilmStudioApp: App {
     }
 }
 
-extension UTType {
-    static let filmProject = UTType(exportedAs: "rxlab.film-workflow.project", conformingTo: .package)
-}
-
 extension View {
     func filmAlert(_ message: Binding<String?>) -> some View {
         alert("FlowcyCut", isPresented: Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })) {
@@ -38,6 +34,7 @@ struct FilmLibrary: View {
     @State private var films: [URL] = []
     @State private var opened: ProjectDocument?
     @State private var creating = false
+    @State private var mode = ProjectMode.video
     @State private var createdFilm: ProjectDocument?
     @State private var picking = false
     @State private var deleting: URL?
@@ -101,8 +98,8 @@ struct FilmLibrary: View {
                 opened = createdFilm
                 self.createdFilm = nil
             }) {
-                NameSheet(title: "New Film") { name, format in
-                    createdFilm = try ProjectDocument.create(name, format: format)
+                NameSheet(title: "New Film", mode: $mode) { name, format in
+                    createdFilm = try ProjectDocument.create(name, format: format, mode: mode)
                 }
             }
             .sheet(isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -118,13 +115,17 @@ struct FilmLibrary: View {
             ), titleVisibility: .visible, presenting: deleting) { url in
                 Button("Delete Film", role: .destructive) { deleteFilm(url) }
             }
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.filmProject]) { result in
+            .fileImporter(isPresented: $picking, allowedContentTypes: UTType.readableFilmProjects) { result in
                 perform(String(localized: "Copying film…")) { opened = try await ProjectDocument.importCopy(result.get()) }
             }
             .filmAlert($error)
         }
         .fullScreenCover(item: $opened, onDismiss: refresh) { film in
-            FilmEditor(film: film).modelContainer(film.container)
+            if film.mode == .streaming {
+                MobileBroadcastView(film: film)
+            } else {
+                FilmEditor(film: film).modelContainer(film.container)
+            }
         }
         .onOpenURL { url in
             guard opened == nil, url.isFileURL, ProjectStorage.isPackage(url) else { return }
@@ -161,10 +162,12 @@ struct NameSheet: View {
     @State private var name: String
     @State private var format = CanvasFormat.landscape
     @State private var error: String?
+    let mode: Binding<ProjectMode>?
     let showsFormat: Bool
     let save: (String, CanvasFormat) throws -> Void
 
-    init(title: LocalizedStringKey, initial: String? = nil, save: @escaping (String, CanvasFormat) throws -> Void) {
+    init(title: LocalizedStringKey, initial: String? = nil, mode: Binding<ProjectMode>? = nil, save: @escaping (String, CanvasFormat) throws -> Void) {
+        self.mode = mode
         self.title = title
         self.save = save
         showsFormat = initial == nil
@@ -175,7 +178,13 @@ struct NameSheet: View {
         NavigationStack {
             Form {
                 TextField("Name", text: $name)
-                if showsFormat {
+                if let mode {
+                    Picker("Project", selection: mode) {
+                        Text("Video").tag(ProjectMode.video)
+                        Text("Live broadcast").tag(ProjectMode.streaming)
+                    }.pickerStyle(.segmented)
+                }
+                if showsFormat && mode?.wrappedValue != .streaming {
                     Section("Canvas") {
                         Picker("Aspect ratio", selection: $format) {
                             ForEach(CanvasFormat.allCases, id: \.self) { Text($0.rawValue) }

@@ -167,7 +167,7 @@ final class ProjectDocumentController {
     func presentOpenPanel() async -> URL? {
         let panel = NSOpenPanel()
         panel.title = String(localized: "Open Project")
-        panel.allowedContentTypes = [.flowcyCutProject]
+        panel.allowedContentTypes = UTType.readableFilmProjects
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.treatsFilePackagesAsDirectories = false

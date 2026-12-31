@@ -16,6 +16,7 @@
 -->
 <plist version="1.0">
 <dict>
+    <key>NSLocalNetworkUsageDescription</key><string>Receive WebRTC video from a WHEP source on your network.</string>
     <key>NSCameraUsageDescription</key><string>Record presenter cameras and connected device screens for your film.</string>
     <key>NSMicrophoneUsageDescription</key><string>Record selected microphones as separate audio tracks.</string>
     <key>NSAudioCaptureUsageDescription</key><string>Record selected application and system audio for your film.</string>
@@ -56,6 +57,7 @@
 			<true/>
 			<key>LSItemContentTypes</key>
 			<array>
+				<string>rxlab.flowcycut.project</string>
 				<string>rxlab.film-workflow.project</string>
 			</array>
 		</dict>
@@ -82,7 +84,7 @@
 		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>rxlab.film-workflow.project</string>
+			<string>rxlab.flowcycut.project</string>
 			<key>UTTypeDescription</key>
 			<string>FlowcyCut Film</string>
 			<key>UTTypeConformsTo</key>
@@ -94,6 +96,22 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>flowcycut</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>rxlab.film-workflow.project</string>
+			<key>UTTypeDescription</key>
+			<string>FlowcyCut Film</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>com.apple.package</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
 					<string>rxfilmstudio</string>
 				</array>
 			</dict>

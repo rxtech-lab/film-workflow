@@ -1,6 +1,7 @@
 import AVFoundation
 import SwiftData
 import UIKit
+import UniformTypeIdentifiers
 import XCTest
 import VideoEditorCore
 @testable import FilmStudio
@@ -187,6 +188,15 @@ final class FilmStudioTests: XCTestCase {
         let frame = try await generator.image(at: .zero).image
         XCTAssertEqual(frame.width, 640)
         XCTAssertEqual(frame.height, 360)
+    }
+
+    func testFilesRecognizesBothProjectTypes() throws {
+        XCTAssertEqual(UTType.flowcyCutProject.preferredFilenameExtension, ProjectStorage.packageExtension)
+        for ext in [ProjectStorage.packageExtension, ProjectStorage.legacyExtension] {
+            let type = try XCTUnwrap(UTType(filenameExtension: ext, conformingTo: .package))
+            XCTAssertTrue(UTType.readableFilmProjects.contains(type))
+            XCTAssertEqual(type.preferredFilenameExtension, ext)
+        }
     }
 
     func testPackageNamesAndLegacyDiscovery() throws {

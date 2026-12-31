@@ -1,14 +1,25 @@
 # FlowcyCut landing page artwork
 
-The landing page plays one silent film. Its pictures are path traced in Blender from the scripts in [website/film](../website/film/). In the browser, MotionSwift draws those frames and everything over them: captions, labels, waveforms, wires, and transitions. The website copies the renderer from the installed `@motionswift/wasm` distribution during development and production builds.
+The landing page plays one silent film. [Three.js scenes](../website/app/movie/world/) render live as the visitor scrolls. MotionSwift draws the captions, labels, waveforms and wires over them. The website copies the renderer from the installed `@motionswift/wasm` distribution during development and production builds.
 
 - [film-script.ts](../website/app/film-script.ts) holds the copy and when each title shows.
 - [cues.ts](../website/app/movie/cues.ts) holds when each shot starts, and which frame belongs to a scroll position.
 - [movie.ts](../website/app/movie/movie.ts) turns a scroll position and a clock into layers.
-- [footage.ts](../website/app/movie/footage.ts) fetches frames, a shot at a time, shortly before they are needed.
 - [projector.ts](../website/app/projector.ts) plays the result on the page.
 
-## Shots
+## Downloadable project
+
+Choose **Download project**, unzip `Northbound.flowcycut.zip`, and open `Northbound.flowcycut` in FlowcyCut. All homepage languages and older download links use the same project extension.
+
+**Homepage** contains 13 Remotion scenes and separate caption tracks for scene titles and dialogue. **Original shots** contains five compositions without captions. Select a composition in the library and choose **Edit** to work on its elements in MotionSwift or **Source** to change its TSX.
+
+All 18 compositions use live MotionSwift `ThreeCanvas` scenes stored as editable TSX in the SwiftData library. They share the homepage's camera paths, shot timing and model definitions. Native materials, geometry and miniature monitor scenes replace browser-only shaders and render textures, so lighting and surface details can differ. The project contains no SVG scenes or video files.
+
+The [download route](../website/app/api/v1/film/northbound/route.ts) loads the versioned library from S3 and generates a ZIP containing only `Library.store` and fresh `Document.json` metadata. Keep the project and download outside Git.
+
+To update the sample, save the self-contained compositions in FlowcyCut and close the document. From `website/`, run `bun --conditions=react-server scripts/northbound.ts /path/to/Northbound.flowcycut --publish` to stage just the library through a presigned PUT. Set `revision` in the route to the printed digest.
+
+## Blender shots and stills
 
 | Script | Shots | Moved by |
 | --- | --- | --- |
@@ -19,7 +30,7 @@ The landing page plays one silent film. Its pictures are path traced in Blender 
 
 Each shot is rendered twice: 1440 × 810, and 720 × 1280 for portrait screens. The page fills the window with the picture and sets the scene titles over the bottom of it, so keep anything important away from the top and bottom.
 
-## Rendering
+## Rendering the Blender assets
 
 You need Blender 5, bun, and a GPU. A full render takes a few hours.
 

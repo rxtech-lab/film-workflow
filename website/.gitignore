@@ -49,3 +49,8 @@ next-env.d.ts
 # Rendered frames of the landing page film
 /film/frames/
 __pycache__/
+
+# Homepage film downloads are generated on the server.
+/public/film/*.zip
+*.flowcycut/
+*.rxfilmstudio/

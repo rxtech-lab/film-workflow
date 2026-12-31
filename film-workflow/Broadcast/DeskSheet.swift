@@ -2,11 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum DeskSheet: Identifiable {
-    case newScene, renameScene, duplicateScene
+    case welcome, newScene, renameScene, duplicateScene
     case source(BroadcastSource?), layer(BroadcastSource), graphic, director
 
     var id: String {
         switch self {
+        case .welcome: "Welcome"
         case .newScene: "New Scene"
         case .renameScene: "Rename Scene"
         case .duplicateScene: "Duplicate Scene"
@@ -19,6 +20,7 @@ enum DeskSheet: Identifiable {
 
     @ViewBuilder func view(_ desk: BroadcastDesk) -> some View {
         switch self {
+        case .welcome: DeskWelcomeSheet(desk: desk)
         case .newScene, .renameScene, .duplicateScene: SceneForm(desk: desk, operation: self)
         case .source(let source): SourceForm(desk: desk, original: source)
         case .layer(let layer): LayerForm(desk: desk, layer: layer)
@@ -107,6 +109,7 @@ private struct SourceForm: View {
     @State private var kind: BroadcastSourceKind?
     @State private var options: [RecordingSource] = []
     @State private var device = ""
+    @State private var endpoint = ""
     @State private var file: URL?
     @State private var name = ""
     @State private var refresh = UUID()
@@ -114,7 +117,10 @@ private struct SourceForm: View {
     @State private var issue: String?
 
     private var selection: RecordingSource? { options.first { $0.id == device } }
-    private var defaultName: String { file?.deletingPathExtension().lastPathComponent ?? selection?.name ?? "" }
+    private var defaultName: String {
+        if kind == .webRTC { return WHEPEndpoint.url(endpoint)?.host ?? "" }
+        return file?.deletingPathExtension().lastPathComponent ?? selection?.name ?? ""
+    }
 
     var body: some View {
         DeskForm(title: DeskSheet.source(original).id, action: original == nil ? "Add" : "Replace",
@@ -133,7 +139,10 @@ private struct SourceForm: View {
                 refresh = UUID()
             }
             if let kind {
-                if kind.isFile {
+                if kind == .webRTC {
+                    TextField("HTTPS WHEP URL", text: $endpoint)
+                    Text(WHEPEndpoint.help).foregroundStyle(.secondary)
+                } else if kind.isFile {
                     LabeledContent(kind.title) {
                         Text(file?.lastPathComponent ?? "No file selected").lineLimit(1).truncationMode(.middle)
                         Button("Choose…") {
@@ -164,10 +173,13 @@ private struct SourceForm: View {
             if desk.preparing != nil { Text("Wait for the current import or render to finish.").foregroundStyle(.secondary) }
         }
         .overlay { if loading { ProgressView().padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10)) } }
-        .onAppear { kind = original?.kind }
+        .onAppear {
+            kind = original?.kind
+            if original?.kind == .webRTC { endpoint = original?.locator ?? "" }
+        }
         .task(id: refresh) {
             loading = false
-            guard let kind, !kind.isFile else { return }
+            guard let kind, !kind.isFile, kind != .webRTC else { return }
             loading = true
             issue = nil
             do {
@@ -175,7 +187,10 @@ private struct SourceForm: View {
                 guard !Task.isCancelled else { return }
                 options = values
                 device = values.first(where: { $0.id == original?.locator })?.id ?? values.first?.id ?? ""
-                if values.isEmpty { issue = "No sources available. Connect the device or open the application and refresh." }
+                if values.isEmpty {
+                    issue = kind == .uvc ? "Connect a USB video device and refresh, or choose Webcam."
+                        : "No sources available. Connect the device or open the application and refresh."
+                }
             } catch {
                 guard !Task.isCancelled else { return }
                 issue = error.localizedDescription
@@ -187,7 +202,8 @@ private struct SourceForm: View {
     private func add() {
         guard let kind else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        var source = BroadcastSource(name: trimmed.isEmpty ? defaultName : trimmed, kind: kind, locator: device)
+        var source = BroadcastSource(name: trimmed.isEmpty ? defaultName : trimmed, kind: kind, locator: kind == .webRTC ? endpoint : device)
+        source.preserveAspectRatio = [.uvc, .webRTC].contains(kind) ? true : original?.preserveAspectRatio
         if let original {
             source.frame = original.frame
             source.crop = original.crop
@@ -198,7 +214,7 @@ private struct SourceForm: View {
             source.transitionDuration = original.transitionDuration
             source.volume = original.volume
             source.isVisible = original.isVisible
-        } else if kind == .camera && desk.edited.sources.contains(where: { !$0.kind.isAudio }) {
+        } else if [.camera, .uvc, .webRTC].contains(kind) && desk.edited.sources.contains(where: { !$0.kind.isAudio }) {
             source.frame = CGRect(x: 0.71, y: 0.69, width: 0.26, height: 0.26)
         }
         if let file {
@@ -223,25 +239,60 @@ private struct GraphicForm: View {
     let desk: BroadcastDesk
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var animated = false
+    @State private var brief = ""
+    private enum Kind { case remotion, animatedTitle, png }
+    @State private var kind = Kind.remotion
 
     var body: some View {
+        let custom = kind == .remotion
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        DeskForm(title: "Prepare Graphic", action: "Prepare", height: 295,
-                 enabled: (1...80).contains(title.count) && desk.preparing == nil) {
-            let motion = animated
-            desk.prepare(name: "Preparing \(title)…") { [document = desk.document] progress in
-                try await BroadcastGraphics.prepare(title, animated: motion, in: document, progress: progress)
+        let request = brief.trimmingCharacters(in: .whitespacesAndNewlines)
+        let agent = desk.director.agent
+        let canDraw = agent?.isEnabled == true && (1...2400).contains(request.count)
+        let valid = (1...80).contains(title.count) && (!custom || canDraw)
+        DeskForm(title: "Prepare Graphic", action: "Prepare", height: custom ? 402 : 295,
+                 enabled: valid && desk.preparing == nil) {
+            desk.prepare(name: "Preparing \(title)…") { [document = desk.document, kind] progress in
+                if kind == .remotion {
+                    return try await BroadcastGraphics.generate(title, style: .remotion(brief: request), agent: agent,
+                                                                in: document, progress: progress)
+                }
+                return try await BroadcastGraphics.prepare(title, animated: kind == .animatedTitle, in: document, progress: progress)
             } accept: { [desk] item in desk.stage(item, select: true) }
             dismiss()
         } content: {
-            Picker("Graphic", selection: $animated) {
-                Text("Transparent PNG").tag(false)
-                Text("Animated Remotion").tag(true)
-            }.pickerStyle(.segmented)
-            TextField("Title", text: $name, prompt: Text("Speaker name or score"))
-            Text("Up to 80 characters. The graphic will appear in Staged Graphics for preview before you show it on air.")
-                .foregroundStyle(.secondary)
+            Picker("Graphic", selection: $kind) {
+                Text("Remotion").tag(Kind.remotion)
+                Text("Animated Title").tag(Kind.animatedTitle)
+                Text("Transparent PNG").tag(Kind.png)
+            }.pickerStyle(.segmented).labelsHidden()
+            if custom {
+                Section {
+                    TextField("Name", text: $name, prompt: Text("Countdown"))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Description")
+                        TextField("Description", text: $brief,
+                                  prompt: Text("Draw a five-second countdown with a gold ring in the top right."),
+                                  axis: .vertical)
+                            .labelsHidden().multilineTextAlignment(.leading)
+                            .lineLimit(4...6)
+                            .accessibilityIdentifier("broadcast.graphic.brief")
+                    }
+                } footer: {
+                    if let agent, agent.isEnabled {
+                        Text("\(agent.label) writes the animation. MotionSwift renders it locally for preview before you go on air.")
+                    } else {
+                        Text("Choose an agent in Director Settings to draw a Remotion graphic.")
+                    }
+                }
+                if title.count > 80 || request.count > 2400 {
+                    Text("Use up to 80 characters for the name and 2,400 for the description.").foregroundStyle(.orange)
+                }
+            } else {
+                TextField("Title", text: $name, prompt: Text("Speaker name or score"))
+                Text("Up to 80 characters. The graphic will appear in Staged Graphics for preview before you show it on air.")
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

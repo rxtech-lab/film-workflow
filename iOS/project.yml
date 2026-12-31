@@ -3,6 +3,9 @@ options:
   deploymentTarget:
     iOS: "26.0"
 packages:
+  WebRTC:
+    url: https://github.com/stasel/WebRTC
+    exactVersion: 156.0.0
   RxVideoEditor:
     url: https://github.com/rxtech-lab/RxVideoEditor
     minorVersion: 0.1.0
@@ -29,8 +32,17 @@ targets:
       Release: ../film-workflow/config/Release.xcconfig
     sources:
       - FilmStudio
+      - ../film-workflow/Broadcast/BroadcastShow.swift
+      - ../film-workflow/Broadcast/BroadcastDirector.swift
+      - ../film-workflow/Broadcast/BroadcastDesk.swift
+      - ../film-workflow/Broadcast/BroadcastSpeech.swift
+      - ../film-workflow/Broadcast/BroadcastGraphics.swift
+      - ../film-workflow/Broadcast/Media
+      - path: ../film-workflow/Broadcast/Output
+        excludes: [BroadcastOutputBar.swift]
       - ../film-workflow/Localizable.xcstrings
       - ../film-workflow/auth/AccountTokenStorage.swift
+      - ../film-workflow/document/ProjectUTType.swift
       - ../film-workflow/RealityFilm
       - ../appicon.icon
       - path: ../Packages/RxFilmCore/Sources/FilmCore/Shared
@@ -50,6 +62,7 @@ targets:
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/BackendModelCatalog.swift
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CoreEnvironmentConfig.swift
     dependencies:
+      - package: WebRTC
       - package: RxVideoEditor
         product: VideoEditorCore
       - package: RxAgentSDK

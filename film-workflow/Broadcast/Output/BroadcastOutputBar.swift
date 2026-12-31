@@ -16,23 +16,30 @@ struct BroadcastOutputBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
-            indicator("antenna.radiowaves.left.and.right", title: outputs.streamStatus,
-                      since: outputs.streamingSince, active: outputs.isStreaming,
-                      color: outputs.streamStatus == "Live" ? .green : .orange,
-                      error: outputs.streamError, stopTitle: "Stop streaming") {
-                outputs.stopStreaming()
+        HStack(spacing: 8) {
+            // An idle output has no control of its own, so it only appears once
+            // it is running or has something to report.
+            if outputs.isStreaming || outputs.streamError != nil {
+                indicator("antenna.radiowaves.left.and.right", title: outputs.streamStatus,
+                          since: outputs.streamingSince, active: outputs.isStreaming,
+                          color: outputs.streamStatus == "Live" ? .green : .orange,
+                          error: outputs.streamError, stopTitle: "Stop streaming") {
+                    outputs.stopStreaming()
+                }
             }
-            indicator("record.circle", title: outputs.recordingStatus,
-                      since: outputs.recordingSince, active: outputs.isRecording,
-                      color: .red, error: outputs.recordingError, stopTitle: "Stop recording") {
-                Task {
-                    await outputs.stopRecording()
-                    if outputs.recordingError == nil { saved = outputs.recordingURL }
+            if outputs.isRecording || outputs.isFinishing || outputs.recordingError != nil {
+                indicator("record.circle", title: outputs.recordingStatus,
+                          since: outputs.recordingSince, active: outputs.isRecording,
+                          color: .red, error: outputs.recordingError, stopTitle: "Stop recording") {
+                    Task {
+                        await outputs.stopRecording()
+                        if outputs.recordingError == nil { saved = outputs.recordingURL }
+                    }
                 }
             }
             Button("Outputs…", systemImage: "slider.horizontal.3") { showingSheet = true }
-                .buttonStyle(.borderedProminent)
+                .labelStyle(.titleAndIcon)
+                .buttonStyle(.glass)
                 .disabled((outputs.isRecording && outputs.isStreaming) || outputs.isFinishing)
         }
         .lineLimit(1)
@@ -73,11 +80,13 @@ struct BroadcastOutputBar: View {
                 Button(action: stop) { Label(stopTitle, systemImage: "stop.fill") }
                     .labelStyle(.iconOnly)
                     .help(stopTitle)
-                    .controlSize(.small)
+                    .buttonStyle(.borderless)
             }
         }
         .help(error ?? title)
         .font(.callout)
+        .padding(.horizontal, 12).frame(height: 32)
+        .glassEffect(.regular.tint(active ? color.opacity(0.2) : nil), in: .capsule)
     }
 }
 

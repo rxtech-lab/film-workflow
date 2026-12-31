@@ -13,6 +13,7 @@
         "@rxtech-lab/authjs-rxlab": "1.6.1",
         "@vercel/schedules": "^0.1.0",
         "drizzle-orm": "0.45.4",
+        "fflate": "0.8.4",
         "lucide-react": "1.73.0",
         "next": "16.4.6",
         "next-auth": "5.0.0-beta.32",

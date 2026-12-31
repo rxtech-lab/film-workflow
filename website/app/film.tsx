@@ -3,7 +3,7 @@
 import { pageCopy } from "@/lib/i18n/web";
 import type { Language } from "@/lib/i18n/routing";
 import Image from "next/image";
-import { Pause, Play } from "lucide-react";
+import { Download, Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { clips, filmLength, isTall, lastLine, matteAt, scenes, stillSize } from "./film-script";
 import { ramp } from "./movie/stage";
@@ -152,6 +152,15 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
     window.scrollTo({ top: start + to / filmLength * travel, behavior: "instant" });
   }
 
+  const projectDownload = (
+    <a className={styles.projectDownload} href="/api/v1/film/northbound" download
+      aria-label={tr("Download project")} title={tr("Unzip the download and open {file} in FlowcyCut.", { file: "Northbound.flowcycut" })}>
+      <Download size={16} aria-hidden />
+      <span>{tr("Download project")}</span>
+      <span>{tr("Project")}</span>
+    </a>
+  );
+
   return (
     <section ref={track} className={styles.track} style={{ "--length": filmLength } as React.CSSProperties}
       aria-label="FlowcyCut">
@@ -168,7 +177,10 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
           <h1>{tr("Your story.")}<br />{tr("Your cut.")}</h1>
           <div>
             <p>{tr("Storyboard scenes, build sets in 3D, cut, score, and go live, with an AI assistant built into your timeline.")}</p>
-            {children}
+            <div className={styles.openingActions}>
+              {children}
+              {projectDownload}
+            </div>
           </div>
         </div>
 
@@ -194,13 +206,14 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
               <div key={from} data-part="clip"
                 style={{
                   flexGrow: (clips[i + 1]?.from ?? filmLength) - from,
-                  backgroundImage: label ? undefined : `url(/videos/${still}.webp)`,
-                }}>{label && translateLabel(label)}</div>
+                  "--still": `url(/videos/${still}.webp)`,
+                } as React.CSSProperties}>{label && translateLabel(label)}</div>
             ))}
             <div data-part="playhead" className={styles.playhead} />
             <input ref={scrubber} type="range" min="0" max={filmLength} step="any" defaultValue="0"
               aria-label={tr("Scrub through the film")} onChange={event => scrub(event.currentTarget.valueAsNumber)} />
           </div>
+          {projectDownload}
         </div>
       </div>
     </section>

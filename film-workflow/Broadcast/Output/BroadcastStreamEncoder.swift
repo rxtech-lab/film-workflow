@@ -14,7 +14,7 @@ nonisolated final class BroadcastStreamEncoder {
     private var previousEnd: Int64 = 0
     private let streamID: UInt32
 
-    private static let unavailable = BroadcastOutputError("Cannot start the H.264 or AAC encoder on this Mac.")
+    private static let unavailable = BroadcastOutputError("Cannot start the H.264 or AAC encoder on this device.")
 
     init(streamID: UInt32) throws {
         self.streamID = streamID
