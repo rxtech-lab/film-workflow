@@ -1,3 +1,4 @@
+import { pathFor, type Language } from "@/lib/i18n/routing";
 import NextAuth, { type NextAuthResult } from "next-auth";
 import type { NextMiddleware } from "next/server";
 import {
@@ -87,16 +88,16 @@ export async function getCurrentUser(): Promise<AppUser | null> {
   };
 }
 
-export async function requirePageUser() {
+export async function requirePageUser(lang: Language = "en") {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(pathFor(lang, "/login"));
   return user;
 }
 
 /** Admin pages send a signed-in non-admin back to the dashboard rather than showing a 403. */
-export async function requireAdminPageUser() {
-  const user = await requirePageUser();
-  if (!isAdmin(user)) redirect("/dashboard");
+export async function requireAdminPageUser(lang: Language = "en") {
+  const user = await requirePageUser(lang);
+  if (!isAdmin(user)) redirect(pathFor(lang, "/dashboard"));
   return user;
 }
 

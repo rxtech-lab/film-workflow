@@ -97,6 +97,7 @@
 		F8E0AC0C706A9C224319166C /* GeneratedImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38EF378394BE354C5C9842BD /* GeneratedImage.swift */; };
 		F8FAB4A5F2286CE6B00AC414 /* NarrativeEnums.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6950BAB11BC24647C1A8E31B /* NarrativeEnums.swift */; };
 		F97F91D11B9BA0B0CEA8B14C /* SequenceProject.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEB8CDFD5D816CA60F986E77 /* SequenceProject.swift */; };
+		FC0A027CB1FB2A8C3CEA5B20 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D72812FB5AA47FCB3AE3C30B /* Localizable.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -190,6 +191,7 @@
 		CB4EDA03A3C9299496B0E32C /* ImportedAsset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportedAsset.swift; sourceTree = "<group>"; };
 		CDC16214B78B7BD666E7C8A9 /* BackendConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendConfig.swift; sourceTree = "<group>"; };
 		CE702AFCD91E56AD165AE206 /* ProjectGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectGroup.swift; sourceTree = "<group>"; };
+		D72812FB5AA47FCB3AE3C30B /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		D72BB1C603C2D8A130D35B13 /* ProjectTranslation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectTranslation.swift; sourceTree = "<group>"; };
 		D884E7679BAA7BF1148289AC /* BackendModelCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendModelCatalog.swift; sourceTree = "<group>"; };
 		DD6B688E4F38DF4C8DE21DD4 /* CaptionDomain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionDomain.swift; sourceTree = "<group>"; };
@@ -377,6 +379,7 @@
 				2FE713717F7F692A10748C3F /* auth */,
 				E3B1144847026620304C229E /* config */,
 				262BC4E65BB3C8718CBB2952 /* film-workflow */,
+				A05A16E1B49F202EB89A7D17 /* film-workflow */,
 				1DA69AA1A28E36DA8CF6BFF9 /* FilmStudio */,
 				5DAE285348DD1FCBCA59EC07 /* Flowcy */,
 				29575CD1F27B68975125E376 /* Motion */,
@@ -386,6 +389,15 @@
 				D2DB3B87BD435035EE9197CF /* UITests */,
 				88AC9C88A2D8448FAEE816BB /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		A05A16E1B49F202EB89A7D17 /* film-workflow */ = {
+			isa = PBXGroup;
+			children = (
+				D72812FB5AA47FCB3AE3C30B /* Localizable.xcstrings */,
+			);
+			name = "film-workflow";
+			path = "../film-workflow";
 			sourceTree = "<group>";
 		};
 		D2DB3B87BD435035EE9197CF /* UITests */ = {
@@ -539,6 +551,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FC0A027CB1FB2A8C3CEA5B20 /* Localizable.xcstrings in Resources */,
 				88FBDD9D30171240CDDFB66F /* appicon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -705,6 +718,7 @@
 				PRODUCT_NAME = FlowcyCut;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FILM_CORE";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -905,6 +919,7 @@
 				PRODUCT_NAME = FlowcyCut;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FILM_CORE";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;

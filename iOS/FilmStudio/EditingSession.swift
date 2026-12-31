@@ -103,9 +103,9 @@ final class EditingSession {
         } catch {
             film.context.rollback()
             switch error as? TimelineEditError {
-            case .overlap: throw FilmError("This change would overlap another clip.")
-            case .invalidDuration: throw FilmError("The source doesn’t have enough footage for this duration.")
-            case .some: throw FilmError("This clip doesn’t support that change.")
+            case .overlap: throw FilmError(String(localized: "This change would overlap another clip."))
+            case .invalidDuration: throw FilmError(String(localized: "The source doesn’t have enough footage for this duration."))
+            case .some: throw FilmError(String(localized: "This clip doesn’t support that change."))
             case nil: throw error
             }
         }
@@ -137,10 +137,10 @@ final class EditingSession {
     func append(_ item: Footage, at start: Double? = nil) throws {
         if case let (.imported, id)? = DocumentMediaResolver.parse(item.id) {
             let descriptor = FetchDescriptor<ImportedAsset>(predicate: #Predicate { $0.id == id })
-            guard let asset = try film.context.fetch(descriptor).first else { throw FilmError("This media is unavailable.") }
-            guard !asset.needsMacRender else { throw FilmError("Render this 3D film on your Mac before adding it.") }
+            guard let asset = try film.context.fetch(descriptor).first else { throw FilmError(String(localized: "This media is unavailable.")) }
+            guard !asset.needsMacRender else { throw FilmError(String(localized: "Render this 3D film on your Mac before adding it.")) }
         }
-        guard item.duration.isFinite, item.duration > 0 else { throw FilmError("The source has no playable duration.") }
+        guard item.duration.isFinite, item.duration > 0 else { throw FilmError(String(localized: "The source has no playable duration.")) }
         let kind: TrackKind = switch item.source.kind {
         case .audio: .audio
         case .captions: .caption
@@ -160,7 +160,7 @@ final class EditingSession {
     /// Saves edited timing, volume and picture values, optionally trimming the start.
     func apply(_ clip: Clip, trimming leading: Double = 0) throws {
         guard let old = timeline.clip(id: clip.id), clip.start >= 0, leading >= 0, clip.duration > leading else {
-            throw FilmError("Check the start time and duration.")
+            throw FilmError(String(localized: "Check the start time and duration."))
         }
         try edit { value in
             if clip.duration != old.duration {
@@ -221,13 +221,13 @@ final class EditingSession {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let type = UTType(filenameExtension: url.pathExtension),
               try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
-            throw FilmError("Select a video, photo or audio file.")
+            throw FilmError(String(localized: "Select a video, photo or audio file."))
         }
         let kind: ImportedAssetKind
         if type.conforms(to: .movie) { kind = .video }
         else if type.conforms(to: .image) { kind = .image }
         else if type.conforms(to: .audio) { kind = .audio }
-        else { throw FilmError("Unsupported media type.") }
+        else { throw FilmError(String(localized: "Unsupported media type.")) }
         let storage = film.storage
         let path = try await Task.detached {
             try storage.copyFile(from: url, kind: .imported, fallbackExtension: url.pathExtension)
@@ -237,7 +237,7 @@ final class EditingSession {
         await MediaImporter.probe(asset, mediaURL: storage.absoluteURL(for: path), kind: kind, storage: storage)
         do {
             guard kind == .image ? asset.width > 0 : asset.durationSeconds > 0 else {
-                throw FilmError("Couldn’t read \(url.lastPathComponent).")
+                throw FilmError(String(localized: "Couldn’t read \(url.lastPathComponent)."))
             }
             film.context.insert(asset)
             try film.context.save()

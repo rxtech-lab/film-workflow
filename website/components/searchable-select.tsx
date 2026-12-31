@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageCopy } from "@/lib/i18n/use-page-copy";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 export type SearchableOption = {
@@ -21,13 +22,14 @@ const field = "w-full rounded-xl border border-line bg-elevated px-3 py-2 text-s
  * line per option. The whole option list is passed in and filtered in memory —
  * a few hundred models is nowhere near enough to justify a debounced round trip.
  */
-export function SearchableSelect({ options, onSelect, placeholder, disabled, emptyLabel = "No matches." }: {
+export function SearchableSelect({ options, onSelect, placeholder, disabled, emptyLabel }: {
   options: SearchableOption[];
   onSelect: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
   emptyLabel?: string;
 }) {
+  const { tr } = usePageCopy();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -101,7 +103,7 @@ export function SearchableSelect({ options, onSelect, placeholder, disabled, emp
           className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-elevated py-1 shadow-lg"
         >
           {matches.length === 0
-            ? <li className="px-3 py-2 text-sm text-muted">{emptyLabel}</li>
+            ? <li className="px-3 py-2 text-sm text-muted">{emptyLabel ?? tr("No matches.")}</li>
             : matches.map((option, index) => (
               <li
                 key={option.value}

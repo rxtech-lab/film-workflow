@@ -66,7 +66,7 @@ extension ProjectDocument {
             name = (name as NSString).deletingPathExtension.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         guard !name.isEmpty, !name.hasPrefix("."), !name.contains("/"), !name.contains(":") else {
-            throw FilmError("Choose a film name without slashes, colons or a leading dot.")
+            throw FilmError(String(localized: "Choose a film name without slashes, colons or a leading dot."))
         }
         let url = library.appendingPathComponent(name + "." + ProjectStorage.packageExtension, isDirectory: true)
         guard !exists(name) else { throw ProjectDocumentError.alreadyExists(url) }
@@ -85,7 +85,7 @@ extension ProjectDocument {
             encoder.dateEncodingStrategy = .iso8601
             try encoder.encode(metadata).write(to: storage.metadataURL, options: .atomic)
             let film = try ProjectDocument(url: url)
-            film.context.insert(format.sequence(name: "Sequence 1"))
+            film.context.insert(format.sequence(name: String(localized: "Sequence 1")))
             try film.context.save()
             return film
         } catch {
@@ -97,9 +97,9 @@ extension ProjectDocument {
     static func open(_ url: URL) throws -> ProjectDocument {
         let metadata = try readMetadata(at: url)
         guard metadata.formatVersion == DocumentMetadata.currentFormatVersion else {
-            throw FilmError("Open this film in the latest Mac app to update its project format.")
+            throw FilmError(String(localized: "Open this film in the latest Mac app to update its project format."))
         }
-        guard metadata.mode == .video else { throw FilmError("Open streaming projects on a Mac.") }
+        guard metadata.mode == .video else { throw FilmError(String(localized: "Open streaming projects on a Mac.")) }
         let storage = ProjectStorage(packageURL: url)
         guard (try storage.storeURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0) > 0 else {
             throw ProjectDocumentError.missingStore(url)
@@ -144,7 +144,7 @@ extension ProjectDocument {
         }
         for case let file as URL in files {
             if try file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true {
-                throw FilmError("Copy linked files into the film before importing it.")
+                throw FilmError(String(localized: "Copy linked files into the film before importing it."))
             }
         }
         try fm.moveItem(at: staged, to: url)

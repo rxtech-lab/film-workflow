@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageCopy } from "@/lib/i18n/use-page-copy";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { SUGGESTED_SYMBOLS } from "@/lib/sf-symbols";
@@ -14,6 +15,7 @@ export function SymbolCombobox({ id, value, onChange, disabled, placeholder, des
   placeholder?: string;
   describedBy?: string;
 }) {
+  const { tr } = usePageCopy();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [input, setInput] = useState({ selectedValue: value, query: value, edited: false });
@@ -40,7 +42,7 @@ export function SymbolCombobox({ id, value, onChange, disabled, placeholder, des
       setSearch({ query: searchQuery, results: [], loading: true, error: false });
       try {
         const response = await fetch(`/api/sf-symbols?q=${encodeURIComponent(searchQuery)}&limit=40`, { signal: controller.signal });
-        if (!response.ok) throw new Error("Symbol search failed");
+        if (!response.ok) throw new Error(tr("Symbol search failed"));
         const payload = await response.json() as { results?: unknown };
         if (!controller.signal.aborted) {
           setSearch({ query: searchQuery, results: Array.isArray(payload.results) ? payload.results.filter((name): name is string => typeof name === "string") : [], loading: false, error: false });
@@ -50,7 +52,7 @@ export function SymbolCombobox({ id, value, onChange, disabled, placeholder, des
       }
     }, 250);
     return () => { window.clearTimeout(timeout); controller.abort(); };
-  }, [expanded, searchQuery]);
+  }, [expanded, searchQuery, tr]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -132,7 +134,7 @@ export function SymbolCombobox({ id, value, onChange, disabled, placeholder, des
             type="button"
             tabIndex={-1}
             disabled={disabled}
-            aria-label={expanded ? "Close symbol list" : "Browse symbols"}
+            aria-label={expanded ? tr("Close symbol list") : tr("Browse symbols")}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               inputRef.current?.focus();
@@ -148,7 +150,7 @@ export function SymbolCombobox({ id, value, onChange, disabled, placeholder, des
         <ul ref={listRef} id={listId} role="listbox" tabIndex={-1} aria-label="SF Symbols" aria-busy={loading}
           className="absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl">
           {loading || searchError || results.length === 0 ? (
-            <li role="presentation" className="px-2 py-2 text-xs text-muted"><span role="status">{loading ? "Searching symbols…" : searchError ? "Symbol search is unavailable. Try again." : "No SF Symbols match this search."}</span></li>
+            <li role="presentation" className="px-2 py-2 text-xs text-muted"><span role="status">{loading ? tr("Searching symbols…") : searchError ? tr("Symbol search is unavailable. Try again.") : tr("No SF Symbols match this search.")}</span></li>
           ) : results.map((name, index) => (
             <li key={name} id={`${listId}-${index}`} data-option-index={index} role="option" aria-selected={index === activeIndex}
               onMouseEnter={() => setActive(index)} onMouseDown={(event) => event.preventDefault()} onClick={() => pick(name)}

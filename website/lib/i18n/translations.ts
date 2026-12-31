@@ -18,7 +18,7 @@ export type Translations = Partial<Record<Locale, Record<string, string>>>;
 export const TRANSLATABLE_LOCALES = SUPPORTED_LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
 
 /** How each translatable locale names itself in the admin forms. */
-export const localeNames: Record<Locale, string> = { en: "English", "zh-Hans": "简体中文" };
+export const localeNames: Record<Locale, string> = { en: "English", "zh-Hans": "简体中文", "zh-HK": "繁體中文（香港）", "zh-TW": "繁體中文（台灣）", ja: "日本語" };
 
 /**
  * What an admin may send. Unknown locales and blank strings are dropped rather

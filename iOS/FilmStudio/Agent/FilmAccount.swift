@@ -101,9 +101,9 @@ nonisolated enum FlowcyChat {
                 contentType: "application/json", idempotencyKey: "chat:\(UUID().uuidString)"
             )
         } catch BackendError.modelUnavailable {
-            throw FilmError("This model isn’t available on your account. Choose another model.")
+            throw FilmError(String(localized: "This model isn’t available on your account. Choose another model."))
         } catch BackendError.flowcySubscriptionRequired {
-            throw FilmError("Your account needs a Flowcy plan to use this model.")
+            throw FilmError(String(localized: "Your account needs a Flowcy plan to use this model."))
         }
     }
 }

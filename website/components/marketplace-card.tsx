@@ -20,6 +20,7 @@ export function MarketplaceCard({
   videoUrl,
   symbol,
   availability,
+  previewLabel,
   children,
 }: {
   href: string;
@@ -28,6 +29,7 @@ export function MarketplaceCard({
   videoUrl: string | null;
   symbol: string;
   availability: string;
+  previewLabel: string;
   children: ReactNode;
 }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -81,7 +83,7 @@ export function MarketplaceCard({
             playsInline
             autoPlay
             preload="auto"
-            aria-label="Preview video"
+            aria-label={previewLabel}
             onPlaying={() => { if (hovering) setReady(true); }}
             className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${ready && hovering ? "opacity-100" : "opacity-0"}`}
           />

@@ -25,7 +25,7 @@ struct ClipSheet: View {
                     Section("Picture") {
                         if clip.source.kind != .captions {
                             Picker("Framing", selection: $clip.transform.fit) {
-                                ForEach(FitMode.allCases, id: \.self) { Text($0.rawValue.capitalized) }
+                                ForEach(FitMode.allCases, id: \.self) { Text($0.framingLabel) }
                             }
                         }
                         LabeledContent("Opacity") { Slider(value: $clip.opacity) }
@@ -42,7 +42,7 @@ struct ClipSheet: View {
         }
     }
 
-    private func number(_ title: String, _ value: Binding<Double>) -> some View {
+    private func number(_ title: LocalizedStringKey, _ value: Binding<Double>) -> some View {
         LabeledContent(title) {
             TextField(title, value: value, format: .number.precision(.fractionLength(0...3)))
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
@@ -168,8 +168,18 @@ struct ExportSheet: View {
                 output = url
             } catch {
                 try? FileManager.default.removeItem(at: dir)
-                if !Task.isCancelled { self.error = "Check for missing footage or Mac-only compositions. \(error.localizedDescription)" }
+                if !Task.isCancelled { self.error = String(localized: "Check for missing footage or Mac-only compositions. \(error.localizedDescription)") }
             }
+        }
+    }
+}
+
+private extension FitMode {
+    var framingLabel: LocalizedStringKey {
+        switch self {
+        case .fit: "Fit"
+        case .fill: "Fill"
+        case .stretch: "Stretch"
         }
     }
 }

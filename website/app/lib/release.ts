@@ -24,7 +24,7 @@ function attr(el: string, name: string): string | undefined {
  * The Sparkle appcast is the same feed the app updates from, so the site and
  * the in-app updater can never disagree about what "latest" means.
  */
-export async function getLatestRelease(): Promise<Release> {
+export async function getLatestRelease(lang = "en-US"): Promise<Release> {
   const res = await fetch(APPCAST, { next: { revalidate: 3600 } });
   if (!res.ok) {
     throw new Error(`appcast fetch failed: ${res.status} ${res.statusText}`);
@@ -58,7 +58,7 @@ export async function getLatestRelease(): Promise<Release> {
     url: `https://github.com/${REPO}/releases/tag/v${version}`,
     dmgUrl,
     size: `${Math.round(length / 1_000_000)} MB`,
-    date: new Date(pubDate).toLocaleDateString("en-US", {
+    date: new Date(pubDate).toLocaleDateString(lang, {
       year: "numeric",
       month: "long",
       day: "numeric",

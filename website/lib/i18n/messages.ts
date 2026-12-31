@@ -1,3 +1,6 @@
+import ja from "./api/ja.json";
+import hk from "./api/zh-HK.json";
+import tw from "./api/zh-TW.json";
 import { DEFAULT_LOCALE, type Locale } from "./locale";
 
 /**
@@ -6,10 +9,7 @@ import { DEFAULT_LOCALE, type Locale } from "./locale";
  * form the app renders, and the error messages the app shows when a request is
  * refused.
  *
- * `en` is the source. A translation that is missing — a key added here and not
- * yet translated below — falls back to the English text rather than printing a
- * key, which is why `zhHans` is typed against `en` but its values are checked
- * only for type, never for presence.
+ * The catalog type requires all messages for each supported language.
  *
  * Text stored in the database (item titles, category names) is not here; that
  * is per-row and lives in each table's `translations` column.
@@ -194,7 +194,7 @@ const en = {
 
 export type MessageKey = keyof typeof en;
 
-const zhHans: Partial<Record<MessageKey, string>> = {
+const zhHans: Record<MessageKey, string> = {
   "error.unauthorized": "需要先登录。",
   "error.forbidden": "该操作需要管理员权限。",
   "error.invalidRequest": "请求已被拒绝。",
@@ -365,7 +365,9 @@ const zhHans: Partial<Record<MessageKey, string>> = {
   "social.youtube.category.29": "公益和社会活动",
 };
 
-const catalog: Record<Locale, Partial<Record<MessageKey, string>>> = { en, "zh-Hans": zhHans };
+const catalog: Record<Locale, Record<MessageKey, string>> = {
+  en, "zh-Hans": zhHans, "zh-HK": hk, "zh-TW": tw, ja,
+};
 
 /**
  * One string in `locale`, falling back to the English source when untranslated.

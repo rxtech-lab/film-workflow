@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageCopy } from "@/lib/i18n/use-page-copy";
 import { Shapes } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -15,6 +16,7 @@ export function SfSymbol({
   color: string;
   className?: string;
 }) {
+  const { tr } = usePageCopy();
   const trimmed = name.trim();
   const [failedName, setFailedName] = useState<string | null>(null);
   const failed = failedName === trimmed;
@@ -22,7 +24,7 @@ export function SfSymbol({
   if (!trimmed || failed) {
     return (
       <span
-        title={trimmed ? `${trimmed} — no preview for this symbol` : "No symbol"}
+        title={trimmed ? `${trimmed} — ${tr("No preview")}` : tr("No symbol")}
         className={className}
         style={{ display: "inline-flex", lineHeight: 0, opacity: 0.55 }}
       >

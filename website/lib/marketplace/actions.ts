@@ -1,4 +1,5 @@
 "use server";
+import { isLanguage, pathFor } from "@/lib/i18n/routing";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdminPageUser } from "@/lib/auth";
@@ -6,12 +7,12 @@ import * as authoring from "./authoring";
 import type { ItemInput, AssetRole } from "./schema";
 export type { ActionResult } from "./authoring";
 function refresh(id?: string) {
-  revalidatePath("/admin/marketplace");
-  if (id) revalidatePath(`/admin/marketplace/${id}`);
+  revalidatePath("/[lang]/admin/marketplace", "page");
+  if (id) revalidatePath("/[lang]/admin/marketplace/[id]", "page");
 }
 /** Taxonomy edits change every item page's labels, so the whole section goes stale. */
 function refreshTaxonomy() {
-  revalidatePath("/admin/marketplace", "layout");
+  revalidatePath("/[lang]/admin/marketplace", "layout");
 }
 export async function createCategory(input: unknown) {
   const result = await authoring.createCategory(await requireAdminPageUser(), input);
@@ -86,8 +87,8 @@ export async function removeAsset(itemId: string, role: AssetRole) {
 export async function togglePublishAction(formData: FormData) {
   await publishItem(String(formData.get("id") ?? ""), formData.get("published") === "true");
 }
-export async function deleteItemAndReturn(id: string) {
+export async function deleteItemAndReturn(id: string, lang: string) {
   const result = await deleteItem(id);
-  if (result.ok) redirect("/admin/marketplace");
+  if (result.ok) redirect(pathFor(isLanguage(lang) ? lang : "en", "/admin/marketplace"));
   return result;
 }
