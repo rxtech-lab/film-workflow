@@ -15,10 +15,10 @@ nonisolated struct AppleFilmClient: AgentClient {
     static var unavailableReason: String? {
         switch SystemLanguageModel.default.availability {
         case .available: nil
-        case .unavailable(.deviceNotEligible): "This device doesn’t support Apple Intelligence."
-        case .unavailable(.appleIntelligenceNotEnabled): "Turn on Apple Intelligence in Settings to use it here."
-        case .unavailable(.modelNotReady): "Apple Intelligence is still downloading its model. Try again shortly."
-        case .unavailable: "Apple Intelligence isn’t available right now."
+        case .unavailable(.deviceNotEligible): String(localized: "This device doesn’t support Apple Intelligence.")
+        case .unavailable(.appleIntelligenceNotEnabled): String(localized: "Turn on Apple Intelligence in Settings to use it here.")
+        case .unavailable(.modelNotReady): String(localized: "Apple Intelligence is still downloading its model. Try again shortly.")
+        case .unavailable: String(localized: "Apple Intelligence isn’t available right now.")
         }
     }
 

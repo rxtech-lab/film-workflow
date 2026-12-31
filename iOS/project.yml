@@ -29,6 +29,7 @@ targets:
       Release: ../film-workflow/config/Release.xcconfig
     sources:
       - FilmStudio
+      - ../film-workflow/Localizable.xcstrings
       - ../film-workflow/auth/AccountTokenStorage.swift
       - ../film-workflow/RealityFilm
       - ../appicon.icon
@@ -55,6 +56,7 @@ targets:
       - package: RxAuthSwift
         products: [RxAuthSwift, RxAuthSwiftUI]
     settings:
+      SWIFT_EMIT_LOC_STRINGS: YES
       PRODUCT_BUNDLE_IDENTIFIER: rxlab.film-workflow.ios
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FILM_CORE"
       ASSETCATALOG_COMPILER_APPICON_NAME: appicon

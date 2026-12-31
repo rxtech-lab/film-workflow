@@ -54,7 +54,7 @@ describe("category editing and deletion", () => {
   it("deletes an empty category and refreshes the taxonomy and item pages", async () => {
     expect(await actions.deleteCategory({ id: categoryId })).toEqual({ ok: true });
     expect(fixtures.remove).toHaveBeenCalledOnce();
-    expect(fixtures.revalidate).toHaveBeenCalledWith("/admin/marketplace", "layout");
+    expect(fixtures.revalidate).toHaveBeenCalledWith("/[lang]/admin/marketplace", "layout");
   });
 
   it.each([null, {}, { id: "bad-id" }])("rejects invalid deletion input before touching the database", async (input) => {

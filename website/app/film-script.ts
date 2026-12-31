@@ -1,3 +1,4 @@
+import type { WebKey } from "@/lib/i18n/web";
 import { shots, type Shot } from "./coast-reel";
 
 /** Pixel geometry of the FlowcyCut window in /public/images. */
@@ -206,10 +207,10 @@ export function insetOpacitiesAt(at: number) {
 export interface Scene {
   id: string;
   still: string;
-  alt: string;
-  title: string;
-  text: string;
-  line?: string;
+  alt: WebKey;
+  title: WebKey;
+  text: WebKey;
+  line?: WebKey;
   /** Scroll range in which the title is on screen. */
   range: [number, number];
 }
@@ -286,4 +287,4 @@ export const scenes: Scene[] = [
   },
 ];
 
-export const lastLine = { text: "And then I saw the beacon.", from: 22.7 };
+export const lastLine = { text: "And then I saw the beacon.", from: 22.7 } as const;

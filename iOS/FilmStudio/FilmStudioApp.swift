@@ -51,7 +51,7 @@ struct FilmLibrary: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 24)], spacing: 24) {
                     ForEach(films, id: \.self) { url in
                         VStack(alignment: .leading) {
-                            Button { perform("Opening film…") { opened = try ProjectDocument.open(url) } } label: {
+                            Button { perform(String(localized: "Opening film…")) { opened = try ProjectDocument.open(url) } } label: {
                                 RoundedRectangle(cornerRadius: 18)
                                     .fill(LinearGradient(colors: [.indigo, .black], startPoint: .topLeading, endPoint: .bottomTrailing))
                                     .aspectRatio(16/9, contentMode: .fit)
@@ -119,7 +119,7 @@ struct FilmLibrary: View {
                 Button("Delete Film", role: .destructive) { deleteFilm(url) }
             }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.filmProject]) { result in
-                perform("Copying film…") { opened = try await ProjectDocument.importCopy(result.get()) }
+                perform(String(localized: "Copying film…")) { opened = try await ProjectDocument.importCopy(result.get()) }
             }
             .filmAlert($error)
         }
@@ -128,14 +128,14 @@ struct FilmLibrary: View {
         }
         .onOpenURL { url in
             guard opened == nil, url.isFileURL, ProjectStorage.isPackage(url) else { return }
-            perform("Copying film…") { opened = try await ProjectDocument.importCopy(url) }
+            perform(String(localized: "Copying film…")) { opened = try await ProjectDocument.importCopy(url) }
         }
         .onAppear { refresh() }
         .sensoryFeedback(.success, trigger: opened?.name) { _, next in next != nil }
     }
 
     private func deleteFilm(_ url: URL) {
-        perform("Deleting film…") {
+        perform(String(localized: "Deleting film…")) {
             try await Task.detached { try FileManager.default.removeItem(at: url) }.value
             refresh()
         }
@@ -157,14 +157,14 @@ struct FilmLibrary: View {
 
 struct NameSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let title: String
+    let title: LocalizedStringKey
     @State private var name: String
     @State private var format = CanvasFormat.landscape
     @State private var error: String?
     let showsFormat: Bool
     let save: (String, CanvasFormat) throws -> Void
 
-    init(title: String, initial: String? = nil, save: @escaping (String, CanvasFormat) throws -> Void) {
+    init(title: LocalizedStringKey, initial: String? = nil, save: @escaping (String, CanvasFormat) throws -> Void) {
         self.title = title
         self.save = save
         showsFormat = initial == nil

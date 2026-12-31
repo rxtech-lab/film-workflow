@@ -48,7 +48,7 @@ struct FilmAgentSheet: View {
                     } description: {
                         Text("Ask for cuts, captions or timing changes. You can undo every edit.")
                     } actions: {
-                        ForEach(["Describe my timeline", "Add an opening title", "Put all my clips in order"], id: \.self) { prompt in
+                        ForEach([String(localized: "Describe my timeline"), String(localized: "Add an opening title"), String(localized: "Put all my clips in order")], id: \.self) { prompt in
                             Button(prompt) { draft = prompt }.buttonStyle(.bordered)
                         }
                     }
@@ -64,7 +64,7 @@ struct FilmAgentSheet: View {
             ContentUnavailableView {
                 Label("Choose a model", systemImage: "cpu")
             } description: {
-                Text(film.engine == .apple ? AppleFilmClient.unavailableReason ?? "" : film.modelError ?? "Sign in to use Flowcy models.")
+                Text(film.engine == .apple ? AppleFilmClient.unavailableReason ?? "" : film.modelError ?? String(localized: "Sign in to use Flowcy models."))
             } actions: {
                 Button("Choose Model") { choosingModel = true }.buttonStyle(.borderedProminent)
             }
@@ -91,10 +91,10 @@ struct FilmModelSheet: View {
         NavigationStack {
             List {
                 Section {
-                    row("On device", selected: film.engine == .apple) { film.useApple() }
+                    row(String(localized: "On device"), selected: film.engine == .apple) { film.useApple() }
                         .disabled(!SystemLanguageModel.default.isAvailable)
                 } header: { Text("Apple Intelligence") } footer: {
-                    Text(AppleFilmClient.unavailableReason ?? "Private and works offline. Best for short, simple edits.")
+                    Text(AppleFilmClient.unavailableReason ?? String(localized: "Private and works offline. Best for short, simple edits."))
                 }
                 Section {
                     if !account.signedIn {
@@ -125,10 +125,10 @@ struct FilmModelSheet: View {
             .toolbar { Button("Done") { dismiss() } }
             .busy(status)
             .confirmationDialog("Sign out of Flowcy?", isPresented: $signingOut, titleVisibility: .visible) {
-                Button("Sign Out", role: .destructive) { perform("Signing out…") { await film.signOut() } }
+                Button("Sign Out", role: .destructive) { perform(String(localized: "Signing out…")) { await film.signOut() } }
             }
             .sheet(isPresented: $signingIn) {
-                FilmSignInSheet(account: account) { perform("Loading models…") { await film.didSignIn() } }
+                FilmSignInSheet(account: account) { perform(String(localized: "Loading models…")) { await film.didSignIn() } }
             }
         }
         .task { await account.loadUser() }

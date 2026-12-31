@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageCopy } from "@/lib/i18n/use-page-copy";
 import { useState, useTransition } from "react";
 import { ConfirmDialog } from "./confirm-dialog";
 import { deleteItem, deleteItemAndReturn } from "@/lib/marketplace/actions";
@@ -18,21 +19,22 @@ export function DeleteMarketplaceItem({ id, title, className, disabled, returnTo
   returnToList?: boolean;
   onError?: (message: string) => void;
 }) {
+  const { tr, lang } = usePageCopy();
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
   return (
     <>
-      <button type="button" className={className} disabled={disabled || pending} onClick={() => setConfirming(true)}>Delete</button>
+      <button type="button" className={className} disabled={disabled || pending} onClick={() => setConfirming(true)}>{tr("Delete")}</button>
       {confirming ? (
         <ConfirmDialog
-          title={`Delete “${title}”?`}
-          body={<>This removes the item, its content file and its previews from the marketplace. They cannot be recovered. An item someone has already bought is refused here — unpublish it instead.</>}
-          confirmLabel="Delete permanently"
+          title={tr("Delete “{name}”?", { name: title })}
+          body={<>{tr("This removes the item, its content file and its previews from the marketplace. They cannot be recovered. An item someone has already bought is refused here — unpublish it instead.")}</>}
+          confirmLabel={tr("Delete permanently")}
           confirmPhrase="delete"
           pending={pending}
           onClose={() => setConfirming(false)}
           onConfirm={() => startTransition(async () => {
-            const result = returnToList ? await deleteItemAndReturn(id) : await deleteItem(id);
+            const result = returnToList ? await deleteItemAndReturn(id, lang) : await deleteItem(id);
             setConfirming(false);
             if (!result.ok) onError?.(result.error);
           })}

@@ -11,10 +11,12 @@ describe("Accept-Language negotiation", () => {
     }
   });
 
-  it("does not answer a Traditional Chinese request in Simplified", () => {
-    expect(negotiateLocale("zh-Hant,zh-TW;q=0.9")).toBe("en");
-    // …but honours a Simplified fallback the same header offers further down.
-    expect(negotiateLocale("zh-TW,zh-Hans;q=0.5")).toBe("zh-Hans");
+  it("honors region and script preferences from Apple clients", () => {
+    expect(negotiateLocale("zh-Hant,zh-TW;q=0.9")).toBe("zh-TW");
+    expect(negotiateLocale("zh-Hant-HK,en;q=0.5")).toBe("zh-HK");
+    expect(negotiateLocale("zh-Hant-TW")).toBe("zh-TW");
+    expect(negotiateLocale("ja-JP")).toBe("ja");
+    expect(negotiateLocale("zh-TW,zh-Hans;q=0.5")).toBe("zh-TW");
   });
 
   it("ranks by q-weight, not by order", () => {
@@ -91,9 +93,10 @@ describe("the authoring form, per locale", () => {
 
   it("offers a box for every translatable field in every language the app ships", () => {
     const ids = marketplaceFormSchema().sections.find((section) => section.id === "translations")?.fields.map((field) => field.id);
-    expect(ids).toEqual(["translations.zh-Hans.title", "translations.zh-Hans.description"]);
+    const locales = ["zh-Hans", "zh-HK", "zh-TW", "ja"];
+    expect(ids).toEqual(locales.flatMap(locale => [`translations.${locale}.title`, `translations.${locale}.description`]));
     // The ids are paths into `ItemInput.translations`, one per non-default locale.
-    expect(SUPPORTED_LOCALES.filter((locale) => locale !== DEFAULT_LOCALE)).toEqual(["zh-Hans"]);
+    expect(SUPPORTED_LOCALES.filter((locale) => locale !== DEFAULT_LOCALE)).toEqual(locales);
   });
 
   it("titles a translated box with its language, so an editor knows which box is which", () => {

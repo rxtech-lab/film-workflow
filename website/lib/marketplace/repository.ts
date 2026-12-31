@@ -256,7 +256,9 @@ export async function listKinds(catalogVersion = CATALOG_VERSION) {
         sortOrder: row?.sortOrder ?? defaults.sortOrder,
         // No row yet: the built-in label, in every language, so the sidebar
         // reads the same before the seed migration as after it.
-        translations: row?.translations ?? kindDefaultTranslations(kind),
+        translations: row && row.label !== defaults.label
+          ? row.translations
+          : { ...kindDefaultTranslations(kind), ...row?.translations },
         count: countByKind.get(kind) ?? 0,
       };
     })

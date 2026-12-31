@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageCopy } from "@/lib/i18n/use-page-copy";
 import { useEffect, useRef, useState } from "react";
 
 const secondary = "rounded-full border border-line px-4 py-2 text-sm hover:bg-elevated disabled:opacity-40";
@@ -25,6 +26,7 @@ export function ConfirmDialog({ title, body, confirmLabel, confirmPhrase, pendin
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const { tr } = usePageCopy();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [typed, setTyped] = useState("");
   const satisfied = !confirmPhrase || typed.trim().toLowerCase() === confirmPhrase.toLowerCase();
@@ -51,7 +53,7 @@ export function ConfirmDialog({ title, body, confirmLabel, confirmPhrase, pendin
         <div className="mt-2 text-sm text-muted">{body}</div>
         {confirmPhrase ? (
           <label className="mt-5 block text-xs font-medium text-muted">
-            Type <span className="font-mono text-fg">{confirmPhrase}</span> to confirm
+            {tr("Type {phrase} to confirm", { phrase: confirmPhrase })}
             <input
               className="mt-1 w-full rounded-xl border border-line bg-elevated px-3 py-2 text-sm text-fg outline-none focus:border-accent"
               value={typed}
@@ -64,8 +66,8 @@ export function ConfirmDialog({ title, body, confirmLabel, confirmPhrase, pendin
           </label>
         ) : null}
         <div className="mt-6 flex justify-end gap-2">
-          <button type="button" className={secondary} onClick={() => dialogRef.current?.close()} disabled={pending}>Cancel</button>
-          <button type="submit" className={destructive} disabled={pending || !satisfied}>{pending ? "Removing…" : confirmLabel}</button>
+          <button type="button" className={secondary} onClick={() => dialogRef.current?.close()} disabled={pending}>{tr("Cancel")}</button>
+          <button type="submit" className={destructive} disabled={pending || !satisfied}>{pending ? tr("Removing…") : confirmLabel}</button>
         </div>
       </form>
     </dialog>

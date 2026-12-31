@@ -1,5 +1,6 @@
 import "server-only";
 
+import { contentLocale, isLanguage } from "./routing";
 import { DEFAULT_LOCALE, negotiateLocale, type Locale } from "./locale";
 
 /**
@@ -18,7 +19,15 @@ export async function requestLocale(request?: Request): Promise<Locale> {
   if (request) return negotiateLocale(request.headers.get("accept-language"));
   try {
     const { headers } = await import("next/headers");
-    return negotiateLocale((await headers()).get("accept-language"));
+    const incoming = await headers();
+    const referrer = incoming.get("referer");
+    // Server actions are posted from localized pages. Only use the referring
+    // path for presentation, never as a redirect or authorization signal.
+    if (incoming.has("next-action") && referrer) {
+      const lang = URL.parse(referrer)?.pathname.split("/")[1];
+      if (lang && isLanguage(lang)) return contentLocale(lang);
+    }
+    return negotiateLocale(incoming.get("accept-language"));
   } catch {
     return DEFAULT_LOCALE;
   }

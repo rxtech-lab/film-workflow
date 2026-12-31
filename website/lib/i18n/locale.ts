@@ -1,17 +1,5 @@
-/**
- * Which language a request is answered in.
- *
- * The macOS app sends `Accept-Language` on every call it makes (see
- * `BackendClient` and `MarketplaceClient` in the app), so the wire carries the
- * same language the app's own UI is drawn in. Everything the server writes for
- * a person to read — taxonomy labels, item titles, form field titles, error
- * messages — is resolved against the locale this module picks.
- *
- * The set is deliberately the app's set: `Localizable.xcstrings` ships `en` and
- * `zh-Hans`, and a locale the app cannot draw is not worth translating on the
- * server. Anything else negotiates down to `en`.
- */
-export const SUPPORTED_LOCALES = ["en", "zh-Hans"] as const;
+/** Server and stored-content locales. Public URL segments are mapped in routing.ts. */
+export const SUPPORTED_LOCALES = ["en", "zh-Hans", "zh-HK", "zh-TW", "ja"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 /** The language the base columns and the source strings are written in. */
@@ -21,19 +9,13 @@ export function isLocale(value: string): value is Locale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(value);
 }
 
-/**
- * Simplified Chinese is asked for in a dozen spellings — `zh`, `zh-CN`,
- * `zh-Hans`, `zh-Hans-CN`, `zh-SG` — and Traditional in a few more. Only the
- * Simplified ones map onto what we have; `zh-Hant`, `zh-TW`, `zh-HK` and
- * `zh-MO` fall through to the next tag the client offered rather than being
- * served Simplified text they did not ask for.
- */
 function canonical(tag: string): Locale | undefined {
-  const subtags = tag.toLowerCase().split("-");
-  const [language, ...rest] = subtags;
-  if (language === "en") return "en";
+  const [language, ...rest] = tag.toLowerCase().split("-");
+  if (language === "en" || language === "ja") return language;
   if (language !== "zh") return undefined;
-  if (rest.some((subtag) => ["hant", "tw", "hk", "mo"].includes(subtag))) return undefined;
+  if (rest.includes("hans")) return "zh-Hans";
+  if (rest.includes("hk") || rest.includes("mo")) return "zh-HK";
+  if (rest.includes("tw") || rest.includes("hant")) return "zh-TW";
   return "zh-Hans";
 }
 

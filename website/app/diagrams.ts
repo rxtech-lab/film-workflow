@@ -50,8 +50,8 @@ export function plan(look: Look): Paint[] {
       const frame = card(i);
       const label: Point = tall ? [frame.x, frame.y + frame.height + 4] : [frame.x + frame.width + 20, frame.y + 34];
       return [
-        text(tall ? `${number(i)}  ${name}` : name, ...label, tall ? 16 : 21, look, { weight: 600, magicId: `name-${i}` }),
-        ...tall ? [] : [text(`Scene ${number(i)}`, label[0], label[1] + 27, 16, look, { color: quiet, magicId: `note-${i}` })],
+        text(tall ? `${number(i)}  ${look.translate?.(name) ?? name}` : name, ...label, tall ? 16 : 21, look, { weight: 600, magicId: `name-${i}` }),
+        ...tall ? [] : [text(`${look.translate?.("Scene") ?? "Scene"} ${number(i)}`, label[0], label[1] + 27, 16, look, { color: quiet, magicId: `note-${i}` })],
       ];
     }),
     ...pictures(card),

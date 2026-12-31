@@ -8,7 +8,7 @@ export type Point = [x: number, y: number];
 export type Rect = { x: number; y: number; width: number; height: number };
 
 /** How this visitor sees the film: `tall` diagrams fit the middle of a portrait screen. */
-export interface Look { tall: boolean; font: string }
+export interface Look { tall: boolean; font: string; translate?: (key: string) => string }
 
 export const ink = "#f6f1ea", quiet = "#a29c94", hairline = "#5f5952", accent = "#ffb020", black = "#0a0a0a";
 
@@ -26,7 +26,7 @@ export function polygon(points: Point[], style: Partial<Paint>): Paint {
 
 export function text(value: string, x: number, y: number, size: number, look: Look, style: Partial<Paint> & { weight?: number } = {}): Paint {
   const { weight = 500, ...rest } = style;
-  return { kind: "text", text: value, x, y, fontSize: size, font: `${weight} ${size}px ${look.font}`, color: ink, ...rest };
+  return { kind: "text", text: look.translate?.(value) ?? value, x, y, fontSize: size, font: `${weight} ${size}px ${look.font}`, color: ink, ...rest };
 }
 
 /** A film still in a frame. The shared name lets magic move carry it between diagrams. */

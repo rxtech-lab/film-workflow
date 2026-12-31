@@ -29,7 +29,7 @@
 }
 .brand { font-size: 21px; font-weight: 650; letter-spacing: -.045em; gap: 9px; }
 .brand svg { width: 26px; }
-.actions { gap: 26px; }
+.actions { gap: 16px; }
 .links { position: absolute; left: 50%; transform: translateX(-50%); gap: 34px; }
 .links a, .account { color: #ffffffc9; }
 .links a:hover, .account:hover { color: white; }
@@ -220,7 +220,7 @@
   }
 }
 
-@media (max-width: 820px) {
+@media (max-width: 1020px) {
   .links, .actions > .account { display: none; }
   .menu { display: block; }
   .popover:popover-open {
@@ -252,4 +252,27 @@
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) and (min-height: 480px) and (scripting: enabled) {
   .stage { --foot: 246px; }
   .title { align-items: flex-start; justify-content: center; }
+}
+
+/* CJK glyphs fill the em box. Give the two title lines room to breathe. */
+.home:is(:lang(zh), :lang(ja)) :is(h1, h2) {
+  font-family: system-ui, sans-serif;
+  line-height: 1.13;
+  letter-spacing: -.045em;
+}
+.home:lang(zh) .opening h1 { font-size: min(12vw, 24svh); }
+.home:lang(ja) .opening h1 { font-size: min(7.4vw, 18svh); }
+.home:is(:lang(zh), :lang(ja)) .title h2 { font-size: min(5vw, 9svh); flex-shrink: 0; }
+.home:is(:lang(zh), :lang(ja)) .end h2 { font-size: min(12vw, 23svh); }
+
+@media (max-width: 760px) {
+  .home:lang(zh) .opening h1 { font-size: min(19vw, 17svh); }
+  .home:lang(ja) .opening h1 { font-size: min(12vw, 14svh); }
+  .home:is(:lang(zh), :lang(ja)) .title h2 { font-size: min(9vw, 7svh); }
+}
+@media (max-width: 460px) {
+  .actions { gap: 5px; }
+  .download { padding: 8px 10px; }
+  .download svg { display: none; }
+  .brand { font-size: 17px; gap: 5px; }
 }

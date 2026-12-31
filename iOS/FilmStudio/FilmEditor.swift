@@ -243,7 +243,7 @@ private struct Monitor: View {
             }
             HStack(spacing: 0) {
                 Button("Previous Frame", systemImage: "backward.frame.fill") { player.step(frames: -1) }
-                Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
+                Button(player.isPlaying ? String(localized: "Pause") : String(localized: "Play"), systemImage: player.isPlaying ? "pause.fill" : "play.fill") {
                     player.togglePlay()
                 }.font(.title2)
                 Button("Next Frame", systemImage: "forward.frame.fill") { player.step(frames: 1) }

@@ -65,7 +65,7 @@ struct MediaLibrary: View {
                                 .frame(width: 58, height: 44).clipShape(.rect(cornerRadius: 7))
                             VStack(alignment: .leading) {
                                 Text(item.source.displayName).font(.subheadline.bold()).lineLimit(1)
-                                Text(needsRender ? "Render on Mac to add" : "\(item.source.kind.rawValue.capitalized) · \(timeLabel(item.duration))")
+                                Text(needsRender ? String(localized: "Render on Mac to add") : "\(item.source.kind.mediaLabel) · \(timeLabel(item.duration))")
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -82,7 +82,7 @@ struct MediaLibrary: View {
                             Button("Edit as New Take", systemImage: "cube") { source = asset }
                         }
                     }
-                    .accessibilityLabel(needsRender ? "\(item.source.displayName), render on Mac to add" : "Add \(item.source.displayName) to timeline")
+                    .accessibilityLabel(needsRender ? String(localized: "\(item.source.displayName), render on Mac to add") : String(localized: "Add \(item.source.displayName) to timeline"))
                 }
             }
             .listStyle(.plain)
@@ -126,7 +126,7 @@ struct MediaLibrary: View {
             photos = []
             load(count: selection.count) { index in
                 guard let media = try await selection[index].loadTransferable(type: PickedMedia.self) else {
-                    throw FilmError("Photos couldn’t provide this item.")
+                    throw FilmError(String(localized: "Photos couldn’t provide this item."))
                 }
                 defer { try? FileManager.default.removeItem(at: media.url.deletingLastPathComponent()) }
                 try await session.importFile(media.url)
@@ -149,7 +149,7 @@ struct MediaLibrary: View {
             defer { status = nil }
             do {
                 for index in 0..<count {
-                    status = "Importing \(index + 1) of \(count)…"
+                    status = String(localized: "Importing \(index + 1) of \(count)…")
                     try await operation(index)
                 }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -187,6 +187,17 @@ struct MediaPoster: View {
 }
 
 extension SourceKind {
+    var mediaLabel: String {
+        switch self {
+        case .video: String(localized: "Video")
+        case .audio: String(localized: "Audio")
+        case .image: String(localized: "Image")
+        case .captions: String(localized: "Captions")
+        case .remotion: "Remotion"
+        case .zoom: String(localized: "Zoom")
+        }
+    }
+
     var symbol: String {
         switch self {
         case .image: "photo"
