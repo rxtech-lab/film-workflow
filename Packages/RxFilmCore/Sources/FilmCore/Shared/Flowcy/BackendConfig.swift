@@ -32,8 +32,8 @@ nonisolated enum BackendConfig {
     private static let defaultAPIBaseURL = "http://localhost:3000"
     private static let defaultWebBaseURL = "http://localhost:3000"
     #else
-    private static let defaultAPIBaseURL = "https://filmstudio.rxlab.app"
-    private static let defaultWebBaseURL = "https://filmstudio.rxlab.app"
+    private static let defaultAPIBaseURL = "https://cut.flowcy.dev"
+    private static let defaultWebBaseURL = "https://cut.flowcy.dev"
     #endif
 
     static var apiBaseURL: URL {

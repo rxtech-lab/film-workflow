@@ -161,7 +161,7 @@ extension BlenderRenderService {
         bpy.ops.render.render(write_still=True, scene=s.name)
 
     def text_id(obj):
-        # Matches the editor's IDs: a Film Studio ID, else one derived from the name.
+        # Matches the editor's IDs: a FlowcyCut ID, else one derived from the name.
         try:
             return str(uuid.UUID(str(obj.get("_filmstudio_id"))))
         except ValueError:

@@ -4,7 +4,7 @@ import SwiftData
 
 import FilmCoreProtocol
 
-/// One open `.rxfilmstudio` package.
+/// One open `.flowcycut` package.
 ///
 /// A live in-memory projection for SwiftUI. The CLI owns all package IO.
 @MainActor

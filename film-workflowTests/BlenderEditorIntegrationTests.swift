@@ -57,7 +57,7 @@ struct BlenderEditorIntegrationTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let source = root.appending(path: file.lastPathComponent)
         try FileManager.default.copyItem(at: file, to: source)
-        let document = try ProjectDocument.create(at: root.appending(path: "Review.rxfilmstudio"))
+        let document = try ProjectDocument.create(at: root.appending(path: "Review.flowcycut"))
         let context = document.container.mainContext
         let workspace = document.blender
         let asset = try await MediaImporter.importCopy(url: source, kind: .video,

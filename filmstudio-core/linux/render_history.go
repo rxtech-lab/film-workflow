@@ -85,7 +85,8 @@ func externalDirectory(path, film string) (string, error) {
 		return "", invalid("Choose an output directory outside the current film")
 	}
 	for _, component := range strings.Split(absolute, string(filepath.Separator)) {
-		if strings.HasSuffix(strings.ToLower(component), ".rxfilmstudio") {
+		name := strings.ToLower(component)
+		if strings.HasSuffix(name, ".flowcycut") || strings.HasSuffix(name, ".rxfilmstudio") {
 			return "", invalid("Choose an output directory outside a film, or omit outputDir to save a version")
 		}
 	}

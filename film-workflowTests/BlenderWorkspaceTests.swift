@@ -55,7 +55,7 @@ struct BlenderWorkspaceTests {
         let blend = try source(at: root, folder: "Source")
         let image = root.appending(path: "Poster.png")
         try Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=")?.write(to: image)
-        let doc = try ProjectDocument.create(at: root.appending(path: "Mixed.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Mixed.flowcycut"))
         let group = UUID()
         for url in [image, blend] {
             let kind = try #require(MediaImportSheet.kind(of: url))
@@ -87,7 +87,7 @@ struct BlenderWorkspaceTests {
         let first = try source(at: root, folder: "A")
         let second = try source(at: root, folder: "B")
         let moved = try source(at: root, folder: "Moved")
-        let doc = try ProjectDocument.create(at: root.appending(path: "Film.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Film.flowcycut"))
         let context = doc.container.mainContext
         let a = try await MediaImporter.importCopy(url: first, kind: .video, name: "Studio", groupID: nil,
                                                     storage: doc.storage, context: context)
@@ -144,7 +144,7 @@ struct BlenderWorkspaceTests {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let url = try source(at: root, folder: "A")
-        let doc = try ProjectDocument.create(at: root.appending(path: "Film.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Film.flowcycut"))
         let context = doc.container.mainContext
         let asset = try await MediaImporter.importCopy(url: url, kind: .video, name: "Studio", groupID: nil,
                                                        storage: doc.storage, context: context)
@@ -174,8 +174,8 @@ struct BlenderWorkspaceTests {
     func missingStore() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let doc = try ProjectDocument.create(at: root.appending(path: "Original.rxfilmstudio"))
-        let partial = ProjectStorage(packageURL: root.appending(path: "Incomplete.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Original.flowcycut"))
+        let partial = ProjectStorage(packageURL: root.appending(path: "Incomplete.flowcycut"))
         let renders = partial.blenderFolder(for: UUID()).appending(path: "Renders")
         try FileManager.default.createDirectory(at: renders, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: doc.storage.metadataURL, to: partial.metadataURL)
@@ -194,7 +194,7 @@ struct BlenderWorkspaceTests {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let a = try source(at: root, folder: "A"), b = try source(at: root, folder: "B")
-        let package = root.appending(path: "Studio.rxfilmstudio")
+        let package = root.appending(path: "Studio.flowcycut")
         let doc = try ProjectDocument.create(at: package)
         let context = doc.container.mainContext
         #expect(MediaImportSheet.kind(of: a) == .video)

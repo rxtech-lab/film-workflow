@@ -46,7 +46,7 @@ first tags.
 ## In the app
 
 - The **What's New** sheet introduces Marketplace and the RxFilm subscription
-  service once per feature card. Reopen it from **RxFilmStudio → What's New…**;
+  service once per feature card. Reopen it from **FlowcyCut → What's New…**;
   **Explore Marketplace** closes the sheet and opens the catalog.
 - Browse by kind in the navigation sidebar; the kinds, their icons and the selected kind's categories all come from the backend, with item counts. The sidebar can be resized or hidden, and search filters the grid. Click a card to open its detail sheet; hovering a card with a video preview plays it in place, muted.
 - Signed-out users can browse. Installing requires an RxLab account.
@@ -271,7 +271,7 @@ checks storage size, MIME type, file signature and structured content. Preview
 metadata is separate from the content's duration and dimensions.
 
 Draft jobs and their media live in an account-scoped `MarketplaceAuthoring`
-directory. Each item has a separate `Preview.rxfilmstudio` workspace. Finished
+directory. Each item has a separate `Preview.flowcycut` workspace. Finished
 media are saved before upload, and retry retains the same draft, excerpt,
 operation and generated files. Video generation resumes a persisted provider
 operation when one exists. The normal image, video and music services retain

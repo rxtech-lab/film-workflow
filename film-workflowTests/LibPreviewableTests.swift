@@ -16,7 +16,7 @@ struct LibPreviewableTests {
 
     @Test("Caption cards use cue duration, render changing text, and scrub the caption viewer")
     func captions() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("CaptionPreview-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("CaptionPreview-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let project = CaptionProject(name: "Timed captions")
@@ -58,7 +58,7 @@ struct LibPreviewableTests {
 
     @Test("Remotion thumbnails render different composition frames without adding render versions")
     func remotion() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("RemotionLibraryPreview-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("RemotionLibraryPreview-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let project = RemotionProject(name: "Changing colors")
@@ -98,7 +98,7 @@ struct LibPreviewableTests {
     @Test("Saved Remotion renders show changing frames and support library playback", arguments: [false, true])
     func renderedRemotion(preserveAlpha: Bool) async throws {
         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("RenderedLibraryPreview-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("RenderedLibraryPreview-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let project = RemotionProject(name: "Rendered animation")

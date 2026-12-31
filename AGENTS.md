@@ -13,7 +13,7 @@
 - For a one-off run of the core CLI against another server, set
   `FLOWCY_BASE_URL` or pass `--flowcy-base-url`. Don't commit such an override.
 - The FlowcyCut backend (`APP_API_BASE_URL`, `APP_WEB_BASE_URL`) is a different
-  service: `localhost:3000` in Debug, `filmstudio.rxlab.app` in Release.
+  service: `localhost:3000` in Debug, `cut.flowcy.dev` in Release.
 
 Debug builds therefore use real accounts and spend real plan usage. Stub Flowcy
 in automated tests instead of calling it.

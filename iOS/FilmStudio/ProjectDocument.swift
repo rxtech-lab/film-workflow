@@ -50,17 +50,26 @@ extension ProjectDocument {
         try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
         return try FileManager.default.contentsOfDirectory(at: library, includingPropertiesForKeys: [.contentModificationDateKey],
                                                           options: .skipsHiddenFiles)
-            .filter { $0.pathExtension == "rxfilmstudio" }
+            .filter(ProjectStorage.isPackage)
             .sorted { $0.modified > $1.modified }
     }
 
+    private static func exists(_ name: String) -> Bool {
+        [ProjectStorage.packageExtension, ProjectStorage.legacyExtension].contains { ext in
+            FileManager.default.fileExists(atPath: library.appendingPathComponent(name).appendingPathExtension(ext).path)
+        }
+    }
+
     static func destination(_ name: String) throws -> URL {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if ProjectStorage.isPackageComponent(name) {
+            name = (name as NSString).deletingPathExtension.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         guard !name.isEmpty, !name.hasPrefix("."), !name.contains("/"), !name.contains(":") else {
             throw FilmError("Choose a film name without slashes, colons or a leading dot.")
         }
-        let url = library.appendingPathComponent(name + ".rxfilmstudio", isDirectory: true)
-        guard !FileManager.default.fileExists(atPath: url.path) else { throw ProjectDocumentError.alreadyExists(url) }
+        let url = library.appendingPathComponent(name + "." + ProjectStorage.packageExtension, isDirectory: true)
+        guard !exists(name) else { throw ProjectDocumentError.alreadyExists(url) }
         return url
     }
 
@@ -107,7 +116,7 @@ extension ProjectDocument {
         let name = source.deletingPathExtension().lastPathComponent
         var candidate = name
         var number = 1
-        while FileManager.default.fileExists(atPath: library.appending(path: candidate + ".rxfilmstudio").path) {
+        while exists(candidate) {
             number += 1
             candidate = "\(name) \(number)"
         }

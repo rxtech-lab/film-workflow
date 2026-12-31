@@ -143,7 +143,7 @@ struct LibraryMarketplacePlaybackTests {
     private func temporaryPackage() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("LibraryMarketplacePlaybackTests-\(UUID().uuidString)")
-            .appendingPathExtension("rxfilmstudio")
+            .appendingPathExtension("flowcycut")
     }
 
     private func index(_ document: ProjectDocument) throws -> LibraryIndex {

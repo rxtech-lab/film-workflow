@@ -10,7 +10,7 @@ import VideoEditorCore
 struct MusicLyricsTests {
     private func document() throws -> ProjectDocument {
         try ProjectDocument.create(at: FileManager.default.temporaryDirectory
-            .appendingPathComponent("MusicLyrics-\(UUID()).rxfilmstudio"))
+            .appendingPathComponent("MusicLyrics-\(UUID()).flowcycut"))
     }
 
     private func take(in document: ProjectDocument, project: MusicProject? = nil) throws -> GeneratedMusic {

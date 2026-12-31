@@ -36,8 +36,8 @@ final class FilmDaemon {
 
     private func open(_ url: URL, create: Bool, params: [String: JSONValue]) throws {
         guard packageLock == nil else { throw RPCError.invalidParams("A film is already open") }
-        guard url.pathExtension.lowercased() == "rxfilmstudio" else {
-            throw RPCError.invalidParams("Expected a .rxfilmstudio path")
+        guard ProjectStorage.isPackage(url), !create || url.pathExtension.lowercased() == ProjectStorage.packageExtension else {
+            throw RPCError.invalidParams("Expected a .flowcycut path")
         }
         let filmID = params["filmID"]?.string.flatMap(UUID.init(uuidString:))
         guard params["filmID"] == nil || filmID != nil else { throw RPCError.invalidParams("Invalid filmID") }

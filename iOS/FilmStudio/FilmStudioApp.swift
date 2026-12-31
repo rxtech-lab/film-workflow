@@ -127,7 +127,7 @@ struct FilmLibrary: View {
             FilmEditor(film: film).modelContainer(film.container)
         }
         .onOpenURL { url in
-            guard opened == nil, url.isFileURL, url.pathExtension == "rxfilmstudio" else { return }
+            guard opened == nil, url.isFileURL, ProjectStorage.isPackage(url) else { return }
             perform("Copying film…") { opened = try await ProjectDocument.importCopy(url) }
         }
         .onAppear { refresh() }

@@ -170,7 +170,7 @@ nonisolated final class RTMPPublisher: @unchecked Sendable {
             phase = .connect
             command("connect", 1, [.object([
                 "app": .string(destination.app), "tcUrl": .string(destination.url),
-                "flashVer": .string("FMLE/3.0 (compatible; RxFilmStudio)"),
+                "flashVer": .string("FMLE/3.0 (compatible; FlowcyCut)"),
                 "type": .string("nonprivate"), "objectEncoding": .number(0),
                 "audioCodecs": .number(1024), "videoCodecs": .number(128)
             ])])

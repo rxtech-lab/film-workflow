@@ -134,8 +134,15 @@ final class MarketplaceAuthoringService {
     }
     func workspace(itemId: String) throws -> ProjectDocument {
         if let existing = workspaces[itemId] { return existing }
-        let path = try directory(for: itemId).appendingPathComponent("Preview.rxfilmstudio")
-        let document = FileManager.default.fileExists(atPath: path.path) ? try ProjectDocument.open(path) : try ProjectDocument.create(at: path)
+        let base = try directory(for: itemId).appendingPathComponent("Preview")
+        let path = base.appendingPathExtension(ProjectStorage.packageExtension)
+        let legacy = base.appendingPathExtension(ProjectStorage.legacyExtension)
+        let document: ProjectDocument
+        if let existing = [path, legacy].first(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+            document = try ProjectDocument.open(existing)
+        } else {
+            document = try ProjectDocument.create(at: path)
+        }
         workspaces[itemId] = document
         return document
     }

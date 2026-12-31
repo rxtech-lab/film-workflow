@@ -43,7 +43,7 @@ nonisolated enum BlenderReleaseCatalog {
     }
 
     static func managedFolder(in applications: URL) -> URL {
-        applications.appending(path: "Film Studio/Blender")
+        applications.appending(path: "FlowcyCut/Blender")
     }
 
     static func destination(in applications: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications")) -> URL {

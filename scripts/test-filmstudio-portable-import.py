@@ -44,8 +44,8 @@ def track(kind, item):
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
     film, seq = uid(), uid()
-    portable = root / "Portable.rxfilmstudio"
-    native = root / "Native.rxfilmstudio"
+    portable = root / "Portable.flowcycut"
+    native = root / "Native.flowcycut"
     imported = portable / "Media" / "Imported"
     imported.mkdir(parents=True)
     audio = dict(id=uid(), name="Voice", kind="imported", mediaKind="audio", extension=".wav",
@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert not (native / "Portable.json").exists()
     run(*args, fail=True)
     assert (portable / "Portable.json").read_text() == json.dumps(library)
-    portable.rename(root / "Moved.rxfilmstudio")
+    portable.rename(root / "Moved.flowcycut")
     target = ("--sequence-id", info["sequenceID"], "--film", native, "--language", "fr")
     preview = run("sequence", "preview-snapshot", *target)
     cut = preview["timeline"]

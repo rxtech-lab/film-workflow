@@ -14,7 +14,7 @@ struct SequenceRenderProgressTests {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("SequenceRenderProgress-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.rxfilmstudio"))
+        let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.flowcycut"))
         let context = document.container.mainContext
         let audioURL = root.appendingPathComponent("tone.caf")
         try writeTone(to: audioURL)

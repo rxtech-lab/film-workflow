@@ -4,7 +4,7 @@ import MLX
 import MLXVideoProtocol
 import WanMLX
 
-// Film Studio's local video worker. It runs one render per process:
+// FlowcyCut's local video worker. It runs one render per process:
 //
 //   MLXVideoWorker generate --request <job>/request.json
 //   MLXVideoWorker --version
@@ -65,7 +65,7 @@ state.setPreviews(request.previewsEnabled)
 
 let controlQueue = DispatchQueue(label: "MLXVideoWorker.control")
 
-// Exit as soon as Film Studio goes away so a crashed app never leaves a
+// Exit as soon as FlowcyCut goes away so a crashed app never leaves a
 // multi-gigabyte render behind.
 if request.parentPID > 0 {
     if kill(request.parentPID, 0) != 0 && errno == ESRCH { exit(MLXVideoWorkerInfo.cancelledExitCode) }
@@ -108,7 +108,7 @@ stdinThread.start()
 // MARK: - Render
 
 guard request.modelName == "t2v-1.3B" else {
-    fail(state, "This version of Film Studio can't run the model \(request.modelName).")
+    fail(state, "This version of FlowcyCut can't run the model \(request.modelName).")
 }
 let outputDirectory = URL(fileURLWithPath: request.outputDirectory, isDirectory: true)
 do {

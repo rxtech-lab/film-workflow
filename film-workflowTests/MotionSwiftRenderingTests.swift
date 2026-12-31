@@ -160,7 +160,7 @@ struct MotionSwiftRenderingTests {
             .contains("COMPOSITION_WIDTH = 160"))
     }
 
-    @Test("The element editor opens a Film Studio project and selects its elements")
+    @Test("The element editor opens a FlowcyCut project and selects its elements")
     func editorOpensProject() async throws {
         let root = try makeProject(); defer { try? FileManager.default.removeItem(at: root) }
         let model = EditorModel(project: root, entry: MotionSwiftEngine.entry)

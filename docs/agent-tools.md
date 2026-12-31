@@ -21,7 +21,7 @@ and stays available with all film windows closed.
   Each entry includes `id`, `name`, `path`, `isOpen`, `isActive`, `isSelected` and
   `isSession`. The active editor can differ from the current client's selection.
 - `film_create` accepts `{"name":"Trailer"}` to create a film in Movies or
-  `{"path":"/absolute/path/Trailer.rxfilmstudio"}` for a specific location.
+  `{"path":"/absolute/path/Trailer.flowcycut"}` for a specific location.
   It opens and selects the new film and refuses to overwrite an existing path.
 - `film_select` accepts `{"film":"Trailer"}`, a film ID or an absolute package
   path. It opens the editor or brings the matching window forward. Use the path

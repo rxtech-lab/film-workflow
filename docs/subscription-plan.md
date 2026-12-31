@@ -498,7 +498,7 @@ APP_AUTH_URL_SCHEME   = filmstudio
 APP_AUTH_REDIRECT_URI = $(APP_AUTH_URL_SCHEME):/$()/callback
 APP_AUTH_SCOPES       = openid email profile offline_access
 APP_AUTH_CLIENT_ID    = filmstudio-macos
-APP_API_BASE_URL / APP_WEB_BASE_URL   # localhost:3000 in Debug, filmstudio.rxlab.app in Release
+APP_API_BASE_URL / APP_WEB_BASE_URL   # localhost:3000 in Debug, cut.flowcy.dev in Release
 ```
 Set `baseConfigurationReference` on the Debug/Release configs of the `film-workflow` target in `project.pbxproj`.
 

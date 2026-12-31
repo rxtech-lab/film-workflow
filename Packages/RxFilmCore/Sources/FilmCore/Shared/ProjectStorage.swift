@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Per-document file layout. One instance per open `.rxfilmstudio` package.
+/// Per-document file layout. One instance per open `.flowcycut` package.
 ///
 /// Models store paths relative to the package (`Media/Music/<uuid>.mp3`) and
 /// resolve them through `absoluteURL(for:)`. The static helpers that used to
@@ -17,6 +17,20 @@ nonisolated final class ProjectStorage: Sendable {
         case captions = "Media/Captions"
         case imported = "Media/Imported"
         case audioRecordings = "Media/AudioRecordings"
+    }
+
+    // The package layout is unchanged. Only new films use the preferred suffix.
+    static let packageExtension = "flowcycut"
+    static let legacyExtension = "rxfilmstudio"
+
+    static func isPackage(_ url: URL) -> Bool {
+        let ext = url.pathExtension.lowercased()
+        return ext == packageExtension || ext == legacyExtension
+    }
+
+    static func isPackageComponent(_ component: String) -> Bool {
+        let name = component.lowercased()
+        return name.hasSuffix("." + packageExtension) || name.hasSuffix("." + legacyExtension)
     }
 
     static let storeFilename = "Library.store"

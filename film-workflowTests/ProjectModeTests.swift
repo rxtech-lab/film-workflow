@@ -11,7 +11,7 @@ import VideoEditorCore
 struct ProjectModeTests {
     @Test("Saving and reopening keeps the selected workspace", arguments: ProjectMode.allCases)
     func roundTrip(mode: ProjectMode) async throws {
-        let package = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).rxfilmstudio")
+        let package = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: package) }
         let document = try ProjectDocument.create(at: package, mode: mode)
         await document.close()
@@ -26,7 +26,7 @@ struct ProjectModeTests {
     func legacyFilm(hasCut: Bool) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let package = root.appendingPathComponent("Introduction.rxfilmstudio")
+        let package = root.appendingPathComponent("Introduction.flowcycut")
         let film = try ProjectDocument.create(at: package)
         #expect(film.metadata.mode == .video)
 

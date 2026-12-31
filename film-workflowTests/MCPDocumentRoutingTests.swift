@@ -11,7 +11,7 @@ struct MCPDocumentRoutingTests {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("MCPRouting-\(UUID().uuidString)", isDirectory: true)
             .appendingPathComponent(name)
-            .appendingPathExtension("rxfilmstudio")
+            .appendingPathExtension("flowcycut")
     }
 
     private func decoded(_ result: [String: Any]) throws -> Any {
@@ -30,7 +30,7 @@ struct MCPDocumentRoutingTests {
         }
 
         let urlA = temporaryPackage("Alpha"), urlB = temporaryPackage("Beta")
-        let broadcastURL = urlB.deletingLastPathComponent().appendingPathComponent("Live.rxfilmstudio")
+        let broadcastURL = urlB.deletingLastPathComponent().appendingPathComponent("Live.flowcycut")
         try FileManager.default.createDirectory(at: urlA.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: urlB.deletingLastPathComponent(), withIntermediateDirectories: true)
         defer {

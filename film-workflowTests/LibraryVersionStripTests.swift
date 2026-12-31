@@ -31,7 +31,7 @@ struct LibraryVersionStripTests {
     @Test("An open footage panel replaces its live placeholder with every new render")
     func openPanelReceivesNewRenders() async throws {
         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("UpdatingVersions-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("UpdatingVersions-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let project = RemotionProject(name: "Hello World")

@@ -9,7 +9,7 @@ import VideoEditorCore
 struct StoryboardTests {
     private func temporary() -> URL {
         let dir = ProcessInfo.processInfo.environment["STORYBOARD_FIXTURES"].map { URL(fileURLWithPath: $0) } ?? FileManager.default.temporaryDirectory
-        return dir.appendingPathComponent(UUID().uuidString + ".rxfilmstudio")
+        return dir.appendingPathComponent(UUID().uuidString + ".flowcycut")
     }
 
     @Test func boundariesAndOverrides() throws {

@@ -189,10 +189,22 @@ final class FilmStudioTests: XCTestCase {
         XCTAssertEqual(frame.height, 360)
     }
 
+    func testPackageNamesAndLegacyDiscovery() throws {
+        _ = try ProjectDocument.films()
+        let name = UUID().uuidString
+        let target = try ProjectDocument.destination(name + ".rxfilmstudio")
+        XCTAssertEqual(target.lastPathComponent, name + ".flowcycut")
+        let legacy = target.deletingPathExtension().appendingPathExtension("rxfilmstudio")
+        try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: legacy) }
+        XCTAssertTrue(try ProjectDocument.films().contains { $0.path == legacy.path })
+        XCTAssertThrowsError(try ProjectDocument.destination(name))
+    }
+
     func testRejectMissingStoreAndUnsafeNames() throws {
         _ = try ProjectDocument.films()
         XCTAssertThrowsError(try ProjectDocument.destination("../Other"))
-        let url = ProjectDocument.library.appending(path: UUID().uuidString + ".rxfilmstudio")
+        let url = ProjectDocument.library.appending(path: UUID().uuidString + ".flowcycut")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: url) }
         let encoder = JSONEncoder()

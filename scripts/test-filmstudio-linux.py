@@ -67,7 +67,7 @@ def media(*args):
 
 
 def verify_sessions(root, launch, cli, env):
-    film = root / "Shared.rxfilmstudio"
+    film = root / "Shared.flowcycut"
     target = ["--film", film]
     cli("film", "create", *target)
 
@@ -427,7 +427,7 @@ def verify_portable_cut(root, cli):
               "-c:v", "libx264", "-threads", "1", path)
         return path
 
-    film = root / "Standalone.rxfilmstudio"
+    film = root / "Standalone.flowcycut"
     target = ("--film", film)
     cli("film", "create", *target)
     seq = uid()
@@ -562,7 +562,7 @@ def verify_retiming(root, cli):
           "color=red:s=96x64:r=24:d=1[r];color=blue:s=96x64:r=24:d=1[b];[r][b]concat=n=2:v=1:a=0",
           "-f", "lavfi", "-i", "sine=frequency=440:duration=2,volume=enable='lt(t,1)':volume=0",
           "-c:v", "libx264", "-c:a", "aac", media_path)
-    target = ("--film", root / "Timing.rxfilmstudio")
+    target = ("--film", root / "Timing.flowcycut")
     cli("film", "create", *target)
     source = cli("footage", "import", *target, "--path", media_path)
     seq = cli("sequence", "create", *target, "--width", "96", "--height", "64", "--fps", "24")
@@ -587,7 +587,7 @@ def verify_retiming(root, cli):
 
 
 def verify_apple_localizations(root, cli, arch):
-    film = root / "Localized Apple.rxfilmstudio"
+    film = root / "Localized Apple.flowcycut"
     film.mkdir()
     ids = [str(uuid.uuid4()).upper() for _ in range(6)]
     film_id, seq, caption, version, segment, project = ids
@@ -622,7 +622,7 @@ def verify_apple_localizations(root, cli, arch):
             "export const Card = () => <AbsoluteFill style={{backgroundColor:'red'}}>" + title + "</AbsoluteFill>;")
     snapshot = root / "localized.json"
     args = ("film", "import-apple-sequence", "--source", film, "--snapshot", snapshot, "--sequence-id", seq)
-    target = ("--film", root / "Localized.rxfilmstudio")
+    target = ("--film", root / "Localized.flowcycut")
     snapshot.write_text(json.dumps(dict(filmID=film_id, records={k: v for k, v in records.items() if k != segment})))
     cli(*args, *target, status=2)
     assert not target[1].exists()
@@ -644,7 +644,7 @@ def verify_apple_localizations(root, cli, arch):
 
 
 def verify_apple_copy(root, cli, imported_path, imported):
-    film = root / "Apple original.rxfilmstudio"
+    film = root / "Apple original.flowcycut"
     footprint = film / "Media" / "Imported" / "red.mp4"
     footprint.parent.mkdir(parents=True)
     shutil.copyfile(imported_path, footprint)
@@ -668,7 +668,7 @@ def verify_apple_copy(root, cli, imported_path, imported):
         })))
 
     args = ("film", "import-apple-sequence", "--source", film, "--snapshot", snapshot, "--sequence-id", sequence_id)
-    target = root / "Portable copy.rxfilmstudio"
+    target = root / "Portable copy.flowcycut"
     write_snapshot()
     imported_film = cli(*args, "--film", target)
     assert imported_film["filmID"] != film_id and imported_film["importedFootage"] == 1
@@ -693,7 +693,7 @@ def verify_apple_copy(root, cli, imported_path, imported):
     clip["transform"] = dict(fit="stretch", offsetX=.25, offsetY=.25, scale=.5)
     clip["opacity"] = 1
     write_snapshot()
-    shifted = root / "Shifted.rxfilmstudio"
+    shifted = root / "Shifted.flowcycut"
     cli(*args, "--film", shifted)
     export = cli("sequence", "render", "--film", shifted, "--sequence-id", sequence_id)
     pixels = media("ffmpeg", "-v", "error", "-ss", "0.25", "-i", export["path"],
@@ -703,7 +703,7 @@ def verify_apple_copy(root, cli, imported_path, imported):
         assert pixels[offset + channel] > 200 and pixels[offset + 1 - channel] < 45
     clip["effects"] = [{"id": str(uuid.uuid4()), "definitionID": "installed-effect"}]
     write_snapshot()
-    unsupported = root / "Must not be created.rxfilmstudio"
+    unsupported = root / "Must not be created.flowcycut"
     error = cli(*args, "--film", unsupported, status=2)
     assert "Unsupported effect" in error["error"]["message"] and not unsupported.exists()
 
@@ -737,7 +737,7 @@ registerRoot(() => <Composition id="Parity" component={Card} durationInFrames={6
 
 
 def verify_film_motion(root, cli, arch, video):
-    film = root / "Motion.rxfilmstudio"
+    film = root / "Motion.flowcycut"
     target = ("--film", film)
     cli("film", "create", *target)
     imported = cli("recording", "import", *target, "--path", video)
@@ -822,7 +822,7 @@ def verify_jobs(root, cli, launch):
     # Reuse the Apple CLI's server responses. No credentials or network calls to a provider.
     import runpy
     fixture = runpy.run_path(str(Path(__file__).with_name("test-filmstudio-flowcy.py")))
-    film = root / "Jobs.rxfilmstudio"
+    film = root / "Jobs.flowcycut"
     target = ("--film", film)
     cli("film", "create", *target)
     with ThreadingHTTPServer(("127.0.0.1", 0), fixture["Flowcy"]) as server:
@@ -903,7 +903,7 @@ def verify(root, launch, arch, version):
           "-f", "lavfi", "-i", "sine=frequency=440:duration=2", "-c:v", "libx264", "-c:a", "aac", str(video))
     media("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=blue:s=96x64",
           "-frames:v", "1", "-threads", "1", str(image))
-    film = root / "A real cut.rxfilmstudio"
+    film = root / "A real cut.flowcycut"
     target = ("--film", film)
     created = cli("film", "create", *target)
     assert cli("film", "open", "--path", film) == created
@@ -1088,10 +1088,10 @@ def verify(root, launch, arch, version):
                                    _meta=dict(progressToken="export")))])
     assert [e["params"]["progress"] for e in tracked if e.get("method") == "notifications/progress"] == [0, 1]
     assert not tracked[-1]["result"]["isError"]
-    copied = root / "Copied.rxfilmstudio"
+    copied = root / "Copied.flowcycut"
     shutil.copytree(film, copied, ignore=shutil.ignore_patterns(".portable.lock"))
     assert cli("sequence", "get", "--film", copied, "--sequence-id", sequence["sequenceID"])["timeline"] == accepted["timeline"]
-    apple = root / "Apple.rxfilmstudio"
+    apple = root / "Apple.flowcycut"
     apple.mkdir()
     (apple / "Document.json").write_text(json.dumps({"id": created["filmID"], "formatVersion": 2,
                                                     "createdAt": "2026-12-29T12:00:00Z", "appVersion": "1.0.0"}))

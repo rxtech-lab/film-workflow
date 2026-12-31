@@ -100,7 +100,7 @@ struct NarrativeCaptionClipTests {
     @Test("A caption project created for a narration is readable by the viewer's own context")
     func createdProjectIsSavedBeforeItsClipIsPreviewed() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("NarrativeCaptions-\(UUID().uuidString)")
-        let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.rxfilmstudio"))
+        let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.flowcycut"))
         defer { try? FileManager.default.removeItem(at: root) }
         let context = document.container.mainContext
 

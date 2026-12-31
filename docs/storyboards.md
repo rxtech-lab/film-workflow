@@ -1,4 +1,4 @@
-# Storyboards in Film Studio
+# Storyboards in FlowcyCut
 
 Open **New → New Storyboard** or use the empty timeline’s **New Storyboard** button. Storyboards appear alongside footage in their library folders. Hover or swipe across a filmstrip to preview the scene at that point. Its length follows the total scene duration, including title cards for missing shots. Click to seek or double-click to open the storyboard editor. Use the board’s context menu for naming, brief changes, duplication, grouping and deletion.
 
@@ -11,7 +11,7 @@ Open **New → New Storyboard** or use the empty timeline’s **New Storyboard**
 5. Choose **Refine…** from a card or the strip. One request per scene is retained in the film. **Send to Agent** shows proposed work and available credit rates. Blocked and failed requests remain in the queue. Reopen the film to reconnect a provider video job. Verify an uncertain submission in provider history before marking it failed.
 6. **Create Video** validates the approved sources and creates a new editable sequence. Render it from the regular sequence editor. Earlier sequences remain independent.
 
-The image endpoint supports text prompts. When images are attached, the director interprets them into a description before requesting a still. Supported video models accept images directly through Film Studio’s uploader. Video generation requests use 720p and the board’s aspect ratio. Output dimensions apply at assembly. Model availability and reference limits are checked using the account catalog and Film Studio’s video family rules. A listed rate is a per-unit estimate. Provider cancellation and intermediate previews depend on the service. Cancelling a batch stops scheduling and does not reverse already submitted charges.
+The image endpoint supports text prompts. When images are attached, the director interprets them into a description before requesting a still. Supported video models accept images directly through FlowcyCut’s uploader. Video generation requests use 720p and the board’s aspect ratio. Output dimensions apply at assembly. Model availability and reference limits are checked using the account catalog and FlowcyCut’s video family rules. A listed rate is a per-unit estimate. Provider cancellation and intermediate previews depend on the service. Cancelling a batch stops scheduling and does not reverse already submitted charges.
 
 ## Reproducing the acceptance checks
 

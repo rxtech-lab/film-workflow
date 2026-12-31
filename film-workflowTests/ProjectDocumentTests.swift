@@ -10,7 +10,7 @@ struct ProjectDocumentTests {
     private func temporaryPackage() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("ProjectDocumentTests-\(UUID().uuidString)")
-            .appendingPathExtension("rxfilmstudio")
+            .appendingPathExtension("flowcycut")
     }
 
     @Test("Create writes the package layout, open reads it back")
@@ -36,6 +36,24 @@ struct ProjectDocumentTests {
         let names = try reopened.container.mainContext.fetch(FetchDescriptor<MusicProject>()).map(\.name)
         #expect(names == ["Theme"])
         #expect(ProjectStorage.forContainer(reopened.container) === reopened.storage)
+        await reopened.close()
+    }
+
+    @Test("A legacy package reopens in place without changing its identity")
+    func openLegacyPackage() async throws {
+        let url = temporaryPackage()
+        let legacy = url.deletingPathExtension().appendingPathExtension("rxfilmstudio")
+        defer {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(at: legacy)
+        }
+        let created = try ProjectDocument.create(at: url)
+        let id = created.id
+        await created.close()
+        try FileManager.default.moveItem(at: url, to: legacy)
+        let reopened = try ProjectDocument.open(legacy)
+        #expect(reopened.id == id)
+        #expect(reopened.packageURL.path == legacy.path)
         await reopened.close()
     }
 
@@ -69,7 +87,7 @@ struct ProjectDocumentTests {
 
         #expect(throws: ProjectDocumentError.self) { try ProjectDocument.open(folder) }
         #expect(throws: ProjectDocumentError.self) {
-            try ProjectDocument.open(folder.appendingPathComponent("missing.rxfilmstudio"))
+            try ProjectDocument.open(folder.appendingPathComponent("missing.flowcycut"))
         }
         #expect(throws: ProjectDocumentError.self) { try ProjectDocument.create(at: folder) }
     }
@@ -137,10 +155,16 @@ struct ProjectDocumentTests {
     func sanitisedNames() {
         let base = URL(fileURLWithPath: "/tmp")
         let plain = ProjectDocumentController.sanitized(base.appendingPathComponent("My Film"))
-        #expect(plain.lastPathComponent == "My Film.rxfilmstudio")
-        let odd = ProjectDocumentController.sanitized(base.appendingPathComponent("a#b%c?.rxfilmstudio"))
-        #expect(odd.lastPathComponent == "a-b-c-.rxfilmstudio")
+        #expect(plain.lastPathComponent == "My Film.flowcycut")
+        for name in ["My Film.FLOWCYCUT", "My Film.rxfilmstudio", "My Film.RXFILMSTUDIO"] {
+            let url = base.appendingPathComponent(name)
+            #expect(ProjectStorage.isPackage(url))
+            #expect(ProjectDocumentController.sanitized(url) == plain)
+        }
+        #expect(!ProjectStorage.isPackage(base.appendingPathComponent("My Film.flowcycut.bak")))
+        let odd = ProjectDocumentController.sanitized(base.appendingPathComponent("a#b%c?.flowcycut"))
+        #expect(odd.lastPathComponent == "a-b-c-.flowcycut")
         let empty = ProjectDocumentController.sanitized(base.appendingPathComponent("   "))
-        #expect(empty.lastPathComponent == "Untitled Film.rxfilmstudio")
+        #expect(empty.lastPathComponent == "Untitled Film.flowcycut")
     }
 }

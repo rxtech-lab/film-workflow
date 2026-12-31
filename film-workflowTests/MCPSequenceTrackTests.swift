@@ -42,7 +42,7 @@ struct MCPSequenceTrackTests {
     func addTrackAndClip(kind: TrackKind) async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("MCPSequenceTrack-\(UUID())")
         let document = try ProjectDocumentController.shared.createDocument(
-            at: root.appendingPathComponent("Tracks.rxfilmstudio")
+            at: root.appendingPathComponent("Tracks.flowcycut")
         )
         defer {
             Task {
@@ -171,7 +171,7 @@ struct MCPSequenceTrackTests {
     func captionTracks() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("MCPCaptionTrack-\(UUID())")
         let document = try ProjectDocumentController.shared.createDocument(
-            at: root.appendingPathComponent("Captions.rxfilmstudio")
+            at: root.appendingPathComponent("Captions.flowcycut")
         )
         defer {
             Task {
@@ -262,7 +262,7 @@ struct MCPSequenceTrackTests {
     func gaps() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("MCPSequenceGaps-\(UUID())")
         let document = try ProjectDocumentController.shared.createDocument(
-            at: root.appendingPathComponent("Gaps.rxfilmstudio")
+            at: root.appendingPathComponent("Gaps.flowcycut")
         )
         defer {
             Task {

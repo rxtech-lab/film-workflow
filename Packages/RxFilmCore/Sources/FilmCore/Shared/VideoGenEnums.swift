@@ -3,7 +3,7 @@ import Foundation
 import SwiftUI
 #endif
 
-/// Stored with each pending job so older Film Studio jobs poll their original endpoint.
+/// Stored with each pending job so older FlowcyCut jobs poll their original endpoint.
 enum VideoProvider: String, Codable, Sendable {
     case google
     case flowcy

@@ -90,7 +90,7 @@ struct BlenderTranslationTests {
 
     @Test("Agents save, activate and remove a language by text-object id")
     func agentTranslation() async throws {
-        let url = temporaryURL("BlenderTranslation").appendingPathExtension("rxfilmstudio")
+        let url = temporaryURL("BlenderTranslation").appendingPathExtension("flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let context = document.container.mainContext

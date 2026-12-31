@@ -14,76 +14,6 @@
     " " : {
 
     },
-    "%@ after publication" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发布后 %@"
-          }
-        }
-      }
-    },
-    "%@ is processing the video…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 正在处理视频…"
-          }
-        }
-      }
-    },
-    "%@ isn’t set up. Pick another model." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 尚未设置。请选择其他模型。"
-          }
-        }
-      }
-    },
-    "%@ made this video private. Change its visibility in %@’s own settings; nobody else can watch it until then." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 已将此视频设为私享。请在 %2$@ 自己的设置中更改可见性；在此之前其他人无法观看。"
-          }
-        }
-      }
-    },
-    "%@ over time" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@变化趋势"
-          }
-        }
-      }
-    },
-    "%@ watching at %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ 时有 %1$@ 仍在观看"
-          }
-        }
-      }
-    },
-    "%lld of %lld characters. Shorten it to publish." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld / %2$lld 个字符。请缩短后再发布。"
-          }
-        }
-      }
-    },
     "–" : {
       "localizations" : {
         "zh-Hans" : {
@@ -484,6 +414,16 @@
     "%@ (Translating…)" : {
 
     },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ → %@" : {
       "localizations" : {
         "en" : {
@@ -510,6 +450,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ → %2$@ Failed"
+          }
+        }
+      }
+    },
+    "%@ after publication" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布后 %@"
           }
         }
       }
@@ -618,6 +568,7 @@
 
     },
     "%@ installed." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -689,12 +640,32 @@
     "%@ is not installed on this Mac. Download it from the Video inspector first." : {
 
     },
+    "%@ is processing the video…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在处理视频…"
+          }
+        }
+      }
+    },
     "%@ is unavailable. Disable or remove it before exporting." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 不可用。请在导出前停用或移除它。"
+          }
+        }
+      }
+    },
+    "%@ isn’t set up. Pick another model." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 尚未设置。请选择其他模型。"
           }
         }
       }
@@ -712,6 +683,16 @@
     "%@ license" : {
 
     },
+    "%@ made this video private. Change its visibility in %@’s own settings; nobody else can watch it until then." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已将此视频设为私享。请在 %2$@ 自己的设置中更改可见性；在此之前其他人无法观看。"
+          }
+        }
+      }
+    },
     "%@ needs at least %lld GB of memory. This Mac has %lld GB." : {
       "localizations" : {
         "en" : {
@@ -728,6 +709,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@，共 %@"
+          }
+        }
+      }
+    },
+    "%@ over time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@变化趋势"
           }
         }
       }
@@ -785,6 +776,16 @@
     },
     "%@ was changed by the agent or the editor after you opened it. Overwrite those changes, or reload and lose your edits?" : {
 
+    },
+    "%@ watching at %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 时有 %1$@ 仍在观看"
+          }
+        }
+      }
     },
     "%@ will be removed from this device. You can download it again later." : {
       "localizations" : {
@@ -878,6 +879,7 @@
       }
     },
     "%lld agents available" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1017,11 +1019,22 @@
       }
     },
     "%lld of %lld agents" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示 %1$lld 个，共 %2$lld 个智能体"
+          }
+        }
+      }
+    },
+    "%lld of %lld characters. Shorten it to publish." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld 个字符。请缩短后再发布。"
           }
         }
       }
@@ -1627,6 +1640,7 @@
       }
     },
     "Account status unavailable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1667,6 +1681,7 @@
       }
     },
     "ACP Account" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1687,6 +1702,7 @@
       }
     },
     "ACP Clients" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1697,6 +1713,7 @@
       }
     },
     "ACP Installation" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1908,6 +1925,7 @@
       }
     },
     "Add Custom Client…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1928,9 +1946,6 @@
       }
     },
     "Add effects and transitions" : {
-
-    },
-    "Add files or folders" : {
 
     },
     "Add from Hugging Face" : {
@@ -2130,6 +2145,7 @@
       }
     },
     "Add…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2246,6 +2262,7 @@
 
     },
     "Agent Management" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2939,6 +2956,7 @@
       }
     },
     "Arguments (one per line)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3851,36 +3869,6 @@
         }
       }
     },
-    "Cancel Publishing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消发布"
-          }
-        }
-      }
-    },
-    "Cancel publishing" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "取消发布"
-          }
-        }
-      }
-    },
-    "Cancelled" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已取消"
-          }
-        }
-      }
-    },
     "Can’t Open the Composition" : {
 
     },
@@ -3910,6 +3898,26 @@
     "Cancel Generation" : {
 
     },
+    "Cancel publishing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消发布"
+          }
+        }
+      }
+    },
+    "Cancel Publishing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消发布"
+          }
+        }
+      }
+    },
     "Cancel recording setup" : {
 
     },
@@ -3937,6 +3945,16 @@
     },
     "Cancel this translation" : {
 
+    },
+    "Cancelled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消"
+          }
+        }
+      }
     },
     "Cancelling…" : {
 
@@ -4304,6 +4322,7 @@
 
     },
     "Check for Update…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4352,6 +4371,7 @@
 
     },
     "Checking account…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4395,6 +4415,7 @@
 
     },
     "Checking registry…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4612,6 +4633,7 @@
       }
     },
     "Choose a release to install in FlowcyCut’s Application Support folder." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4772,7 +4794,11 @@
     "Choose captions to copy into this music. Timings and translations are included." : {
 
     },
+    "Choose Catalog in Settings › Agent to add an ACP client." : {
+
+    },
     "Choose Claude Code, Codex, or an ACP registry client." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4857,10 +4883,8 @@
     "Choose how much reasoning this model uses. Higher levels can help with complex edits but may take longer." : {
 
     },
-    "Choose Install Client in Settings › Agent to add an ACP client." : {
-
-    },
     "Choose Install Client to add Codex, Claude Code, or an ACP client." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5027,6 +5051,9 @@
           }
         }
       }
+    },
+    "Claude Code and Codex installations are shared with RxCode." : {
+
     },
     "Claude Code and Codex read a saved transcript through the app's own MCP server, so they can split and check terms from the caption editor. They can't do it during transcription, when the captions don't exist yet — that pass falls back to Apple Intelligence or an OpenAI-compatible model." : {
       "localizations" : {
@@ -5331,6 +5358,7 @@
       }
     },
     "Command-line runtime" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5521,6 +5549,7 @@
 
     },
     "Connecting to client…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5632,15 +5661,6 @@
           }
         }
       }
-    },
-    "Could not load models" : {
-
-    },
-    "Could Not Refresh Models" : {
-
-    },
-    "Could Not Save" : {
-
     },
     "Could not save the video: %@" : {
 
@@ -5779,6 +5799,9 @@
           }
         }
       }
+    },
+    "Couldn’t load some agents" : {
+
     },
     "Couldn’t load the marketplace" : {
       "localizations" : {
@@ -7069,6 +7092,7 @@
 
     },
     "Disabled" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -7114,22 +7138,22 @@
         }
       }
     },
-    "Disconnecting %@…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在断开 %@ 的连接…"
-          }
-        }
-      }
-    },
     "Disconnect…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "断开连接…"
+          }
+        }
+      }
+    },
+    "Disconnecting %@…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在断开 %@ 的连接…"
           }
         }
       }
@@ -7340,9 +7364,6 @@
           }
         }
       }
-    },
-    "Downloading…" : {
-
     },
     "Downloads come from blender.org. Each installation is stored separately in your Applications folder." : {
 
@@ -7658,6 +7679,9 @@
       }
     },
     "Edit Design…" : {
+
+    },
+    "Edit Draft" : {
 
     },
     "Edit Endpoint…" : {
@@ -8093,9 +8117,6 @@
         }
       }
     },
-    "Environment-key methods require configuration in the provider’s own CLI." : {
-
-    },
     "Epic" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8231,6 +8252,7 @@
       }
     },
     "Executable path or command" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -8244,6 +8266,9 @@
 
     },
     "Expand a model to check its requirements. Complete setup before rendering with a new pipeline." : {
+
+    },
+    "Expand draft" : {
 
     },
     "Expand footage" : {
@@ -8432,9 +8457,6 @@
           }
         }
       }
-    },
-    "External Editors" : {
-
     },
     "F Major" : {
       "localizations" : {
@@ -8750,6 +8772,7 @@
 
     },
     "FlowcyCut installs and runs this third-party ACP client on your Mac." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -8766,6 +8789,7 @@
 
     },
     "FlowcyCut will remove %@ and its managed files." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -9376,6 +9400,16 @@
         }
       }
     },
+    "Generate…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成…"
+          }
+        }
+      }
+    },
     "Generated image" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9501,16 +9535,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生成的视频会显示在这里。"
-          }
-        }
-      }
-    },
-    "Generate…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "生成…"
           }
         }
       }
@@ -10016,66 +10040,6 @@
     "Hugging Face returned HTTP %lld." : {
 
     },
-    "Image tool" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "图像工具"
-          }
-        }
-      }
-    },
-    "Improve %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改进%@"
-          }
-        }
-      }
-    },
-    "Improve with AI Director" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用 AI 导演改进"
-          }
-        }
-      }
-    },
-    "Instructions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "说明"
-          }
-        }
-      }
-    },
-    "It can be written once the first numbers are in." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "获得首批数据后即可撰写。"
-          }
-        }
-      }
-    },
-    "Its numbers and report are deleted. The video itself stays online." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "它的数据和报告将被删除，视频本身仍会保留在线。"
-          }
-        }
-      }
-    },
     "I’ve Completed the Purchase" : {
 
     },
@@ -10120,6 +10084,16 @@
     },
     "Image to video" : {
 
+    },
+    "Image tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像工具"
+          }
+        }
+      }
     },
     "Image Unavailable" : {
       "localizations" : {
@@ -10326,6 +10300,26 @@
         }
       }
     },
+    "Improve %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改进%@"
+          }
+        }
+      }
+    },
+    "Improve with AI Director" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用 AI 导演改进"
+          }
+        }
+      }
+    },
     "In" : {
 
     },
@@ -10455,6 +10449,7 @@
       }
     },
     "Install %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10464,7 +10459,11 @@
         }
       }
     },
+    "Install a chat model and its runtime in RxCode." : {
+
+    },
     "Install Client" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10475,6 +10474,7 @@
       }
     },
     "Install Client…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10533,6 +10533,7 @@
 
     },
     "Install Version…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10543,6 +10544,7 @@
       }
     },
     "Install…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10563,6 +10565,7 @@
       }
     },
     "Installed %@ %@." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10573,6 +10576,7 @@
       }
     },
     "Installed version" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10597,6 +10601,16 @@
     },
     "Installing runtime dependencies…" : {
 
+    },
+    "Instructions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说明"
+          }
+        }
+      }
     },
     "Instrumental" : {
       "localizations" : {
@@ -10624,6 +10638,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前奏"
+          }
+        }
+      }
+    },
+    "It can be written once the first numbers are in." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获得首批数据后即可撰写。"
           }
         }
       }
@@ -10657,6 +10681,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "项目不可用"
+          }
+        }
+      }
+    },
+    "Its numbers and report are deleted. The video itself stays online." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的数据和报告将被删除，视频本身仍会保留在线。"
           }
         }
       }
@@ -10953,22 +10987,22 @@
     "Laptop Audio Scope" : {
 
     },
-    "Last 30 Days" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 30 天"
-          }
-        }
-      }
-    },
     "Last 7 Days" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近 7 天"
+          }
+        }
+      }
+    },
+    "Last 30 Days" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 30 天"
           }
         }
       }
@@ -11037,6 +11071,7 @@
 
     },
     "Latest release" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11179,22 +11214,22 @@
     "Light" : {
 
     },
-    "Likes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点赞数"
-          }
-        }
-      }
-    },
     "likes" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "次点赞"
+          }
+        }
+      }
+    },
+    "Likes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点赞数"
           }
         }
       }
@@ -11336,9 +11371,6 @@
         }
       }
     },
-    "Loading models…" : {
-
-    },
     "Loading README…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11350,6 +11382,7 @@
       }
     },
     "Loading registry…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11571,7 +11604,7 @@
         }
       }
     },
-    "Make a Thumbnail" : {
+    "Make a thumbnail" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11581,7 +11614,7 @@
         }
       }
     },
-    "Make a thumbnail" : {
+    "Make a Thumbnail" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11616,6 +11649,7 @@
       }
     },
     "Manage ACP Clients…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11624,6 +11658,12 @@
           }
         }
       }
+    },
+    "Manage Agent Clients" : {
+
+    },
+    "Manage Agent Clients…" : {
+
     },
     "Manage credits and subscription usage." : {
       "extractionState" : "stale",
@@ -11676,6 +11716,7 @@
 
     },
     "Manage your installed agent runtimes and accounts." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -12704,6 +12745,7 @@
 
     },
     "No Agents Installed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -12834,9 +12876,6 @@
       }
     },
     "No Element Selected" : {
-
-    },
-    "No enabled ACP clients" : {
 
     },
     "No enabled ACP clients found. Install or enable one in Settings › Agent." : {
@@ -12977,9 +13016,6 @@
       }
     },
     "No models found" : {
-
-    },
-    "No models reported" : {
 
     },
     "No music attached" : {
@@ -13490,6 +13526,9 @@
           }
         }
       }
+    },
+    "Notifications" : {
+
     },
     "Object" : {
 
@@ -14743,6 +14782,7 @@
 
     },
     "Preparing installation…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15253,6 +15293,7 @@
 
     },
     "Re-sign In…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15609,6 +15650,7 @@
 
     },
     "Refresh installed agents" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15648,13 +15690,11 @@
         }
       }
     },
-    "Refresh Models" : {
-
-    },
     "Refresh Sources" : {
 
     },
     "Refresh Status" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15725,6 +15765,7 @@
       }
     },
     "Registry" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15735,6 +15776,7 @@
       }
     },
     "Registry Unavailable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15745,6 +15787,7 @@
       }
     },
     "Registry version" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15755,6 +15798,7 @@
       }
     },
     "Reinstall" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15784,6 +15828,7 @@
       }
     },
     "Reload registry" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15794,6 +15839,7 @@
       }
     },
     "Reload Registry" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15909,26 +15955,6 @@
         }
       }
     },
-    "Remove from Analytics…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从数据分析中移除…"
-          }
-        }
-      }
-    },
-    "Remove Title" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除标题"
-          }
-        }
-      }
-    },
     "Remove “%@” from Analytics?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15949,6 +15975,7 @@
 
     },
     "Remove ACP client?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -15989,6 +16016,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除效果"
+          }
+        }
+      }
+    },
+    "Remove from Analytics…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从数据分析中移除…"
           }
         }
       }
@@ -16073,6 +16110,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要移除此翻译吗？"
+          }
+        }
+      }
+    },
+    "Remove Title" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除标题"
           }
         }
       }
@@ -16314,6 +16361,7 @@
       }
     },
     "Render the current sequence as a new version" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -16621,6 +16669,7 @@
 
     },
     "Resolving release…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -17084,6 +17133,7 @@
       }
     },
     "Runtime Installation" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -17102,6 +17152,9 @@
           }
         }
       }
+    },
+    "RxCode Local" : {
+
     },
     "RxFilm subscription" : {
       "extractionState" : "stale",
@@ -17327,6 +17380,7 @@
 
     },
     "Saving client…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -17475,6 +17529,7 @@
 
     },
     "Search agents" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -18418,36 +18473,6 @@
         }
       }
     },
-    "Sign in to publish" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录后发布"
-          }
-        }
-      }
-    },
-    "Sign in to use Flowcy’s image models, or set up Codex in Settings › Agent." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录以使用 Flowcy 的图像模型，或在“设置 › 智能体”中设置 Codex。"
-          }
-        }
-      }
-    },
-    "Sign in under Account before generating" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "生成前请在“账户”中登录"
-          }
-        }
-      }
-    },
     "Sign in on the Account tab, choose RxFilm credits here, and add credits when needed. Each hosted generation deducts its actual usage." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -18496,6 +18521,16 @@
     "Sign in to install free items or buy paid items with credits. You can browse and preview before signing in." : {
 
     },
+    "Sign in to publish" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录后发布"
+          }
+        }
+      }
+    },
     "Sign in to run AI requests. You can still edit the queue." : {
 
     },
@@ -18511,6 +18546,16 @@
     },
     "Sign in to submit paid work." : {
 
+    },
+    "Sign in to use Flowcy’s image models, or set up Codex in Settings › Agent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录以使用 Flowcy 的图像模型，或在“设置 › 智能体”中设置 Codex。"
+          }
+        }
+      }
     },
     "Sign in to use the marketplace." : {
       "localizations" : {
@@ -18574,6 +18619,16 @@
         }
       }
     },
+    "Sign in under Account before generating" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "生成前请在“账户”中登录"
+          }
+        }
+      }
+    },
     "Sign in with RxLab to use your RxFilm credits for paid marketplace assets." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18615,6 +18670,7 @@
       }
     },
     "Sign out of %@?" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -18623,9 +18679,6 @@
           }
         }
       }
-    },
-    "Sign out of this client?" : {
-
     },
     "Sign out?" : {
       "localizations" : {
@@ -18638,6 +18691,7 @@
       }
     },
     "Sign Out…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -18658,6 +18712,7 @@
       }
     },
     "Signed in" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -18678,6 +18733,7 @@
       }
     },
     "Signed in as %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -18688,6 +18744,7 @@
       }
     },
     "Signed out" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -19615,7 +19672,6 @@
 
     },
     "Tags" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -20301,6 +20357,9 @@
     "The source file is missing from this film. Choose it again." : {
 
     },
+    "The source or settings changed, a scene is missing, or the latest render failed. The video will use the last successful render for %@." : {
+
+    },
     "The stored reference image file will be permanently deleted." : {
       "localizations" : {
         "zh-Hans" : {
@@ -20507,12 +20566,6 @@
       }
     },
     "This choice applies to this conversation. Choose a model inside an engine's menu, or use Default to follow Settings." : {
-
-    },
-    "This client does not advertise a sign-in method. Manage its credentials through the provider’s CLI." : {
-
-    },
-    "This client does not advertise ACP sign-out. Use its provider’s account settings or CLI to sign out." : {
 
     },
     "This clip has no file to upload yet. Render it first." : {
@@ -20763,6 +20816,7 @@
       }
     },
     "This signs out other apps that use this CLI account." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -21832,6 +21886,7 @@
 
     },
     "Update %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -21853,6 +21908,7 @@
       }
     },
     "Update available: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -21865,16 +21921,6 @@
     "Update Queue" : {
 
     },
-    "Update Reports with New Numbers" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有新数据时更新报告"
-          }
-        }
-      }
-    },
     "Update Report…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -21885,7 +21931,18 @@
         }
       }
     },
+    "Update Reports with New Numbers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有新数据时更新报告"
+          }
+        }
+      }
+    },
     "Update Runtime…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -21906,21 +21963,12 @@
       }
     },
     "Update to %@…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新至 %@…"
-          }
-        }
-      }
-    },
-    "Updated %@%@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新于 %1$@%2$@"
           }
         }
       }
@@ -21937,6 +21985,16 @@
     },
     "Updated %@" : {
 
+    },
+    "Updated %@%@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新于 %1$@%2$@"
+          }
+        }
+      }
     },
     "Updated with %@ · %@" : {
       "localizations" : {
@@ -22150,6 +22208,7 @@
       }
     },
     "Use as Default ACP Client" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -22188,6 +22247,9 @@
           }
         }
       }
+    },
+    "Use Default Engine" : {
+
     },
     "Use even dimensions from 64 to 4,096 px and 1–120 fps." : {
 
@@ -22417,6 +22479,7 @@
 
     },
     "Verifying installation…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -22684,22 +22747,22 @@
         }
       }
     },
-    "Views" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "观看次数"
-          }
-        }
-      }
-    },
     "views" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "次观看"
+          }
+        }
+      }
+    },
+    "Views" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观看次数"
           }
         }
       }

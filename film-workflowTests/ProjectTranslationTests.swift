@@ -11,7 +11,7 @@ import VideoEditorCore
 struct ProjectTranslationTests {
     private func makeDocument() throws -> (document: ProjectDocument, root: URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("ProjectTranslationTests-\(UUID().uuidString)")
-        let doc = try ProjectDocument.create(at: root.appendingPathComponent("Test.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appendingPathComponent("Test.flowcycut"))
         return (doc, root)
     }
 

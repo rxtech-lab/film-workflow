@@ -12,7 +12,7 @@ enum RemotionFootageUITestFixture {
         let root = URL(fileURLWithPath: path, isDirectory: true)
         do {
             let controller = ProjectDocumentController.shared
-            let document = try controller.createDocument(at: root.appendingPathComponent("Remotion UI Test.rxfilmstudio"))
+            let document = try controller.createDocument(at: root.appendingPathComponent("Remotion UI Test.flowcycut"))
             let context = document.container.mainContext
             let project = RemotionProject(name: "Remotion Versions")
             project.id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!

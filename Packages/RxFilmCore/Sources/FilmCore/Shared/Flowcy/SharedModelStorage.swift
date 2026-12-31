@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Shared on-disk convention for Film Studio, Lyric Studio and RxCode.
+/// Shared on-disk convention for FlowcyCut, Lyric Studio and RxCode.
 /// Each app owns its index and can remove its files independently. APFS clones
 /// share blocks until modified, including when one app repairs a bad download.
 nonisolated enum SharedModelStorage {

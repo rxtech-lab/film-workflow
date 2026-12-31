@@ -85,7 +85,7 @@ enum CoreUpdater {
         let installed = FilmProtocol.coreVersion
         let defaults = UserDefaults.standard
         var result: [String: JSONValue] = ["coreVersion": .string(installed),
-            "managedBy": .string(standalone ? "filmstudio-core" : "RxFilmStudio")]
+            "managedBy": .string(standalone ? "filmstudio-core" : "FlowcyCut")]
         if case .automatic(let enabled) = action {
             guard standalone else { throw managed }
             defaults.set(enabled, forKey: automatic)

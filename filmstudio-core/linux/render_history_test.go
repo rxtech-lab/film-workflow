@@ -17,7 +17,7 @@ func TestExternalRenderPath(t *testing.T) {
 	if err := os.Symlink(project, alias); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{"", project, filepath.Join(alias, "exports"), filepath.Join(base, "Other.RXFILMSTUDIO", "exports")} {
+	for _, path := range []string{"", project, filepath.Join(alias, "exports"), filepath.Join(base, "Other.FLOWCYCUT", "exports"), filepath.Join(base, "Other.RXFILMSTUDIO", "exports")} {
 		if _, err := externalDirectory(path, project); err == nil {
 			t.Errorf("accepted destination %q", path)
 		}

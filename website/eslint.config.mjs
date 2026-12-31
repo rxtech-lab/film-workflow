@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "public/motionswift/**",
     "next-env.d.ts",
   ]),
 ]);

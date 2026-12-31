@@ -74,7 +74,7 @@ struct RemotionCompositionSessionTests {
 
     @Test("Elements become lanes and lane edits write element timing")
     func elementsBecomeEditableLanes() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("CompositionSession-" + UUID().uuidString).appendingPathExtension("rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("CompositionSession-" + UUID().uuidString).appendingPathExtension("flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let context = document.container.mainContext
@@ -126,7 +126,7 @@ struct RemotionCompositionSessionTests {
 
     @Test("3D and helper-component compositions detect elements immediately, scrub smoothly on GPU, and edit props and text")
     func helperComponentsDetectImmediatelyScrubAndEdit() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Composition3D-" + UUID().uuidString).appendingPathExtension("rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Composition3D-" + UUID().uuidString).appendingPathExtension("flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let context = document.container.mainContext

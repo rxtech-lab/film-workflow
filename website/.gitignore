@@ -42,3 +42,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /.swc
+
+# Generated from the pinned MotionSwift distribution
+/public/motionswift/

@@ -27,7 +27,7 @@ export default async function MarketplacePage({ searchParams }: PageProps<"/mark
       <p className="font-mono text-xs tracking-[.2em] text-accent uppercase">Marketplace</p>
       <h1 className="mt-2 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Stock for your next cut.</h1>
       <p className="mt-3 max-w-2xl text-muted">
-        Footage, music, sound effects, fonts, transitions and Remotion compositions — browse here, then buy and drop them onto your timeline from inside RxFilmStudio.
+        Footage, music, sound effects, fonts, transitions and Remotion compositions — browse here, then buy and drop them onto your timeline from inside FlowcyCut.
       </p>
 
       <form action="/marketplace" className="mt-8 flex max-w-xl items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 focus-within:border-accent">

@@ -79,7 +79,7 @@ struct BlenderDraftPreviewTests {
         let root = (ProcessInfo.processInfo.environment["RXFILM_BLENDER_TEST_ROOT"].map { URL(filePath: $0) }
                     ?? FileManager.default.temporaryDirectory).appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let document = try ProjectDocument.create(at: root.appending(path: "Draft.rxfilmstudio"))
+        let document = try ProjectDocument.create(at: root.appending(path: "Draft.flowcycut"))
         let asset = ImportedAsset(name: "Moving cube", kind: .video, originalPath: "")
         var design = BlenderDesign.starter(scene: scene)
         design.nodes[0].keyframes = [

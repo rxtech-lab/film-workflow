@@ -1,4 +1,8 @@
-# The `.rxfilmstudio` film package
+# The `.flowcycut` film package
+
+FlowcyCut creates `.flowcycut` packages. Existing `.rxfilmstudio` packages
+open in place and keep their original names. The package layout and type
+identifier are unchanged.
 
 Every film is a package directory (Finder shows it as one file) that holds the
 film's SwiftData store and all media generated for it. The app owns the
@@ -7,7 +11,7 @@ does not support a SwiftData document that is also a package with sidecar
 files, and writing media into such a package corrupts the store.
 
 ```
-My Film.rxfilmstudio/
+My Film.flowcycut/
 ├── Document.json                 { id, formatVersion, createdAt, appVersion }
 ├── Workspace.json                optional per-film panel sizes
 ├── Library.store (+ -wal/-shm)   SwiftData: projects, outputs, groups, sequences, renders, imports

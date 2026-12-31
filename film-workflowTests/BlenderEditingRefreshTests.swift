@@ -10,7 +10,7 @@ struct BlenderEditingRefreshTests {
     func sourceRevisions() async throws {
         let root = ProcessInfo.processInfo.environment["RXFILM_BLENDER_TEST_ROOT"].map { URL(filePath: $0) }
             ?? FileManager.default.temporaryDirectory
-        let url = root.appending(path: "\(UUID()).rxfilmstudio")
+        let url = root.appending(path: "\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let asset = ImportedAsset(name: "Shot", kind: .video, originalPath: "")

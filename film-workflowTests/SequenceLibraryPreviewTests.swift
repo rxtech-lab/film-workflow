@@ -143,7 +143,7 @@ struct SequenceLibraryPreviewTests {
 
     @Test("Sequence preview updates when sequence language switches for caption and Remotion clips")
     func sequenceLanguageSwitch() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("SeqLangPreview-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("SeqLangPreview-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let context = document.container.mainContext

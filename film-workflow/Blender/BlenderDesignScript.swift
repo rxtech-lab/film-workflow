@@ -169,7 +169,7 @@ extension BlenderDesignService {
                        width=render.resolution_x * render.resolution_percentage // 100,
                        height=render.resolution_y * render.resolution_percentage // 100)
         scene.frame_set(scene.frame_start)
-        # Stable IDs for imported files, including objects duplicated from a Film Studio primitive.
+        # Stable IDs for imported files, including objects duplicated from a FlowcyCut primitive.
         ids, seen = {}, set()
         for obj in sorted((o for o in scene.objects if not o.library), key=lambda o: o != scene.camera):
             fallback = str(uuid.uuid5(uuid.NAMESPACE_URL, "filmstudio:blender:" + obj.name))

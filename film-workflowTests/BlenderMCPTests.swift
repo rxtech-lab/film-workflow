@@ -12,7 +12,7 @@ struct BlenderMCPTests {
     private func temporaryPackage() -> URL {
         let root = ProcessInfo.processInfo.environment["RXFILM_BLENDER_TEST_ROOT"].map { URL(filePath: $0) }
             ?? FileManager.default.temporaryDirectory
-        return root.appending(path: "BlenderMCP-\(UUID()).rxfilmstudio")
+        return root.appending(path: "BlenderMCP-\(UUID()).flowcycut")
     }
 
     private func call(_ name: String, _ arguments: [String: Any], in document: ProjectDocument) async throws -> [String: Any] {

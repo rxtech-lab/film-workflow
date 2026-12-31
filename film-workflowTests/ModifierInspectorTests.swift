@@ -51,7 +51,7 @@ struct ModifierInspectorTests {
 
     @Test("Modifier edits undo and redo with the timeline and survive reopening")
     func historyAndReopen() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ModifierHistory-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ModifierHistory-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let sequence = SequenceProject(name: "Effects")

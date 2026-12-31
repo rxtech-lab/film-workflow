@@ -7,7 +7,7 @@ to mp4 — laid out like Final Cut Pro: a footage library on the left, a viewer
 in the centre, an inspector with each workflow's parameters, Generate button
 and versions on the right, and the sequence timeline along the bottom.
 
-Each film is a `.rxfilmstudio` package holding its own SwiftData store and all
+Each film is a `.flowcycut` package holding its own SwiftData store and all
 generated media. See `docs/document-package.md`.
 
 ## iPhone and iPad
@@ -94,7 +94,7 @@ is useful for unattended debug launches.
 
 ## Data & Storage
 
-- Film data and media live inside each `.rxfilmstudio` package.
+- Film data and media live inside each `.flowcycut` package.
 - The Remotion runtime, Whisper models, scratch files and the agent store live
   under `~/Library/Application Support/com.rxlab.film-workflow`.
 
@@ -129,7 +129,7 @@ Cutting a release:
    - sets `MARKETING_VERSION` from the tag and archives the app;
    - signs the Sparkle framework's helpers and re-seals the app with the
      Hardened Runtime (`scripts/ci/sign-sparkle.sh`);
-   - builds `RxFilmStudio.dmg`, notarizes and staples it
+   - builds `FlowcyCut.dmg`, notarizes and staples it
      (`scripts/ci/notary.sh`);
    - generates and signs `appcast.xml` (`scripts/ci/generate-appcast.sh`);
    - packages, tests and notarizes the standalone CLI, then signs the stapled ZIP

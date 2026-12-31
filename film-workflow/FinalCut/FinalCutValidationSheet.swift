@@ -35,7 +35,7 @@ struct FinalCutValidationSheet: View {
             }
             .padding(16)
             .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
-            Text("Each run saves a new version in Movies/Film Studio/Final Cut Pro Validation. Previous movies stay in place.")
+            Text("Each run saves a new version in Movies/FlowcyCut/Final Cut Pro Validation. Previous movies stay in place.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             HStack {
@@ -107,7 +107,7 @@ enum FinalCutValidationPublisher {
         let library = try ValidationLibrary.shared()
         let revision = (try library.runs().map(\.revision).max() ?? 0) + 1
         let movies = try FileManager.default.url(for: .moviesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let root = movies.appending(path: "Film Studio/Final Cut Pro Validation", directoryHint: .isDirectory)
+        let root = movies.appending(path: "FlowcyCut/Final Cut Pro Validation", directoryHint: .isDirectory)
         let id = UUID()
         let staging = root.appending(path: ".publishing-\(id)", directoryHint: .isDirectory)
         let final = root.appending(path: "v\(revision)-\(id)", directoryHint: .isDirectory)

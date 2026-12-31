@@ -24,7 +24,7 @@ struct SequenceCaptionExportTests {
     /// the first half second of the transcript.
     private func makeFilm() throws -> Film {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("SequenceCaptionExport-\(UUID().uuidString)")
-        let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.rxfilmstudio"))
+        let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.flowcycut"))
         let context = document.container.mainContext
 
         let caption = CaptionProject(name: "Talk")

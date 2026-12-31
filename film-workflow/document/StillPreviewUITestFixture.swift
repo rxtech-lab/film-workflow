@@ -26,7 +26,7 @@ enum StillPreviewUITestFixture {
         guard ProcessInfo.processInfo.arguments.contains("-uiTesting"),
               let path = ProcessInfo.processInfo.environment["RXFILM_STILL_UI_TEST_ROOT"] else { return }
         let root = URL(fileURLWithPath: path, isDirectory: true)
-        let url = root.appendingPathComponent("Still Preview UI Test.rxfilmstudio")
+        let url = root.appendingPathComponent("Still Preview UI Test.flowcycut")
         do {
             let controller = ProjectDocumentController.shared
             if !FileManager.default.fileExists(atPath: url.path) {

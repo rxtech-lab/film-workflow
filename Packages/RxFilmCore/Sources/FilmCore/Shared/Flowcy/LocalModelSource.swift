@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// Read-only inputs. Only regular files are copied into Film Studio's private install.
+/// Read-only inputs. Only regular files are copied into FlowcyCut's private install.
 nonisolated struct LocalModelSource: Identifiable, Sendable {
     struct File: Sendable {
         let path: String
