@@ -21,10 +21,10 @@ const loadItem = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: PageProps<"/marketplace/[id]">): Promise<Metadata> {
   const item = await loadItem((await params).id);
-  if (!item) return { title: "Marketplace — RxFilmStudio" };
-  const description = item.description.slice(0, 200) || `${item.category_name} on the RxFilmStudio marketplace.`;
+  if (!item) return { title: "Marketplace — FlowcyCut" };
+  const description = item.description.slice(0, 200) || `${item.category_name} on the FlowcyCut marketplace.`;
   return {
-    title: `${item.title} — RxFilmStudio Marketplace`,
+    title: `${item.title} — FlowcyCut Marketplace`,
     description,
     alternates: { canonical: `/marketplace/${item.id}` },
     openGraph: { title: item.title, description, images: item.preview_image_url ? [item.preview_image_url] : undefined },
@@ -73,7 +73,7 @@ export default async function MarketplaceItemPage({ params }: PageProps<"/market
           <p className="mt-4 text-lg font-medium">{availabilityLabel(item.price_points)}</p>
 
           <a href={release.dmgUrl} className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-medium text-ink transition-transform hover:scale-[1.03]">
-            <Download size={16} /> Get RxFilmStudio
+            <Download size={16} /> Get FlowcyCut
           </a>
           <p className="mt-3 text-xs text-muted">
             {item.price_points > 0

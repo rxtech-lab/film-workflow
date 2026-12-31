@@ -11,7 +11,7 @@ struct RecordingCaptureTests {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? fm.removeItem(at: root) }
-        let package = root.appending(path: "Original.rxfilmstudio")
+        let package = root.appending(path: "Original.flowcycut")
         let document = try ProjectDocument.create(at: package)
         let screen = ScreenRecordingProject(name: "Screen")
         let audio = AudioRecordingProject(name: "Podcast")
@@ -47,7 +47,7 @@ struct RecordingCaptureTests {
             #expect(screen.takes.isEmpty && audio.takes.isEmpty)
         }
         await document.close()
-        let duplicateURL = root.appending(path: "Copy.rxfilmstudio")
+        let duplicateURL = root.appending(path: "Copy.flowcycut")
         try fm.copyItem(at: package, to: duplicateURL)
         let duplicate = try ProjectDocument.open(duplicateURL)
         #expect(try RecordingCapture.interrupted(duplicate, under: root).isEmpty)

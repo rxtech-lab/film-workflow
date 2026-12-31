@@ -4,7 +4,7 @@ import MotionCore
 import MotionRender
 import SkiaKit
 
-/// Exports a Film Studio Remotion project to a movie with MotionSwift.
+/// Exports a FlowcyCut Remotion project to a movie with MotionSwift.
 nonisolated enum MotionSwiftMovieRenderer {
     struct Request: Sendable {
         var projectDir: URL

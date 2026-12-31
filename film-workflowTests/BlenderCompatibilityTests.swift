@@ -197,7 +197,7 @@ struct BlenderCompatibilityTests {
     @Test("Reopening cannot collect a movie or job while a previous reader still holds the film")
     func recovery() throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("Recovery-\(UUID()).rxfilmstudio")
+        let root = fm.temporaryDirectory.appendingPathComponent("Recovery-\(UUID()).flowcycut")
         defer { try? fm.removeItem(at: root) }
         let container = try ModelContainer(for: ImportedAsset.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = container.mainContext
@@ -250,7 +250,7 @@ struct BlenderCompatibilityTests {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("Publication-\(UUID())")
         defer { try? fm.removeItem(at: root) }
-        let document = try ProjectDocument.create(at: root.appendingPathComponent("Publication.rxfilmstudio"))
+        let document = try ProjectDocument.create(at: root.appendingPathComponent("Publication.flowcycut"))
         let context = document.container.mainContext
         let source = root.appendingPathComponent("Camera.blend")
         try Data([0]).write(to: source)
@@ -355,7 +355,7 @@ struct BlenderCompatibilityTests {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("BlenderFolder-\(UUID())")
         defer { try? fm.removeItem(at: root) }
-        let storage = ProjectStorage(packageURL: root.appendingPathComponent("Film.rxfilmstudio"))
+        let storage = ProjectStorage(packageURL: root.appendingPathComponent("Film.flowcycut"))
         try storage.ensureDirectories()
         let external = root.appendingPathComponent("External")
         try fm.createDirectory(at: external, withIntermediateDirectories: true)
@@ -367,7 +367,7 @@ struct BlenderCompatibilityTests {
     @Test("A film store created before Blender retains ordinary imported footage")
     func lightweightMigration() async throws {
         let fm = FileManager.default
-        let root = fm.temporaryDirectory.appendingPathComponent("Legacy-\(UUID()).rxfilmstudio")
+        let root = fm.temporaryDirectory.appendingPathComponent("Legacy-\(UUID()).flowcycut")
         defer { try? fm.removeItem(at: root) }
         let storage = ProjectStorage(packageURL: root)
         try storage.ensureDirectories()

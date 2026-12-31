@@ -49,7 +49,7 @@ struct InspectorTabResolutionTests {
     func tabsFromConformances() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("InspectorTabs-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.rxfilmstudio"))
+        let document = try ProjectDocument.create(at: root.appendingPathComponent("Test.flowcycut"))
         let context = document.container.mainContext
         let caption = CaptionProject(name: "Talk")
         let music = MusicProject(name: "Theme")

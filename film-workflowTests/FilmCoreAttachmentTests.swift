@@ -9,7 +9,7 @@ import VideoEditorCore
 struct FilmCoreAttachmentTests {
     @Test("A command-line gap edit reaches the editor and a stale export stays rejected")
     func liveRefinement() async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "Refine-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appending(path: "Refine-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let film = try ProjectDocument.create(at: url)
         let session = try #require(film.session)
@@ -60,7 +60,7 @@ struct FilmCoreAttachmentTests {
 
     @Test("The desktop can join a headless host and keep the daemon alive after it leaves")
     func headlessOwner() async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "Attach-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appending(path: "Attach-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let host = FilmRPCClient()
         let binary = try #require(Bundle.main.url(forAuxiliaryExecutable: "filmstudio-core"))

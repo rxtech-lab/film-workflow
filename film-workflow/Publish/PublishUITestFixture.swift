@@ -11,7 +11,7 @@ enum PublishUITestFixture {
         guard ProcessInfo.processInfo.arguments.contains("-uiTesting"),
               let path = ProcessInfo.processInfo.environment["RXFILM_PUBLISH_UI_TEST_ROOT"] else { return }
         let root = URL(fileURLWithPath: path, isDirectory: true)
-        let url = root.appendingPathComponent("Publish UI Test.rxfilmstudio")
+        let url = root.appendingPathComponent("Publish UI Test.flowcycut")
         do {
             let controller = ProjectDocumentController.shared
             if !FileManager.default.fileExists(atPath: url.path) { try make(at: url, media: root) }

@@ -48,7 +48,7 @@ enum MCPWebHandlers {
         // Some sites serve a blank shell to an unknown client; identify as a
         // normal browser-like reader rather than being refused outright.
         request.setValue(
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 RxFilmStudio/1.0",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 FlowcyCut/1.0",
             forHTTPHeaderField: "User-Agent"
         )
         request.setValue("text/html,application/xhtml+xml", forHTTPHeaderField: "Accept")

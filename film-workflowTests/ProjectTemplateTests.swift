@@ -55,7 +55,7 @@ struct ProjectTemplateTests {
     }
     @Test("A collecting application resumes one new sequence and preserves existing edits")
     func applicationRecovery() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("TemplateTests-\(UUID().uuidString).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("TemplateTests-\(UUID().uuidString).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         var document = try ProjectDocument.create(at: url)
         let original = SequenceProject(name: "Original edit"); document.container.mainContext.insert(original); try document.container.mainContext.save()

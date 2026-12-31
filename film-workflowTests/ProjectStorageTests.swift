@@ -10,7 +10,7 @@ struct ProjectStorageTests {
     private func temporaryPackage() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("ProjectStorageTests-\(UUID().uuidString)")
-            .appendingPathExtension("rxfilmstudio")
+            .appendingPathExtension("flowcycut")
     }
 
     @Test("Media helpers write inside the package and return package-relative paths")

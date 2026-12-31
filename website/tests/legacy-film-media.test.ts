@@ -23,7 +23,7 @@ describe("Film compatibility routes", () => {
       },
     });
     vi.mocked(flowcyMedia).mockResolvedValue(new Response(body, { headers: { "content-type": "application/json" } }));
-    const request = new Request("https://www.rxfilm.app/api/v1/ai/" + name, { method: "POST" });
+    const request = new Request("https://cut.flowcy.dev/api/v1/ai/" + name, { method: "POST" });
     const result = await post(request);
     expect(flowcyMedia).toHaveBeenCalledWith(request, "/api/v1/ai/" + name);
     expect(await result.json()).toEqual({ ...payload, usage: { chargedPoints: 0, availablePoints: 0 } });
@@ -32,6 +32,6 @@ describe("Film compatibility routes", () => {
   it("passes a Flowcy subscription denial through to the client", async () => {
     const denied = Response.json({ code: "flowcy_subscription_required" }, { status: 402 });
     vi.mocked(flowcyMedia).mockResolvedValue(denied);
-    expect(await image(new Request("https://www.rxfilm.app/api/v1/ai/images", { method: "POST" }))).toBe(denied);
+    expect(await image(new Request("https://cut.flowcy.dev/api/v1/ai/images", { method: "POST" }))).toBe(denied);
   });
 });

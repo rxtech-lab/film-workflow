@@ -8,7 +8,7 @@ import VideoEditorCore
 struct CaptionAudioSourceTests {
     private func document() throws -> ProjectDocument {
         try ProjectDocument.create(at: FileManager.default.temporaryDirectory
-            .appendingPathComponent("CaptionAudioSource-\(UUID()).rxfilmstudio"))
+            .appendingPathComponent("CaptionAudioSource-\(UUID()).flowcycut"))
     }
 
     /// Three seconds of tone, which is enough for a duration to be read back.

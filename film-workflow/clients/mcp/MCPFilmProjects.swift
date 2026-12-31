@@ -31,26 +31,27 @@ final class MCPFilmProjects {
               description: "List open, recent and automatic session projects. isSelected marks this client's default. isActive marks the front film. Use film_select to reopen or switch.",
               inputSchema: ["type": "object", "properties": [String: Any](), "additionalProperties": false]),
         .init(name: "film_create",
-              description: "Create, open and select a new permanent film. Provide a name for a film in Movies, or an absolute .rxfilmstudio package path. Never overwrites.",
+              description: "Create, open and select a new permanent film. Provide a name for a film in Movies, or an absolute .flowcycut package path. Never overwrites.",
               inputSchema: ["type": "object", "properties": [
                 "name": ["type": "string"], "path": ["type": "string"]
               ], "additionalProperties": false]),
         .init(name: "film_select",
-              description: "Open or focus a film and use it for subsequent calls in this session. Pass its id, absolute .rxfilmstudio path or unique name.",
+              description: "Open or focus a film and use it for subsequent calls in this session. Pass its id, absolute .flowcycut path or unique name.",
               inputSchema: ["type": "object", "properties": ["film": ["type": "string"]],
                             "required": ["film"], "additionalProperties": false])
     ]
 
     private func sessionURL(_ id: UUID) -> URL {
-        root.appendingPathComponent("Session \(id.uuidString.prefix(8)).rxfilmstudio", isDirectory: true)
+        root.appendingPathComponent("Session \(id.uuidString.prefix(8)).flowcycut", isDirectory: true)
     }
 
     private func isSession(_ film: Film) -> Bool {
-        film.url.standardizedFileURL.path == sessionURL(film.id).path
+        ProjectStorage.isPackage(film.url) &&
+            film.url.standardizedFileURL.deletingPathExtension().path == sessionURL(film.id).deletingPathExtension().path
     }
 
     private func read(_ url: URL) -> Film? {
-        guard url.pathExtension.lowercased() == "rxfilmstudio",
+        guard ProjectStorage.isPackage(url),
               let metadata = try? ProjectDocument.readMetadata(at: url), metadata.mode == .video else { return nil }
         return Film(url: url.standardizedFileURL, metadata: metadata)
     }
@@ -87,8 +88,8 @@ final class MCPFilmProjects {
         case "film_create":
             let url: URL
             if let path = arguments["path"] as? String {
-                guard path.hasPrefix("/"), path.lowercased().hasSuffix(".rxfilmstudio") else {
-                    throw MCPToolError.invalidArguments("provide an absolute .rxfilmstudio path")
+                guard path.hasPrefix("/"), path.lowercased().hasSuffix(".flowcycut") else {
+                    throw MCPToolError.invalidArguments("provide an absolute .flowcycut path")
                 }
                 url = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
             } else {
@@ -98,7 +99,7 @@ final class MCPFilmProjects {
                 }
                 url = ProjectDocumentController.sanitized(URL.moviesDirectory.appendingPathComponent(title))
             }
-            guard !url.pathComponents.dropLast().contains(where: { $0.lowercased().hasSuffix(".rxfilmstudio") }),
+            guard !url.pathComponents.dropLast().contains(where: ProjectStorage.isPackageComponent),
                   url.deletingLastPathComponent().resolvingSymlinksInPath().path != root.resolvingSymlinksInPath().path else {
                 throw MCPToolError.invalidArguments("choose a location outside film packages and MCP Sessions")
             }
@@ -207,7 +208,7 @@ extension MCPFilmProjects {
     }) throws {
         // Revalidate after the confirmation dialog. Never remove a normal film
         // or a replacement package, even if Finder changed it under us.
-        let url = sessionURL(film.id)
+        let url = film.url.standardizedFileURL
         guard isSession(film), try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false,
               let current = read(url), current.id == film.id else {
             throw MCPToolError.invalidArguments("session project has moved or changed")

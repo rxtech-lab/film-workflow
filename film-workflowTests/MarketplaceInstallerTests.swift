@@ -10,7 +10,7 @@ struct MarketplaceInstallerTests {
     private func temporaryPackage() -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("MarketplaceInstallerTests-\(UUID().uuidString)")
-            .appendingPathExtension("rxfilmstudio")
+            .appendingPathExtension("flowcycut")
     }
 
     private func manifest(_ kind: MarketplaceKind, title: String, filename: String, metadata: MarketplaceItemMetadata = .init()) -> InstalledMarketplaceManifest {

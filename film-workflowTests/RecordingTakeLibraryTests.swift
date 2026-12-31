@@ -8,7 +8,7 @@ import VideoEditorCore
 @MainActor @Suite("Recording take removal", .serialized)
 struct RecordingTakeLibraryTests {
     @Test func removalPreservesTimelineMediaAndVersionNumbersThroughUndoAndReopen() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("RemoveTake-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("RemoveTake-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let context = document.container.mainContext
@@ -57,7 +57,7 @@ struct RecordingTakeLibraryTests {
     /// The button no longer removes on its own — it arms the confirmation — so
     /// the harness stands in for the list that owns that pending take.
     @Test func removeButtonArmsOnlyItsOwnTake() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("TakeButton-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("TakeButton-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let project = ScreenRecordingProject(name: "Demo"); document.container.mainContext.insert(project)

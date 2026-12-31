@@ -2,7 +2,7 @@ import Foundation
 
 /// App-wide locations that are not part of any film.
 ///
-/// Everything a film generates lives inside its `.rxfilmstudio` package and is
+/// Everything a film generates lives inside its `.flowcycut` package and is
 /// addressed through `ProjectStorage`. What stays here is shared by every film:
 /// the Remotion runtime (bun and the vendored `node_modules`), Whisper models,
 /// the agent thread store, scratch space, and a couple of JSON caches.

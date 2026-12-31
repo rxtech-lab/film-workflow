@@ -45,7 +45,7 @@ struct LibraryFootageSplitTests {
 
     @Test("Collapsing folds the pane to its header and keeps the saved height")
     func collapseAndExpand() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FootageSplit-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FootageSplit-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         document.setPanelSizes([374, 220], for: .libraryRows)
@@ -70,7 +70,7 @@ struct LibraryFootageSplitTests {
 
     @Test("Opening with the pane collapsed restores its saved height on expand")
     func restoreCollapsed() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FootageSplitHidden-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FootageSplitHidden-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         document.setPanelSizes([350, 244], for: .libraryRows)

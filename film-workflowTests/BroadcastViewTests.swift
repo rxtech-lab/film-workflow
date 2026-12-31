@@ -20,7 +20,7 @@ struct BroadcastViewTests {
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let document = try ProjectDocument.create(at: folder.appendingPathComponent("Summit Cup.rxfilmstudio"), mode: .streaming)
+        let document = try ProjectDocument.create(at: folder.appendingPathComponent("Summit Cup.flowcycut"), mode: .streaming)
         let show = try BroadcastUITestFixture.makeShow(in: document)
         try show.save(to: document.storage.packageURL)
         let window = host(BroadcastDeskView(document: document), width: 1340, height: 840)

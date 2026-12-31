@@ -9,7 +9,7 @@ import Foundation
         guard process.arguments.contains("-uiTesting"),
               let path = process.environment["RXFILM_BROADCAST_UI_TEST_ROOT"] else { return }
         let root = URL(fileURLWithPath: path, isDirectory: true)
-        let url = root.appendingPathComponent("Summit Cup.rxfilmstudio")
+        let url = root.appendingPathComponent("Summit Cup.flowcycut")
         let controller = ProjectDocumentController.shared
         do {
             if !FileManager.default.fileExists(atPath: url.path) {

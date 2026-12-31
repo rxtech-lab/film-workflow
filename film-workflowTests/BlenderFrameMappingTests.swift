@@ -157,7 +157,7 @@ struct BlenderFrameMappingTests {
         let original = try Data(contentsOf: source)
         let inspection = try await BlenderRenderService.inspect(executable: executable, source: source,
                                                                 directory: root.appendingPathComponent("Inspect"))
-        let document = try ProjectDocument.create(at: root.appendingPathComponent("Frames.rxfilmstudio"))
+        let document = try ProjectDocument.create(at: root.appendingPathComponent("Frames.flowcycut"))
         let context = document.container.mainContext
         let asset = ImportedAsset(name: "Numbered", kind: .video, originalPath: source.path)
         try asset.linkBlenderSource(source)

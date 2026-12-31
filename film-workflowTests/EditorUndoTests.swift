@@ -113,7 +113,7 @@ struct EditorUndoTests {
     @Test("Native Command-Z and Shift-Command-Z undo and restore an editor change")
     func nativeKeyboardShortcuts() async throws {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("EditorUndo-\(UUID().uuidString).rxfilmstudio")
+            .appendingPathComponent("EditorUndo-\(UUID().uuidString).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let sequence = SequenceProject(name: "Keyboard")

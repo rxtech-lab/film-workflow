@@ -72,7 +72,7 @@ final class UpdateService: NSObject, SPUUpdaterDelegate {
                  updateCheck: SPUUpdateCheck) throws {
         do { _ = try CoreUpdateLease(installing: true) }
         catch {
-            throw NSError(domain: "RxFilmStudio.Updater", code: 1, userInfo: [
+            throw NSError(domain: "FlowcyCut.Updater", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "Close open films and wait for filmstudio-core jobs to finish before updating."
             ])
         }

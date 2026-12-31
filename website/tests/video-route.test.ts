@@ -25,7 +25,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("video submission compatibility", () => {
   it("forwards the original request and returns the Flowcy job handle", async () => {
-    const request = new Request("https://www.rxfilm.app/api/v1/ai/videos", {
+    const request = new Request("https://cut.flowcy.dev/api/v1/ai/videos", {
       method: "POST",
       headers: { authorization: "Bearer token", "idempotency-key": "same" },
       body: JSON.stringify({ model: "bytedance/seedance-2.5", first_frame: { object_key: "input" } }),
@@ -39,14 +39,14 @@ describe("video submission compatibility", () => {
   it("preserves Flowcy's subscription response for older apps", async () => {
     const denied = Response.json({ code: "flowcy_subscription_required" }, { status: 402 });
     delegate.mockResolvedValueOnce(denied);
-    const request = new Request("https://www.rxfilm.app/api/v1/ai/videos", { method: "POST" });
+    const request = new Request("https://cut.flowcy.dev/api/v1/ai/videos", { method: "POST" });
     expect(await POST(request)).toBe(denied);
   });
 });
 
 describe("video polling compatibility", () => {
   const jobId = "flowcy-job";
-  const request = new Request(`https://www.rxfilm.app/api/v1/jobs/${jobId}`);
+  const request = new Request(`https://cut.flowcy.dev/api/v1/jobs/${jobId}`);
   const context = { params: Promise.resolve({ jobId }) };
 
   it("polls Flowcy jobs without consulting Film job records", async () => {
@@ -63,7 +63,7 @@ describe("video polling compatibility", () => {
     const url = "https://cdn.example/clip.mp4";
     lookup.mockResolvedValueOnce([{ id: localId, status: "succeeded", progressPercent: 100, resultObjectKey: key }]);
     downloadURL.mockResolvedValueOnce(url);
-    const response = await GET(new Request(`https://www.rxfilm.app/api/v1/jobs/${localId}`), {
+    const response = await GET(new Request(`https://cut.flowcy.dev/api/v1/jobs/${localId}`), {
       params: Promise.resolve({ jobId: localId }),
     });
     expect(await response.json()).toMatchObject({ id: localId, status: "succeeded", result_url: url });

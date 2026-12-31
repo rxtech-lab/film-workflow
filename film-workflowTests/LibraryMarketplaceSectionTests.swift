@@ -129,7 +129,7 @@ struct LibraryMarketplaceSectionTests {
     func panelTabs() async throws {
         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("marketplace-tabs-\(UUID().uuidString)")
-        let package = FileManager.default.temporaryDirectory.appendingPathComponent("marketplace-tabs-\(UUID().uuidString).rxfilmstudio")
+        let package = FileManager.default.temporaryDirectory.appendingPathComponent("marketplace-tabs-\(UUID().uuidString).flowcycut")
         defer { try? FileManager.default.removeItem(at: root); try? FileManager.default.removeItem(at: package) }
         let m = manifest(.footage, id: "harbor", title: "Harbor sunrise", installedAt: Date())
         let dir = FileStorage.marketplaceItemDir(kind: m.kind.rawValue, itemID: m.itemID, root: root)

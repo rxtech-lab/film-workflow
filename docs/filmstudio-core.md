@@ -32,7 +32,7 @@ For 386 or ARMv7, use the same extraction and symlink steps with your architectu
 After installation, you can create, edit, reopen and export a portable film offline. You do not need a Mac, an Apple project, an account or a running server. This example reads a local video named `input.mp4` and uses Python 3 to extract the two IDs.
 
 ```sh
-film="$PWD/Local.rxfilmstudio"
+film="$PWD/Local.flowcycut"
 filmstudio-core film create --film "$film"
 source_id=$(filmstudio-core footage import --film "$film" --path "$PWD/input.mp4" |
   python3 -c 'import json,sys; print(json.load(sys.stdin)["sourceID"])')
@@ -43,7 +43,7 @@ filmstudio-core sequence close-gap --film "$film" --sequence-id "$sequence_id" -
 filmstudio-core sequence render --film "$film" --sequence-id "$sequence_id" --output-dir "$PWD/exports"
 ```
 
-Each command opens the film again. `footage import` copies the media into the film. To move it between Linux machines, close any shared session and copy the entire `Local.rxfilmstudio` directory. Use `document snapshot --film "$film"` to recover the sequence ID later. Omit `--output-dir` to save a version inside the film.
+Each command opens the film again. `footage import` copies the media into the film. To move it between Linux machines, close any shared session and copy the entire `Local.flowcycut` directory. Use `document snapshot --film "$film"` to recover the sequence ID later. Omit `--output-dir` to save a version inside the film.
 
 The portable writer stores a format 3 `Document.json`, the project in `Portable.json` and media in the package. The renderer uses FFmpeg and, for editable compositions, MotionSwift. Fonts, color, blur, transition sampling and encoded frames can differ from Apple output. Use a rendered movie for custom Apple effects or a reviewed 3D film. Native SwiftData stores, Apple capture and local MLX generation remain specific to the Mac.
 
@@ -99,11 +99,11 @@ For a native Linux edit, export a snapshot with the Apple CLI. Close the Apple p
 
 ```sh
 # On the Mac
-filmstudio-core document snapshot --film "$PWD/Source.rxfilmstudio" > Source.snapshot.json
+filmstudio-core document snapshot --film "$PWD/Source.flowcycut" > Source.snapshot.json
 
 # On Linux after copying the package and snapshot
-filmstudio-core film import-apple-sequence --film "$PWD/Portable.rxfilmstudio" \
-  --source "$PWD/Source.rxfilmstudio" --snapshot "$PWD/Source.snapshot.json" \
+filmstudio-core film import-apple-sequence --film "$PWD/Portable.flowcycut" \
+  --source "$PWD/Source.flowcycut" --snapshot "$PWD/Source.snapshot.json" \
   --sequence-id "$sequence_id"
 ```
 
@@ -118,8 +118,8 @@ The Linux CLI writes a format 3 portable package. After editing, close the sessi
 ```sh
 # On the Mac, use the sequence ID from the portable film.
 filmstudio-core film import-portable-sequence \
-  --source "$PWD/Portable.rxfilmstudio" --sequence-id "$sequence_id" \
-  --film "$PWD/Edited.rxfilmstudio"
+  --source "$PWD/Portable.flowcycut" --sequence-id "$sequence_id" \
+  --film "$PWD/Edited.flowcycut"
 ```
 
 The command uses the native writer. It copies referenced media, including generated takes as imported assets, and recreates editable compositions, caption segments and translations. It keeps track and clip IDs. The result includes the new `filmID`, `sequenceID` and a `sourceIDs` mapping from portable to native media IDs. Use the **new** sequence ID for subsequent commands. This creates a separate project without merging unrelated assets, job history or previous renders. Existing destinations and symlinked media are rejected.
@@ -132,7 +132,7 @@ You can also run the Apple CLI directly from Linux via OpenSSH. Use a Mac with t
 
 ```sh
 filmstudio-core --apple-host edit-mac sequence render \
-  --film '/Volumes/Films/Source.rxfilmstudio' --sequence-id "$sequence_id"
+  --film '/Volumes/Films/Source.flowcycut' --sequence-id "$sequence_id"
 ```
 
 The Apple-host mode runs the existing CLI with its SwiftData writer, effect registry, render engine and Flowcy account. It streams the remote CLI's output and exit status, including for `serve --stdio` and `mcp`. The Mac owns authentication, including any browser sign-in. The Linux CLI removes its local `FLOWCY_ACCESS_TOKEN` from the SSH child environment. Use this mode when the operation needs the exact Apple implementation, including SwiftData editing, Apple capture and installed effects.
@@ -168,7 +168,7 @@ Use a trusted MotionSwift-compatible project with an entry point and a compositi
 ```sh
 filmstudio-core composition render --project "$PWD/motion" --entry src/index.tsx \
   --composition-id Main --props '{"title":"Trailer"}' --output "$PWD/Title.mp4"
-filmstudio-core footage import --film "$PWD/Portable.rxfilmstudio" --path "$PWD/Title.mp4"
+filmstudio-core footage import --film "$PWD/Portable.flowcycut" --path "$PWD/Title.mp4"
 ```
 
 The imported export is a fixed movie. For an editable layer, create Remotion footage in a portable film and use the same [source editing commands](#compositions-with-several-files) as on Mac. The film stores its source files in the portable document. Timeline export renders temporary layers. Only `remotion render` adds a standalone version.
@@ -228,7 +228,7 @@ Close active film sessions before installing. If an update is blocked, finish th
 
 ## Use the embedded CLI
 
-In RxFilmStudio, choose **Install Command-Line Tool…** from the application menu. The launcher lives at `~/.local/bin/filmstudio-core`. Add `~/.local/bin` to your PATH and run `filmstudio-core --version` to verify the installation. The installer only replaces launchers it recognizes. Reinstall the launcher after moving the app. Keep the helper at `Contents/MacOS/filmstudio-core` so it can find the app's bundled resources.
+In FlowcyCut, choose **Install Command-Line Tool…** from the application menu. The launcher lives at `~/.local/bin/filmstudio-core`. Add `~/.local/bin` to your PATH and run `filmstudio-core --version` to verify the installation. The installer only replaces launchers it recognizes. Reinstall the launcher after moving the app. Keep the helper at `Contents/MacOS/filmstudio-core` so it can find the app's bundled resources.
 
 RxCode can resolve the current install using AppKit.
 
@@ -247,7 +247,7 @@ The CLI returns one JSON value per command on stdout. Diagnostics go to stderr. 
 Run this example from a directory containing `input.mov`. It creates a new film, imports the movie, closes a one-second gap at the start of the timeline and exports the cut. The example uses `jq` for reading IDs. To add a cut to an existing film, set `film` to its path and skip the create command.
 
 ```sh
-film="$PWD/Example.rxfilmstudio"
+film="$PWD/Example.flowcycut"
 filmstudio-core film create --film "$film" --json
 source_id=$(filmstudio-core footage import --film "$film" --path "$PWD/input.mov" | jq -r .sourceID)
 sequence=$(filmstudio-core sequence create --film "$film" --name Cut | jq -r .sequenceID)
@@ -342,9 +342,9 @@ The native wire format is newline-delimited JSON-RPC 2.0. Initialize first and w
 
 Hosts should correlate responses by ID and consume `document.changed`, `job.progress`, `render.progress` and `session.closing` separately. On a changed session ID or missed revision, fetch a fresh snapshot. Use `sequence.applyEdit` with the canonical timeline's ID, `expectedSequenceRevision` and a unique `mutationID` for a completed edit. Refresh and reconcile conflicts before retrying. Revision numbers are valid only within the daemon session. A final `session.disconnect` response acknowledges the save and WAL checkpoint. Daemons stay alive while another client is connected.
 
-## Updating Film Studio
+## Updating FlowcyCut
 
-Close open films and disconnect persistent clients before updating. If a helper is still running when installation begins, Film Studio waits or asks you to finish active sessions. A helper started during installation can report error `-32005`. After the update, resolve the executable again, create a fresh client, repeat the handshake and fetch a new snapshot. Check the saved state before replaying interrupted edits.
+Close open films and disconnect persistent clients before updating. If a helper is still running when installation begins, FlowcyCut waits or asks you to finish active sessions. A helper started during installation can report error `-32005`. After the update, resolve the executable again, create a fresh client, repeat the handshake and fetch a new snapshot. Check the saved state before replaying interrupted edits.
 
 ## Local verification
 

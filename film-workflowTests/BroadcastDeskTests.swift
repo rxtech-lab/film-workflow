@@ -17,7 +17,7 @@ struct BroadcastDeskTests {
 
     @Test("Preview edits, director staging and saved program are independent")
     func programAndStaging() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let project = try ProjectDocument.create(at: url, mode: .streaming)
         let desk = BroadcastDesk(document: project)
@@ -72,7 +72,7 @@ struct BroadcastDeskTests {
 
     @Test("Scene changes during a copy keep the import in the original scene")
     func lateImport() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let project = try ProjectDocument.create(at: url, mode: .streaming)
         let desk = BroadcastDesk(document: project)
@@ -89,7 +89,7 @@ struct BroadcastDeskTests {
 
     @Test("An unreadable show is never replaced with an empty one")
     func invalidShow() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let created = try ProjectDocument.create(at: url, mode: .streaming)
         await created.close()
@@ -110,7 +110,7 @@ struct BroadcastDeskTests {
 
     @Test("Prepared PNG and Remotion plates contain transparent and visible pixels", arguments: [false, true])
     func graphicAlpha(animated: Bool) async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let project = try ProjectDocument.create(at: url, mode: .streaming)
         let graphic = try await BroadcastGraphics.prepare("Maya & Lee", animated: animated, in: project)

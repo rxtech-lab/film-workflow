@@ -174,7 +174,7 @@ struct RecordingSetupTests {
     }
 
     @Test func setupDoesNotCreateRecordingOrChangeSettings() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Setup-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Setup-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let project = ScreenRecordingProject(name: "Setup")
@@ -197,7 +197,7 @@ struct RecordingSetupTests {
     }
 
     @Test func quickRecordingReusesTheLatestProjectAndDoesNotStartCapture() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("QuickRecording-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("QuickRecording-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let context = document.container.mainContext
@@ -220,7 +220,7 @@ struct RecordingSetupTests {
     }
 
     @Test func quickRecordingCreatesAProjectForAnEmptyFilm() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FirstQuickRecording-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FirstQuickRecording-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let project = try RecordingSetup.shared.openQuickRecording(in: document)
@@ -233,7 +233,7 @@ struct RecordingSetupTests {
     }
 
     @Test func idleMenuQuickRecordingOpensSetupInTheActiveFilm() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("QuickMenu-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("QuickMenu-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let documents = ProjectDocumentController.shared

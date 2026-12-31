@@ -1,6 +1,6 @@
 # Video Generation
 
-Film Studio uses the signed-in RxLab account to submit video jobs to Flowcy.
+FlowcyCut uses the signed-in RxLab account to submit video jobs to Flowcy.
 The video inspector and the MCP `video_generate` tool both call
 `VideoGenerationService`. Available models come from the Flowcy catalog.
 Accounts that need a Flowcy subscription are directed to Flowcy plans.
@@ -11,7 +11,7 @@ to `POST /api/v1/ai/videos` on github-pm. The app saves the returned job ID
 and its source on the project before polling `GET /api/v1/jobs/{id}`.
 On success it downloads the signed result into the project and creates a take.
 
-Film Studio can resume jobs submitted by previous versions through the Film
+FlowcyCut can resume jobs submitted by previous versions through the Film
 website. That endpoint polls Flowcy jobs upstream and retrieves local results
 for jobs previously submitted directly to Google. The Film video submission
 endpoint forwards requests from older clients to Flowcy.
@@ -38,17 +38,17 @@ Use **Models on This Mac → Import** to reuse a download from RxCode,
 Lyric Studio, or the local Hugging Face cache. **Choose Folder** accepts a
 model directory from another app. Select the directory containing the
 weights and configuration, keeping their original relative paths.
-Import works offline. Film Studio clones files on supported APFS volumes
+Import works offline. FlowcyCut clones files on supported APFS volumes
 and copies them when cloning is unavailable.
 
 The editor discovers compatible video checkpoints from their files. Other
 imports are marked **Library only**.
-Film Studio records their checksums at import so **Verify** can detect later
+FlowcyCut records their checksums at import so **Verify** can detect later
 changes. Delete and reimport a damaged local copy to replace it.
-**Delete** removes Film Studio’s copy and any partial download after
+**Delete** removes FlowcyCut’s copy and any partial download after
 confirmation. It leaves originals and generated videos in place.
 
-Film Studio, Lyric Studio, and RxCode store models under
+FlowcyCut, Lyric Studio, and RxCode store models under
 `~/Library/Application Support/RxLab/Models`. Each app keeps its own index.
 The apps migrate legacy directories on access and leave compatibility links.
 On APFS, matching weights with a published SHA-256 can be cloned from an
@@ -63,7 +63,7 @@ ID opens that repository directly. Downloads keep the selected revision.
 Compatible Wan fine-tunes can use the existing MLX engines when the configuration
 and auxiliary weights match the trusted checkpoint.
 
-For other publishers and architectures, Film Studio identifies candidate
+For other publishers and architectures, FlowcyCut identifies candidate
 text-to-video and image-to-video Diffusers pipelines from the task, model index,
 scheduler, transformer or UNet, VAE and safetensors shards. A model can appear
 as a candidate even when its pipeline needs extra inputs or a newer engine.
@@ -104,7 +104,7 @@ every file with its size and SHA-256 (about 17.6 GB in all). Presets are 480p
 ### Wan 2.2 on Apple silicon (experimental)
 
 Download a listed checkpoint in **Settings → Models → Video Generation**.
-After verification choose **Set Up MLX**, or ask the Film Studio agent to
+After verification choose **Set Up MLX**, or ask the FlowcyCut agent to
 set up that model. Setup uses `uv` from Homebrew or `~/.local/bin` to create
 a private Python 3.12 environment under the installed revision's `.mlx/`
 directory. It downloads the pinned dependencies and engine archives,
@@ -140,7 +140,7 @@ and any required `localImagePath` and `localMotionPath` under the film's
 and, for Animate, [Spielberg](https://github.com/dtellz/spielberg/tree/f692f93d73af996169244e9d8fa0178d6383f0d6).
 The adapter uses the official Animate safetensors shards, the local UMT5
 tokenizer and ONNX pose files. Setup logs are in `.mlx/setup.log`.
-The worker emits RGB frames for Film Studio's existing encoder.
+The worker emits RGB frames for FlowcyCut's existing encoder.
 
 ### Rendering
 
@@ -152,7 +152,7 @@ The worker emits RGB frames for Film Studio's existing encoder.
   - The worker reports stage, step, preview, memory and frames events as JSON
     lines on stdout, and accepts `cancel` / `disablePreviews` on stdin.
   - It exits with code 75 when cancelled.
-  - It exits by itself if Film Studio goes away: on parent exit, on stdin
+  - It exits by itself if FlowcyCut goes away: on parent exit, on stdin
     closing, or 5 s after SIGTERM.
   - The worker has no network code; it reads only the verified model folder.
 - `LocalVideoEncoder` writes an H.264 MP4 (BT.709) with AVFoundation and
@@ -208,7 +208,7 @@ The following notes describe provider and billing behavior before the migration
 to Flowcy. For new jobs, github-pm owns provider calls and metering.
 
 Google shut down the Veo 3.1 Gemini API previews on October 22, 2026.
-Film Studio now supports `gemini-omni-1.2-flash` and `gemini-omni-1.1-flash`
+FlowcyCut now supports `gemini-omni-1.2-flash` and `gemini-omni-1.1-flash`
 through `POST /v1beta/interactions` with background execution and URI delivery.
 The existing app API still returns a durable job ID and polls `/api/v1/jobs/:id`.
 Completed interactions wait for the generated Google Files resource to become

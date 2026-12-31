@@ -74,7 +74,7 @@ struct MCPFilmProjectTests {
         let first = try await initialize()
         let second = try await initialize()
         #expect(first != second)
-        let broadcast = try controller.createDocument(at: folder.appendingPathComponent("Live.rxfilmstudio"), mode: .streaming)
+        let broadcast = try controller.createDocument(at: folder.appendingPathComponent("Live.flowcycut"), mode: .streaming)
         let rejected = try await call(first, "film_select", ["film": broadcast.packageURL.path])
         #expect(rejected["isError"] as? Bool == true)
         let invalid = try await call(first, "footage_create", ["kind": "wrong"])
@@ -100,7 +100,7 @@ struct MCPFilmProjectTests {
         #expect(list?.first { $0["isSelected"] as? Bool == true }?["id"] as? String == a.id.uuidString)
         #expect(list?.first { $0["isActive"] as? Bool == true }?["id"] as? String == b.id.uuidString)
 
-        let path = folder.appendingPathComponent("Permanent.rxfilmstudio").path
+        let path = folder.appendingPathComponent("Permanent.flowcycut").path
         let permanent = try await call(first, "film_create", ["path": path])
         #expect(permanent["isSession"] as? Bool == false)
         let normal = try #require(controller.document(for: URL(fileURLWithPath: path)))

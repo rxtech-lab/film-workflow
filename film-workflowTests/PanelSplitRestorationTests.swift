@@ -49,7 +49,7 @@ struct PanelSplitRestorationTests {
     @Test("Native nested dividers save and restore after closing and reopening")
     func restoresNativeDividers() async throws {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PanelSplit-\(UUID().uuidString).rxfilmstudio")
+            .appendingPathComponent("PanelSplit-\(UUID().uuidString).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let first = try await openWindow(document)

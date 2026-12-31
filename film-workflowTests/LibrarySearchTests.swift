@@ -27,7 +27,7 @@ struct LibrarySearchTests {
 
     @Test("Clearing matching and empty searches restores visible library footage")
     func clearSearch() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LibrarySearch-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LibrarySearch-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let group = ProjectGroup(name: "Location footage")

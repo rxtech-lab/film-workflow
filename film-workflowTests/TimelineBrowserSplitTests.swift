@@ -68,7 +68,7 @@ struct TimelineBrowserSplitTests {
 
     @Test("Toggling keeps timeline scroll, thumbnails, selection and browser tab alive")
     func stableTimeline() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("BrowserLayout-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("BrowserLayout-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         document.setPanelSizes([884, 310], for: .timelineColumns)
@@ -126,7 +126,7 @@ struct TimelineBrowserSplitTests {
 
     @Test("Opening with the browser hidden preserves its saved expansion width")
     func restoreHiddenBrowser() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("HiddenBrowser-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("HiddenBrowser-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         document.setPanelSizes([820, 374], for: .timelineColumns)

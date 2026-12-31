@@ -37,7 +37,7 @@ struct BlenderAuthoringTests {
     func managedMedia() async throws {
         let root = temporaryRoot
         defer { try? FileManager.default.removeItem(at: root) }
-        let doc = try ProjectDocument.create(at: root.appending(path: "Original.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Original.flowcycut"))
         let context = doc.container.mainContext
         let original = root.appending(path: "Source.blend")
         try Data([1]).write(to: original)
@@ -50,7 +50,7 @@ struct BlenderAuthoringTests {
         let draft = try await BlenderAuthoring.load(asset)
         #expect(draft.design == design)
         #expect(try Data(contentsOf: original) == Data([1]))
-        let copyURL = root.appending(path: "Copy.rxfilmstudio")
+        let copyURL = root.appending(path: "Copy.flowcycut")
         await doc.close()
         try FileManager.default.copyItem(at: doc.packageURL, to: copyURL)
         let copy = try ProjectDocument.open(copyURL)
@@ -70,7 +70,7 @@ struct BlenderAuthoringTests {
     func navigation() async throws {
         let root = temporaryRoot
         defer { try? FileManager.default.removeItem(at: root) }
-        let doc = try ProjectDocument.create(at: root.appending(path: "Film.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Film.flowcycut"))
         let item = ImportedAsset(name: "Shot", kind: .video, originalPath: "")
         let output = root.appending(path: "Draft.blend")
         try Data([1]).write(to: output)
@@ -98,7 +98,7 @@ struct BlenderAuthoringTests {
     func legacyPreviews() async throws {
         let root = temporaryRoot
         defer { try? FileManager.default.removeItem(at: root) }
-        let doc = try ProjectDocument.create(at: root.appending(path: "Film.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Film.flowcycut"))
         let asset = ImportedAsset(name: "Pitstop", kind: .video, originalPath: "")
         let output = root.appending(path: "Draft.blend")
         try Data([1]).write(to: output)
@@ -158,7 +158,7 @@ struct BlenderAuthoringTests {
     func legacyCameraZoom() async throws {
         let root = temporaryRoot
         defer { try? FileManager.default.removeItem(at: root) }
-        let doc = try ProjectDocument.create(at: root.appending(path: "Zoom.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Zoom.flowcycut"))
         let asset = ImportedAsset(name: "Zoom", kind: .video, originalPath: "")
         let output = root.appending(path: "Draft.blend")
         try Data([1]).write(to: output)
@@ -250,7 +250,7 @@ extension BlenderAuthoringTests {
     func editorWorkflow() async throws {
         let root = temporaryRoot
         defer { try? FileManager.default.removeItem(at: root) }
-        let doc = try ProjectDocument.create(at: root.appending(path: "Studio.rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appending(path: "Studio.flowcycut"))
         let context = doc.container.mainContext
         let sequence = SequenceProject(name: "Opening")
         sequence.timelinePixelsPerSecond = 260

@@ -3,7 +3,7 @@ import Foundation
 
 @MainActor
 enum CommandLineInstaller {
-    private static let marker = "# RxFilmStudio command launcher"
+    private static let marker = "# FlowcyCut command launcher"
 
     static func launcher(for executable: URL) -> String {
         let quoted = executable.path.replacingOccurrences(of: "'", with: "'\\''")
@@ -26,8 +26,10 @@ enum CommandLineInstaller {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let target = directory.appendingPathComponent("filmstudio-core")
         if let attributes = try? FileManager.default.attributesOfItem(atPath: target.path) {
+            let markers = [marker, "# RxFilmStudio command launcher"]
             guard attributes[.type] as? FileAttributeType == .typeRegular,
-                  try String(contentsOf: target, encoding: .utf8).hasPrefix("#!/bin/sh\n\(marker)\n") else {
+                  let script = try? String(contentsOf: target, encoding: .utf8),
+                  markers.contains(where: { script.hasPrefix("#!/bin/sh\n\($0)\n") }) else {
                 throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: target.path])
             }
             try launcher(for: executable).write(to: target, atomically: true, encoding: .utf8)

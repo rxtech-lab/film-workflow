@@ -36,7 +36,7 @@ final class ProjectDocumentController {
 
     var recentDocumentURLs: [URL] {
         NSDocumentController.shared.recentDocumentURLs
-            .filter { $0.pathExtension == UTType.rxFilmStudioProject.preferredFilenameExtension }
+            .filter(ProjectStorage.isPackage)
     }
 
     /// Opens an editor window for a package URL. Installed by the App body.
@@ -147,7 +147,7 @@ final class ProjectDocumentController {
 
     // MARK: - Panels
 
-    /// Asks where to create a new film. Returns a URL ending in `.rxfilmstudio`.
+    /// Asks where to create a new film. Returns a URL ending in `.flowcycut`.
     func presentNewPanel(name: String? = nil, directory: URL? = nil, mode: ProjectMode = .video) async -> URL? {
         let panel = NSSavePanel()
         panel.title = mode == .video ? String(localized: "New Film") : String(localized: "New Broadcast")
@@ -157,7 +157,7 @@ final class ProjectDocumentController {
         panel.nameFieldStringValue = Self.sanitized(URL(fileURLWithPath: "/").appendingPathComponent(
             suggestedName.components(separatedBy: CharacterSet(charactersIn: "/:\\")).joined(separator: "-")
         )).deletingPathExtension().lastPathComponent
-        panel.allowedContentTypes = [.rxFilmStudioProject]
+        panel.allowedContentTypes = [.flowcyCutProject]
         panel.canCreateDirectories = true
         panel.directoryURL = directory ?? FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
         guard await panel.begin() == .OK, let url = panel.url else { return nil }
@@ -167,7 +167,7 @@ final class ProjectDocumentController {
     func presentOpenPanel() async -> URL? {
         let panel = NSOpenPanel()
         panel.title = String(localized: "Open Project")
-        panel.allowedContentTypes = [.rxFilmStudioProject]
+        panel.allowedContentTypes = [.flowcyCutProject]
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.treatsFilePackagesAsDirectories = false
@@ -179,12 +179,11 @@ final class ProjectDocumentController {
     /// Remotion's bundler and shell tooling dislike a few characters in a cwd;
     /// keep the package name plain and make sure the extension is present.
     static func sanitized(_ url: URL) -> URL {
-        let ext = UTType.rxFilmStudioProject.preferredFilenameExtension ?? "rxfilmstudio"
-        var base = url.pathExtension.lowercased() == ext ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
+        var base = ProjectStorage.isPackage(url) ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
         let bad = CharacterSet(charactersIn: "#%?*:\"<>|\\/")
         base = base.components(separatedBy: bad).joined(separator: "-")
         base = base.trimmingCharacters(in: .whitespacesAndNewlines)
         if base.isEmpty { base = String(localized: "Untitled Film") }
-        return url.deletingLastPathComponent().appendingPathComponent(base).appendingPathExtension(ext)
+        return url.deletingLastPathComponent().appendingPathComponent(base).appendingPathExtension(ProjectStorage.packageExtension)
     }
 }

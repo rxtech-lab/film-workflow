@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline, disposable end-to-end check of the real embedded Film Studio executable."""
+"""Offline, disposable end-to-end check of the real embedded FlowcyCut executable."""
 import argparse
 import json
 import math
@@ -43,7 +43,7 @@ def install_fixtures(root):
 
 
 def run(binary, root):
-    film = root / 'Demo Film.rxfilmstudio'
+    film = root / 'Demo Film.flowcycut'
     marketplace = root / 'Marketplace'
     install_fixtures(marketplace)
     env = dict(os.environ, TMPDIR=str(root) + '/', FILMSTUDIO_MARKETPLACE_DIR=str(marketplace))
@@ -205,7 +205,7 @@ def run(binary, root):
 
     wal = film / 'Library.store-wal'
     assert not wal.exists() or wal.stat().st_size == 0
-    copy = root / 'Copy.rxfilmstudio'
+    copy = root / 'Copy.flowcycut'
     shutil.copytree(film, copy)
     snapshot = cli('document', 'snapshot', package=copy)
     assert version['renderID'] in snapshot['records']

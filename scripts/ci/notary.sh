@@ -8,7 +8,7 @@
 set -e
 
 APP_NAME="${APP_NAME:-./output/output.xcarchive/Products/Applications/FlowcyCut.app}"
-DMG_NAME="${DMG_NAME:-RxFilmStudio.dmg}"
+DMG_NAME="${DMG_NAME:-FlowcyCut.dmg}"
 NOTARY_AUTH=(
   --apple-id "${APPLE_ID:?Missing notarization Apple ID}"
   --team-id "${APPLE_TEAM_ID:?Missing notarization team ID}"

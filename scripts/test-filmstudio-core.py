@@ -44,7 +44,7 @@ def verify_flush(film):
 def edit_pass(root, launch, invoke, render):
     """Exercise SwiftData and editing after real process boundaries."""
     movie = Path(__file__).with_name("fixtures") / "blank.mov"
-    film = root / "Refinement.rxfilmstudio"
+    film = root / "Refinement.flowcycut"
     film_id = str(uuid.uuid4()).upper()
     created = invoke("film", "create", "--film", film, "--film-id", film_id)
     assert created["filmID"] == film_id
@@ -210,7 +210,7 @@ def edit_pass(root, launch, invoke, render):
         call("session.disconnect")
         assert process.wait(timeout=5) == 0
     verify_flush(film)
-    copy = root / "Copy.rxfilmstudio"
+    copy = root / "Copy.flowcycut"
     shutil.copytree(film, copy, ignore=shutil.ignore_patterns("*.store-wal", "*.store-shm"))
     restored = invoke("document", "snapshot", "--film", copy)
     assert restored["records"] == final["records"]
@@ -231,8 +231,8 @@ def run(binary, root, render):
 
     schema = invoke("schema")
     assert "sequence.closeGap" in {m["name"] for m in schema["methods"]}
-    film = root / "First Film.rxfilmstudio"
-    other = root / "Second Film.rxfilmstudio"
+    film = root / "First Film.flowcycut"
+    other = root / "Second Film.flowcycut"
     invoke("mcp", status=2)
     invoke("film", "create", "--film", film, "--path", other, status=2)
     invoke("film", "create", "--film", film, "--mode", "invalid", status=2)

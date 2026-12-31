@@ -117,7 +117,7 @@ struct RecordingZoomTrackTests {
     }
 
     @Test func eachComponentPreviewsItselfRatherThanTheComposite() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ZoomPreview-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("ZoomPreview-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let context = document.container.mainContext

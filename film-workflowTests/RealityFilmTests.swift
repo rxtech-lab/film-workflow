@@ -13,7 +13,7 @@ final class RealityFilmTests: XCTestCase {
     private var package: URL {
         let root = ProcessInfo.processInfo.environment["RXFILM_BLENDER_TEST_ROOT"].map { URL(filePath: $0) }
             ?? FileManager.default.temporaryDirectory
-        return root.appending(path: "\(UUID()).rxfilmstudio")
+        return root.appending(path: "\(UUID()).flowcycut")
     }
 
     func testPresetAnimation() throws {

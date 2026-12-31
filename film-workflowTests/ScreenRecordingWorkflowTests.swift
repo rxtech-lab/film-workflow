@@ -9,7 +9,7 @@ import VideoEditorCore
 @testable import film_workflow
 
 @MainActor @Suite("Screen recording workflow", .serialized) struct ScreenRecordingWorkflowTests {
-    private func package() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("RecordingTests-\(UUID()).rxfilmstudio") }
+    private func package() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("RecordingTests-\(UUID()).flowcycut") }
     @Test func persistenceAndIndependentInsertions() async throws {
         let url = package(); defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
@@ -82,7 +82,7 @@ import VideoEditorCore
 @MainActor @Suite("Live recording captures", .serialized) struct LiveScreenRecordingTests {
     @Test(.enabled(if: CGPreflightScreenCaptureAccess(), "Requires Screen Recording permission for the test app"))
     func windowScreenshotsPersistWithoutOverlay() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LiveWindow-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LiveWindow-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let window = NSWindow(contentRect: CGRect(x: 100, y: 100, width: 420, height: 320), styleMask: [.titled, .closable], backing: .buffered, defer: false)
@@ -140,7 +140,7 @@ import VideoEditorCore
     // absent from the visible desktop. Run this check in an interactive test host.
     @Test(.enabled(if: CGPreflightScreenCaptureAccess() && ProcessInfo.processInfo.environment["RX_RECORDING_LIVE_DISPLAY_TEST"] == "1", "Requires an interactive desktop test host and RX_RECORDING_LIVE_DISPLAY_TEST=1"))
     func petIsExcludedFromAreaAndWindowScreenshots() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LiveCapture-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LiveCapture-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         NSApp.unhide(nil); NSApp.activate(ignoringOtherApps: true)

@@ -50,12 +50,14 @@ nonisolated enum BlenderProvider: ExternalEditorProvider {
     // A previous download can still work after the user moves their selected app.
     // Ignore partial copies and any installation that never passed its render test.
     static func discoverManaged(in applications: URL) -> BlenderInstallation? {
-        let folder = BlenderReleaseCatalog.managedFolder(in: applications)
-        let versions = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-        for directory in (versions ?? []).sorted(by: { $0.path.localizedStandardCompare($1.path) == .orderedDescending }) {
-            let app = directory.appending(path: "Blender.app")
-            guard FileManager.default.fileExists(atPath: readyMarker(for: app).path) else { continue }
-            if let installation = try? validate(app) { return installation }
+        let folders = [BlenderReleaseCatalog.managedFolder(in: applications), applications.appending(path: "Film Studio/Blender")]
+        for folder in folders {
+            guard let versions = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { continue }
+            for directory in versions.sorted(by: { $0.path.localizedStandardCompare($1.path) == .orderedDescending }) {
+                let app = directory.appending(path: "Blender.app")
+                guard FileManager.default.fileExists(atPath: readyMarker(for: app).path) else { continue }
+                if let installation = try? validate(app) { return installation }
+            }
         }
         return nil
     }

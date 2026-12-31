@@ -12,7 +12,7 @@ struct TimelineFocusTests {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("TimelineFocus-\(UUID().uuidString)", isDirectory: true)
             .appendingPathComponent("Focus")
-            .appendingPathExtension("rxfilmstudio")
+            .appendingPathExtension("flowcycut")
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
@@ -31,7 +31,7 @@ struct TimelineFocusTests {
 
     @Test("Drag release merges independent peer moves and keeps conflicting edits out of undo")
     func peerEditDuringDrag() async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "Drag-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appending(path: "Drag-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let film = try ProjectDocument.create(at: url)
         let host = try #require(film.session)

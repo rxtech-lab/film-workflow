@@ -10,7 +10,7 @@ import OSLog
 import SkiaKit
 import UniformTypeIdentifiers
 
-/// Native Remotion rendering through MotionSwift (Skia on Metal). Film Studio projects
+/// Native Remotion rendering through MotionSwift (Skia on Metal). FlowcyCut projects
 /// use the scaffold from `RemotionRuntime`: `src/index.ts` registers a `Main` composition and media
 /// lives in `public/`. Everything here is blocking work and runs off the main actor.
 nonisolated enum MotionSwiftEngine {

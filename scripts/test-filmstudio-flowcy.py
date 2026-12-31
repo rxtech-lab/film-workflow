@@ -126,7 +126,7 @@ class Flowcy(BaseHTTPRequestHandler):
 
 def run(binary, root, server):
     env = dict(os.environ, FLOWCY_BASE_URL=server.endpoint, FLOWCY_ACCESS_TOKEN="fixture")
-    film = root / "Tests.rxfilmstudio"
+    film = root / "Tests.flowcycut"
 
     def cli(*args, status=0, token="fixture"):
         process = subprocess.run([binary, *args, "--json"], timeout=90, capture_output=True,
@@ -226,7 +226,7 @@ def run(binary, root, server):
     server.finished = True
     # Simulate the narrower crash window after the SQLite save but before
     # journaling the accepted video job. Both copies resume by the original key.
-    interrupted = root / "Interrupted.rxfilmstudio"
+    interrupted = root / "Interrupted.flowcycut"
     shutil.copytree(film, interrupted)
     file = interrupted / ".core-jobs.json"
     receipts = json.loads(file.read_text())

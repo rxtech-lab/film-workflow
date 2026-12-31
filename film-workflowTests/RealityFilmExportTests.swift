@@ -8,7 +8,7 @@ final class RealityFilmExportTests: XCTestCase {
     private func withFilm(_ test: (ImportedAsset, ModelContext, ProjectStorage, Timeline) async throws -> Void) async throws {
         let root = ProcessInfo.processInfo.environment["RXFILM_BLENDER_TEST_ROOT"].map { URL(filePath: $0) }
             ?? FileManager.default.temporaryDirectory
-        let storage = ProjectStorage(packageURL: root.appending(path: "\(UUID()).rxfilmstudio"))
+        let storage = ProjectStorage(packageURL: root.appending(path: "\(UUID()).flowcycut"))
         defer { try? FileManager.default.removeItem(at: storage.packageURL) }
         try storage.ensureDirectories()
         let container = try ModelContainer(for: ImportedAsset.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))

@@ -65,7 +65,7 @@ struct RemotionNativeWorkflowTests {
 
     @Test("MCP preview, native live preview, screenshots, transparent renders, and document reopening")
     func completeWorkflow() async throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("NativeRemotion-" + UUID().uuidString).appendingPathExtension("rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("NativeRemotion-" + UUID().uuidString).appendingPathExtension("flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let document = try ProjectDocument.create(at: url)
         let result = try await MCPToolRegistry.invoke(name: "footage_create", arguments: ["kind":"remotion", "name":"Native Test"], container: document.container)

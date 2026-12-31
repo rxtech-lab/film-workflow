@@ -301,7 +301,7 @@ final class MotionService {
         guard let value = params["outputDir"] else { return nil }
         guard let path = value.string, !path.isEmpty else { throw RPCError.invalidParams("Invalid outputDir.") }
         let directory = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL.resolvingSymlinksInPath()
-        guard !directory.pathComponents.contains(where: { $0.lowercased().hasSuffix(".rxfilmstudio") }) else {
+        guard !directory.pathComponents.contains(where: ProjectStorage.isPackageComponent) else {
             throw RPCError.invalidParams("Choose an output directory outside a film, or omit outputDir to save a version.")
         }
         return directory

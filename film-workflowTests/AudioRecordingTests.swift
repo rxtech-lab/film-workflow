@@ -187,7 +187,7 @@ struct AudioRecordingTests {
     @Test("Document persistence, LibraryIndex, resolver, and non-destructive denoise/revert work end-to-end")
     func documentIntegrationAndDenoiseLifecycle() async throws {
         let docURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AudioRecDoc-\(UUID().uuidString).rxfilmstudio")
+            .appendingPathComponent("AudioRecDoc-\(UUID().uuidString).flowcycut")
         defer { try? FileManager.default.removeItem(at: docURL) }
 
         let document = try ProjectDocument.create(at: docURL)

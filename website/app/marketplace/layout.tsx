@@ -5,8 +5,8 @@ import { getLatestRelease } from "../lib/release";
 import { Mark } from "../mark";
 
 export const metadata: Metadata = {
-  title: "Marketplace — RxFilmStudio",
-  description: "Footage, music, sound effects, fonts, transitions and Remotion compositions you can drop straight into RxFilmStudio.",
+  title: "Marketplace — FlowcyCut",
+  description: "Footage, music, sound effects, fonts, transitions and Remotion compositions you can drop straight into FlowcyCut.",
   alternates: { canonical: "/marketplace" },
 };
 
@@ -24,7 +24,7 @@ export default async function MarketplaceLayout({ children }: LayoutProps<"/mark
             <Link href="/" className="flex items-center gap-3">
               <Mark />
               <span className="font-mono text-[11px] tracking-[0.26em] uppercase">
-                RxFilm<span className="text-muted">Studio</span>
+                FlowcyCut
               </span>
             </Link>
             <Link href="/marketplace" className="font-mono text-[11px] tracking-[0.14em] text-accent uppercase">
@@ -49,7 +49,7 @@ export default async function MarketplaceLayout({ children }: LayoutProps<"/mark
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 font-mono text-[11px] tracking-[0.14em] text-muted uppercase sm:flex-row">
           <div className="flex items-center gap-3">
             <Mark />
-            <span>RxFilmStudio</span>
+            <span>FlowcyCut</span>
           </div>
           <p>Buy and install from inside the app · macOS · Apple Silicon</p>
         </div>

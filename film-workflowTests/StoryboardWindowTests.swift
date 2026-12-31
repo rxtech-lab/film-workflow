@@ -12,7 +12,7 @@ extension StoryboardTests {
     func windowLifecycle() async throws {
         let root = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["STORYBOARD_FIXTURES"]))
         let controller = ProjectDocumentController.shared
-        let url = root.appendingPathComponent(UUID().uuidString + ".rxfilmstudio")
+        let url = root.appendingPathComponent(UUID().uuidString + ".flowcycut")
         let document = try controller.createDocument(at: url)
         let board = try StoryboardProject(name: "Window check " + UUID().uuidString)
         document.container.mainContext.insert(board)
@@ -59,7 +59,7 @@ extension StoryboardTests {
     func windowReview() async throws {
         let root = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["STORYBOARD_FIXTURES"]))
         let folder = URL(fileURLWithPath: try #require(ProcessInfo.processInfo.environment["STORYBOARD_SCREENSHOTS"]))
-        let doc = try ProjectDocument.create(at: root.appendingPathComponent(UUID().uuidString + ".rxfilmstudio"))
+        let doc = try ProjectDocument.create(at: root.appendingPathComponent(UUID().uuidString + ".flowcycut"))
         let context = doc.container.mainContext
         let media = StoryboardMediaResolver(document: doc)
         var data = StoryboardBoard()

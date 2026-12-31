@@ -13,18 +13,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const title = "RxFilmStudio — Your film studio, in one window";
+const title = "FlowcyCut — AI video editor for Mac";
 const description =
-  "A native macOS app to score, narrate, caption, and render your film — with an agent in the director's chair.";
+  "Edit footage, compose a score, and caption your film with an AI assistant built into your timeline. Native to macOS.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title,
   description,
   alternates: { canonical: "/" },
-  applicationName: "RxFilmStudio",
+  applicationName: "FlowcyCut",
   keywords: [
-    "RxFilmStudio",
+    "FlowcyCut",
     "film workflow",
     "macOS",
     "AI music generation",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     title,
     description,
     type: "website",
-    siteName: "RxFilmStudio",
+    siteName: "FlowcyCut",
     url: "/",
   },
   twitter: {

@@ -12,7 +12,7 @@ import VideoEditorCore
 struct FilmCoreSessionTests {
     @Test(arguments: [false, true])
     func closeDrainsEditsMadeWhileSaving(resizeExisting: Bool) async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "Closing-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appending(path: "Closing-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let film = try ProjectDocument.create(at: url)
         await film.finishRecovery()
@@ -44,7 +44,7 @@ struct FilmCoreSessionTests {
     }
 
     @Test func closeDrainsFileOnlyEditsMadeWhileSaving() async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "ClosingMedia-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appending(path: "ClosingMedia-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let film = try ProjectDocument.create(at: url)
         await film.finishRecovery()
@@ -71,7 +71,7 @@ struct FilmCoreSessionTests {
     @Test func disconnectedEditorCannotAcknowledgeRecordingWrites() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let film = try ProjectDocument.create(at: root.appending(path: "Closed.rxfilmstudio"))
+        let film = try ProjectDocument.create(at: root.appending(path: "Closed.flowcycut"))
         let session = try #require(film.session)
         #expect(await film.close())
         await #expect(throws: RPCError.disconnected) { try await session.flush() }
@@ -84,7 +84,7 @@ struct FilmCoreSessionTests {
     @Test func editorAndAutomationShareOneStore() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let url = root.appending(path: "Shared.rxfilmstudio")
+        let url = root.appending(path: "Shared.flowcycut")
         let film = try ProjectDocument.create(at: url)
         let session = try #require(film.session)
         #expect(film.container.configurations.allSatisfy { $0.isStoredInMemoryOnly })
@@ -134,7 +134,7 @@ struct FilmCoreSessionTests {
         try await session.flush()
         #expect(session.previewRevision(for: sequence.id) == preview)
         await film.close()
-        let copy = root.appending(path: "Copy.rxfilmstudio")
+        let copy = root.appending(path: "Copy.flowcycut")
         try FileManager.default.copyItem(at: url, to: copy)
         let reopened = try await ProjectDocument.openForEditor(copy)
         #expect(reopened.editorStore.sequences.first?.timeline.width == 640)
@@ -163,7 +163,7 @@ extension FilmCoreSessionTests {
     }
 
     @Test func autosaveCannotPublishLaterGesturesAheadOfUndoHistory() async throws {
-        let url = FileManager.default.temporaryDirectory.appending(path: "Queued-\(UUID()).rxfilmstudio")
+        let url = FileManager.default.temporaryDirectory.appending(path: "Queued-\(UUID()).flowcycut")
         defer { try? FileManager.default.removeItem(at: url) }
         let film = try ProjectDocument.create(at: url)
         let session = try #require(film.session)
@@ -252,8 +252,8 @@ extension FilmCoreSessionTests {
     @Test func reconnectDoesNotDisturbOtherFilms() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let a = try ProjectDocument.create(at: root.appending(path: "A.rxfilmstudio"))
-        let b = try ProjectDocument.create(at: root.appending(path: "B.rxfilmstudio"))
+        let a = try ProjectDocument.create(at: root.appending(path: "A.flowcycut"))
+        let b = try ProjectDocument.create(at: root.appending(path: "B.flowcycut"))
         let first = try #require(a.session)
         let second = try #require(b.session)
         let aPID = try #require(FilmLockHolder.read(package: a.packageURL)?.pid)
@@ -278,7 +278,7 @@ extension FilmCoreSessionTests {
     @Test func sourceOnlyChangesAreScopedAndConflictingDraftsSurvive() async throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        let url = root.appending(path: "Sources.rxfilmstudio")
+        let url = root.appending(path: "Sources.flowcycut")
         let controller = ProjectDocumentController.shared
         let film = try controller.createDocument(at: url)
         let host = try #require(film.session)

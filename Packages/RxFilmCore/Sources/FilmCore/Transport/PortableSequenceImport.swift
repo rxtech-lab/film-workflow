@@ -56,14 +56,14 @@ struct PortableSequenceImport {
         let fm = FileManager.default
         let parent = destination.deletingLastPathComponent().standardizedFileURL.resolvingSymlinksInPath()
         let target = parent.appendingPathComponent(destination.lastPathComponent)
-        guard target.pathExtension.lowercased() == "rxfilmstudio", !fm.fileExists(atPath: target.path),
+        guard target.pathExtension.lowercased() == ProjectStorage.packageExtension, !fm.fileExists(atPath: target.path),
               !target.path.hasPrefix(root.path + "/") else {
-            throw RPCError.invalidParams("Choose a new .rxfilmstudio destination outside the portable film")
+            throw RPCError.invalidParams("Choose a new .flowcycut destination outside the portable film")
         }
         let stage = parent.appendingPathComponent(".film-import-\(UUID())", isDirectory: true)
         try fm.createDirectory(at: stage, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? fm.removeItem(at: stage) }
-        let package = stage.appendingPathComponent("Import.rxfilmstudio", isDirectory: true)
+        let package = stage.appendingPathComponent("Import.flowcycut", isDirectory: true)
         do {
             _ = try await writer.connect(film: package, executable: executable, create: true,
                 initialize: ["auth": .object(["mode": .string("host")])], noAttach: true, resources: resources)

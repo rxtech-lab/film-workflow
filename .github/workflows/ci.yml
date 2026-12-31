@@ -111,7 +111,7 @@ jobs:
       - name: Notarize and validate DMG
         run: |
           ./scripts/ci/notary.sh
-          xcrun stapler validate RxFilmStudio.dmg
+          xcrun stapler validate FlowcyCut.dmg
         env:
           CLI_OUTPUT: output/cli
           APPLE_ID: ${{ secrets.APPLE_ID }}
