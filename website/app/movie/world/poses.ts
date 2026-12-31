@@ -120,7 +120,7 @@ export function viewOf(shot: Shot, f: number, tall: boolean): View {
 }
 
 /**
- * Points a camera at the stage. The view covers the region between the mattes, and carries on
+ * Points a camera at the stage. The view covers the region clear of the titles, and carries on
  * past it to the edges of the stage. `zoom` pushes in on the picture.
  */
 export function aim(camera: PerspectiveCamera, view: View, { region, width, height, tall }: Pick<Stage, "region" | "width" | "height" | "tall">, zoom = 1) {

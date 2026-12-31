@@ -5,7 +5,7 @@ import type { Language } from "@/lib/i18n/routing";
 import Image from "next/image";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { clips, filmLength, isTall, lastLine, matteAt, scenes } from "./film-script";
+import { clips, filmLength, isTall, lastLine, matteAt, scenes, stillSize } from "./film-script";
 import { ramp } from "./movie/stage";
 import { Projector, type View } from "./projector";
 import styles from "./home.module.css";
@@ -21,12 +21,6 @@ function subscribeToMotion(notify: () => void) {
 
 function useMotion() {
   return useSyncExternalStore(subscribeToMotion, () => window.matchMedia(motionQuery).matches, () => false);
-}
-
-/** The screenshots' own sizes, in pixels. */
-function stillSize(still: string) {
-  if (still.startsWith("/videos") || still === "/images/animatic.webp") return { width: 1600, height: 900 };
-  return { width: 2800, height: ["storyboard", "three", "broadcast"].some(name => still.includes(name)) ? 1576 : 1800 };
 }
 
 export default function Film({ children, lang }: { children: ReactNode; lang: Language }) {
@@ -47,6 +41,8 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
     const find = (part: string) => [...frame.querySelectorAll<HTMLElement>(`[data-part="${part}"]`)];
     const [gate] = find("gate"), [shade] = find("shade"), [opening] = find("opening"), [ending] = find("ending"), [playhead] = find("playhead");
     const titles = find("scene"), segments = find("clip");
+    // A hot reload can leave an earlier run's styles behind.
+    gate.removeAttribute("style");
     const controller = new AbortController();
     const projector = new Projector(screen.current!, { font: getComputedStyle(frame).fontFamily, translate: translateLabel }, controller.signal);
 
@@ -81,9 +77,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
     }
 
     function show() {
-      const { region } = view(), matte = matteAt(at);
-      gate.style.clipPath = `inset(${region.y}px 0 ${size.height - region.y - region.height}px)`;
-      shade.style.opacity = String(1 - matte);
+      shade.style.opacity = String(1 - matteAt(at));
 
       const fade = 1 - ramp(at, 0.12, 0.55);
       opening.style.opacity = String(fade);
@@ -142,7 +136,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
       resized.disconnect();
       visible.disconnect();
       opening.inert = false;
-      for (const part of [opening, ...titles]) part.removeAttribute("style");
+      for (const part of [gate, opening, ...titles]) part.removeAttribute("style");
     };
   }, [motion, tr, translateLabel]);
 
@@ -193,7 +187,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
 
         <div className={styles.transport}>
           <button onClick={togglePlaying} aria-label={playing ? tr("Pause film") : tr("Play film")}>
-            {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+            {playing ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
           </button>
           <div className={styles.strip}>
             {clips.map(({ from, still, label }, i) => (

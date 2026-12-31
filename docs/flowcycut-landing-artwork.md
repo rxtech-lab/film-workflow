@@ -17,7 +17,7 @@ The landing page plays one silent film. Its pictures are path traced in Blender 
 | `room.py` | `edit` (storyboard to timeline), `sound`, `live` | the scroll |
 | `set.py` | `set`, which ends on the camera of the 3D editor screenshot | the scroll |
 
-Each shot is rendered twice: 1440 × 810, and 720 × 1280 for portrait screens. Wide mattes crop the picture to about 2.4:1, so keep anything important away from the top and bottom.
+Each shot is rendered twice: 1440 × 810, and 720 × 1280 for portrait screens. The page fills the window with the picture and sets the scene titles over the bottom of it, so keep anything important away from the top and bottom.
 
 ## Rendering
 

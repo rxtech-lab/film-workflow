@@ -25,7 +25,7 @@ export const blend = (a: Rgb, b: Rgb, t: number): Rgb => [mix(a[0], b[0], t), mi
 export const css = (color: Rgb) => `rgb(${color.map(Math.round).join(",")})`;
 export const ink = hex("#f6f1ea"), quiet = hex("#b5aea5"), accent = hex("#ffb020"), black = hex("#0a0a0a"), teal = hex("#4fa8a4");
 
-/** The part of the canvas between the mattes, and how to set type on it. */
+/** The canvas, the part of it clear of the bar and the titles, and how to set type on it. */
 export interface Stage {
   /** Canvas size, and canvas pixels per CSS pixel. */
   width: number;
@@ -37,6 +37,8 @@ export interface Stage {
   translate: (key: string) => string;
 }
 
+/** The whole canvas. */
+export const whole = ({ width, height }: Stage): Box => ({ x: 0, y: 0, width, height });
 export const corners = ({ x, y, width, height }: Box): Point[] => [[x, y], [x + width, y], [x + width, y + height], [x, y + height]];
 
 /** A filled outline. Rectangles are drawn this way too: a plain one makes the renderer flush its canvas. */

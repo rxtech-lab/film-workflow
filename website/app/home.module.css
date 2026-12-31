@@ -1,6 +1,8 @@
 .home {
   --gutter: clamp(20px, 3.4vw, 72px);
   --bar: 72px;
+  --pill: 820px;
+  --settle: cubic-bezier(.3, .9, .3, 1);
   --unit: 62svh;
   color: #f6f1ea;
   background: #000;
@@ -8,32 +10,62 @@
 .home button { cursor: pointer; }
 .home :focus-visible { outline: 2px solid white; outline-offset: 4px; }
 
-/* How far the closing title has been played, in percent. */
-@property --cut { syntax: "<number>"; inherits: true; initial-value: 103; }
+/* How far the blade has crossed the closing picture, in percent. */
+@property --cut { syntax: "<number>"; inherits: true; initial-value: 0; }
 
 /* Header */
 
-.header {
-  position: fixed;
-  z-index: 10;
-  inset: 0 0 auto;
+.header { position: fixed; z-index: 10; inset: 0 0 auto; pointer-events: none; }
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: linear-gradient(#000b, transparent);
+  transition: opacity .4s;
 }
-.header nav, .brand, .actions, .links, .primary, .download {
+.brand, .actions, .links, .primary, .download {
   display: flex;
   align-items: center;
 }
 .header nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 100vw;
   height: var(--bar);
+  margin-inline: auto;
   padding: 0 var(--gutter);
-  justify-content: space-between;
+  border-radius: 24px;
   font-size: 14px;
   font-weight: 500;
+  pointer-events: auto;
 }
-.brand { font-size: 21px; font-weight: 650; letter-spacing: -.045em; gap: 9px; }
-.brand svg { width: 26px; }
-.actions { gap: 16px; }
-.links { position: absolute; left: 50%; transform: translateX(-50%); gap: 34px; }
+.brand { font-size: 21px; font-weight: 650; letter-spacing: -.045em; gap: 9px; transition: font-size .45s var(--settle); }
+.header .brand { justify-self: start; }
+.brand svg { width: 1.24em; }
+.actions { gap: 16px; justify-self: end; }
+.links { gap: 34px; transition: gap .45s var(--settle); }
+
+/* Scrolled: a small bar that floats over the picture. */
+.header[data-compact]::before { opacity: 0; }
+.header[data-compact] nav {
+  max-width: min(var(--pill), 100vw - 24px);
+  height: 48px;
+  padding: 0 8px 0 18px;
+  translate: 0 10px;
+  background-color: #171513c7;
+  box-shadow: inset 0 0 0 1px #ffffff14, 0 8px 30px #0006;
+  backdrop-filter: blur(16px);
+}
+.header[data-compact] .brand { font-size: 17px; }
+.header[data-compact] .links { gap: 24px; margin-inline: 12px; }
+.header[data-compact] .download { padding: 7px 13px; border-radius: 16px; }
+@media (prefers-reduced-motion: no-preference) {
+  .header nav { transition: max-width .55s var(--settle), height .45s var(--settle), padding .45s var(--settle), translate .45s var(--settle), background-color .3s, box-shadow .3s; }
+}
 .links a, .account { color: #ffffffc9; }
 .links a:hover, .account:hover { color: white; }
 .account { max-width: 9em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -44,7 +76,7 @@
   gap: 10px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color .2s;
+  transition: background-color .2s, padding .45s var(--settle), border-radius .45s;
 }
 .download { padding: 9px 15px; color: #141414; background: #f6f1ea; font-size: 13px; }
 .download:hover { background: white; }
@@ -62,9 +94,9 @@
 
 .track, .stage { position: relative; }
 .anchor { position: absolute; top: calc(100svh - var(--bar)); }
-.gate, .slot, .transport, .ending { display: none; }
+.gate, .slot, .transport, .ending, .shots, .cut { display: none; }
 
-.opening h1, .title h2, .end h2 {
+.opening h1, .end h2 {
   font-family: var(--font-display), "Arial Narrow", sans-serif;
   font-weight: 800;
   line-height: .84;
@@ -87,9 +119,10 @@
 .scene { padding: 72px var(--gutter) 40px; max-width: 1400px; margin-inline: auto; }
 .still { width: 100%; height: auto; }
 .line { font-size: clamp(20px, 2vw, 32px); font-weight: 500; text-align: center; margin-top: 24px; }
-.title { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px 6vw; margin-top: 28px; }
-.title h2 { font-size: clamp(56px, min(7vw, 11.5svh), 128px); }
-.title p { max-width: 27em; font-size: clamp(15px, 1.15vw, 19px); line-height: 1.5; color: #c9c3bb; text-wrap: pretty; }
+.title { margin-top: 28px; }
+.title h2, .shots h2 { font-weight: 600; line-height: 1.05; letter-spacing: -.04em; text-wrap: balance; }
+.title h2 { font-size: clamp(32px, min(3.5vw, 6.2svh), 60px); }
+.title p { max-width: 31em; margin-top: 12px; font-size: clamp(15px, 1.15vw, 19px); line-height: 1.45; letter-spacing: -.008em; color: #ffffffb8; text-wrap: pretty; }
 
 /* End title and credits */
 
@@ -121,13 +154,14 @@
 /* The film. Keep in step with motionQuery in film.tsx. */
 
 @media (prefers-reduced-motion: no-preference) and (min-height: 480px) and (scripting: enabled) {
-  .stage { --foot: clamp(190px, 25svh, 250px); }
+  /* The timeline floats --dock clear of the bottom, and the titles sit above it. */
+  .stage { --dock: 20px; --foot: clamp(196px, 23svh, 226px); }
   .track { height: calc(var(--length) * var(--unit) + 100svh); }
   .anchor { top: calc(var(--at) * var(--unit)); }
   .stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 
   .gate, .slot, .scene { display: block; position: absolute; inset: 0; }
-  .slot { inset: var(--bar) 0 var(--foot); pointer-events: none; }
+  .slot { inset: 58px 0 var(--foot); pointer-events: none; }
   .gate { background: #0a0a0a url(/videos/coast.webp) 70% center / cover; overflow: hidden; }
 
   /* The live scenes, and the captions and labels over them. */
@@ -135,7 +169,16 @@
   .film[data-showing] { opacity: 1; }
   .film canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 
-  .shade, .grain { position: absolute; inset: 0; pointer-events: none; }
+  .shade, .grain, .gate::after { position: absolute; inset: 0; pointer-events: none; }
+  /* Keeps the titles readable over a bright picture, without boxing them in. */
+  .gate::after {
+    content: "";
+    top: auto;
+    height: calc(var(--foot) * 1.9);
+    background:
+      radial-gradient(70% 100% at 0 100%, #000a, #0005 50%, transparent),
+      linear-gradient(transparent, #0002 40%, #0007);
+  }
   .shade { background: linear-gradient(transparent 30%, #0009 68%, #000d); }
   .grain {
     inset: -120px;
@@ -144,17 +187,17 @@
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  .opening { position: absolute; inset: auto 0 calc(24px + 36px + 26px); min-height: 0; padding-block: 0; background: none; }
+  .opening { position: absolute; inset: auto 0 calc(var(--dock) + 48px + 28px); min-height: 0; padding-block: 0; background: none; }
   .scene { max-width: none; padding: 0; opacity: 0; pointer-events: none; }
   .still { display: none; }
   .title {
     position: absolute;
-    inset: auto var(--gutter) 84px;
-    height: calc(var(--foot) - 84px);
-    align-items: center;
+    inset: auto var(--gutter) calc(var(--dock) + 48px + 28px);
     margin: 0;
     translate: 0 var(--rise, 0);
+    text-shadow: 0 0 24px #0008;
   }
+  .title p { color: #ffffffd1; }
   .line, .ending {
     position: absolute;
     inset: auto var(--gutter) calc(var(--foot) + 4svh);
@@ -169,100 +212,154 @@
   .ending { display: block; bottom: 17svh; opacity: 0; }
 
   /* The page stops here for a moment before the credits. */
-  .end { height: calc(100svh + var(--hold)); --hold: 130svh; }
-  .endCard { position: sticky; top: 0; min-height: 100svh; padding-block: var(--bar) 40px; }
+  .end { height: calc(100svh + var(--hold)); --hold: 210svh; }
+  .endCard { position: sticky; top: 0; min-height: 100svh; padding-block: var(--bar) 40px; overflow: hidden; }
 
+  /* The app: one wide window, then pairs, then one wide window. */
+  .shots { display: block; padding: 22svh var(--gutter) 24svh; max-width: 1640px; margin-inline: auto; overflow: clip; }
+  .shots h2 { font-size: clamp(38px, 5vw, 88px); text-align: center; margin-bottom: 9svh; }
+  .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 8svh, 96px) clamp(16px, 2.2vw, 40px); }
+  .sheet figure:is(:first-child, :last-child) { grid-column: 1 / -1; }
+  .sheet img { width: 100%; height: auto; }
+  .sheet figcaption { margin-top: 16px; font-size: clamp(16px, 1.3vw, 21px); font-weight: 600; }
+
+  /* The timeline: the same floating bar as the header, at the other end of the picture. */
   .transport {
     position: absolute;
-    inset: auto var(--gutter) 24px;
+    inset: auto 12px var(--dock);
+    max-width: var(--pill);
+    height: 48px;
+    margin-inline: auto;
+    padding: 0 14px 0 6px;
     display: flex;
     align-items: center;
-    gap: 14px;
-    height: 36px;
+    gap: 12px;
+    border-radius: 24px;
+    background-color: #171513c7;
+    box-shadow: inset 0 0 0 1px #ffffff14, 0 8px 30px #0006;
+    backdrop-filter: blur(16px);
   }
-  .transport button { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 5px; background: #ffffff1f; }
-  .transport button:hover { background: #ffffff38; }
-  .strip { position: relative; display: flex; gap: 2px; flex: 1; height: 100%; }
+  .transport button { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; color: #141414; background: #f6f1ea; transition: background-color .2s; }
+  .transport button:hover { background: white; }
+  .strip { position: relative; display: flex; gap: 3px; flex: 1; height: 28px; }
   .strip > [data-part="clip"] {
     flex-basis: 0;
     display: grid;
     place-items: center;
     min-width: 0;
     overflow: hidden;
-    background: #2a2623 0 / auto 100%;
-    border-radius: 3px;
-    font-size: 12px;
-    font-weight: 600;
-    opacity: .42;
-    transition: opacity .3s;
+    background: #ffffff1c center / cover;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    opacity: .5;
+    transition: opacity .3s, background-color .3s;
   }
-  .strip > [data-part="clip"][data-active] { opacity: 1; }
+  .strip > [data-part="clip"]:first-child { border-radius: 9px 5px 5px 9px; }
+  .strip > [data-part="clip"]:nth-last-child(3) { border-radius: 5px 9px 9px 5px; }
+  .strip > [data-part="clip"][data-active] { opacity: 1; background-color: #ffffff3d; }
   .playhead {
     position: absolute;
     left: 0;
-    top: -6px;
-    bottom: -6px;
-    width: 2px;
-    margin-left: -1px;
+    top: -5px;
+    bottom: -5px;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
     background: var(--color-accent);
-    box-shadow: 0 0 0 1px #0006;
+    box-shadow: 0 0 0 2px #171513;
+    transition: box-shadow .2s;
   }
   .strip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
-  .strip:has(:focus-visible) { outline: 2px solid white; outline-offset: 6px; }
+  /* Focus shows on the playhead, not as a box around the strip. */
+  .strip:has(:focus-visible) .playhead { box-shadow: 0 0 0 2px #171513, 0 0 0 4px white; }
 
   @supports (animation-timeline: scroll()) {
-    .header { animation: closeMatte linear both; animation-timeline: scroll(root block); animation-range: 20svh 75svh; }
-    @keyframes closeMatte { to { background-color: #000; } }
-    .end h2, .credits dl > div {
+    .shots h2, .credits dl > div {
       animation: fadeUp linear both;
       animation-timeline: view();
       animation-range: entry 0% cover 28%;
     }
+    /* Each window tips up to face the page as it arrives. */
+    .sheet figure {
+      transform-origin: 50% 100%;
+      animation: tipUp cubic-bezier(.2, .7, .3, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+    .sheet figure:nth-child(odd):not(:first-child) { animation-range: entry 12% entry 100%; }
 
     /*
-     * While the page is stopped, a playhead lights the closing title from left to right.
-     * Then the title is cut in two on a slant, slips apart, and closes again.
+     * While the page is stopped, the playhead crosses the picture on a slant and cuts it in two.
+     * The halves slip, hold for a beat, then part, and the title comes forward from between them.
      */
     .end { view-timeline: --end block; }
-    .end h2 {
-      position: relative;
-      animation: fadeUp linear both, sweep linear both, base linear both;
-      animation-timeline: --end;
-      animation-range: entry 35% entry 100%, contain 4% contain 52%, contain 0% contain 100%;
-    }
-    .end h2::before, .end h2::after {
-      content: attr(data-text) / "";
+    .endCard { background: radial-gradient(60% 55% at 50% 50%, #ffb0201f, transparent); }
+    .end h2, .endCard .primary { animation: arrive cubic-bezier(.2, .7, .3, 1) both; animation-timeline: --end; animation-range: contain 42% contain 76%; }
+    .endCard .primary { animation-name: fadeUp; animation-range: contain 66% contain 80%; }
+    .cut { display: block; position: absolute; inset: 0; pointer-events: none; }
+    .cut i {
       position: absolute;
       inset: 0;
-      color: #f6f1ea;
+      background: url(/videos/lighthouse.webp) center / cover;
+      clip-path: polygon(0 0, 100% 0, 100% 38%, 0 62%);
+      animation: partUp linear both;
+      animation-timeline: --end;
+      animation-range: contain 30% contain 74%;
+    }
+    .cut i + i { clip-path: polygon(0 62%, 100% 38%, 100% 100%, 0 100%); animation-name: partDown; }
+    .cut b {
       --x: calc(var(--cut) * 1%);
-      --y: calc(66% - var(--cut) * .28%);
-      animation: slipUp cubic-bezier(.6, 0, .3, 1) both;
-      animation-timeline: --end;
-      animation-range: contain 54% contain 88%;
-    }
-    .end h2::before { clip-path: polygon(-4% -40%, var(--x) -40%, var(--x) var(--y), -4% 67.1%); }
-    .end h2::after { clip-path: polygon(-4% 67.1%, var(--x) var(--y), var(--x) 150%, -4% 150%); animation-name: slipDown; }
-    .blade {
+      --y: calc(62% - var(--cut) * .24%);
       position: absolute;
-      inset: -14% auto -16% calc(var(--cut) * 1%);
-      width: max(3px, .012em);
-      background: var(--color-accent);
-      box-shadow: 0 0 .12em color-mix(in srgb, var(--color-accent) 55%, transparent);
-      animation: blade linear both;
+      inset: 0;
+      animation: sweep cubic-bezier(.5, 0, .6, 1) both, blade linear both;
       animation-timeline: --end;
-      animation-range: contain 0% contain 56%;
+      animation-range: contain 4% contain 30%, contain 3% contain 42%;
     }
-    @keyframes sweep { from { --cut: -3; } to { --cut: 103; } }
-    @keyframes base { 0%, 53% { color: #35312d; } 54%, 88% { color: transparent; } 89%, 100% { color: #f6f1ea; } }
-    @keyframes slipUp { 35%, 55% { translate: -1.4% -7%; } }
-    @keyframes slipDown { 35%, 55% { translate: 1.4% 7%; } }
-    @keyframes blade { 0%, 100% { opacity: 0; } 7%, 92% { opacity: 1; } }
+    .cut b::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--color-accent);
+      clip-path: polygon(0 calc(62% - 2px), var(--x) calc(var(--y) - 2px), var(--x) calc(var(--y) + 2px), 0 calc(62% + 2px));
+    }
+    .cut b::after {
+      content: "";
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: 18px;
+      height: 18px;
+      margin: -9px;
+      border-radius: 50%;
+      background: #fff3d6;
+      box-shadow: 0 0 24px 8px var(--color-accent), 0 0 110px 34px color-mix(in srgb, var(--color-accent) 55%, transparent);
+    }
+    @keyframes tipUp { from { opacity: 0; transform: perspective(1400px) translateY(90px) rotateX(24deg) scale(.92); } }
+    @keyframes sweep { from { --cut: 0; } to { --cut: 100; } }
+    @keyframes blade { 0%, 100% { opacity: 0; } 5%, 72% { opacity: 1; } }
+    @keyframes partUp {
+      0% { animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+      16%, 34% { translate: -.9% -1.4%; animation-timing-function: cubic-bezier(.7, 0, .25, 1); }
+      100% { translate: -5% -68%; }
+    }
+    @keyframes partDown {
+      0% { animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+      16%, 34% { translate: .9% 1.4%; animation-timing-function: cubic-bezier(.7, 0, .25, 1); }
+      100% { translate: 5% 68%; }
+    }
+    @keyframes arrive { from { opacity: 0; scale: .8; } }
     @keyframes fadeUp { from { opacity: 0; } to { opacity: 1; } }
   }
 }
 
 @media (max-width: 1020px) {
+  .home { --pill: 420px; }
+  .header nav { grid-template-columns: auto 1fr; }
+  .header[data-compact] .popover { inset: 66px max(12px, 50% - var(--pill) / 2) auto auto; }
   .links, .actions > .account { display: none; }
   .menu { display: block; }
   .popover:popover-open {
@@ -281,19 +378,19 @@
 
 @media (max-width: 760px) {
   .home { --bar: 60px; }
-  .actions { gap: 12px; }
+  .sheet { grid-template-columns: 1fr; }
   .brand { font-size: 19px; }
+  .actions { gap: 12px; }
   .opening { flex-direction: column; align-items: flex-start; justify-content: flex-end; }
   .opening h1 { font-size: clamp(80px, min(27.5vw, 20svh), 200px); }
   .opening p { margin-bottom: 18px; }
-  .title { flex-direction: column; align-items: flex-start; }
-  .title h2 { font-size: clamp(50px, min(15.5vw, 8.5svh), 84px); }
+  .title h2 { font-size: clamp(30px, min(9vw, 5svh), 44px); }
+  .title p { margin-top: 8px; }
   .primary { height: 50px; }
   .credits dl > div { gap: 14px; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) and (min-height: 480px) and (scripting: enabled) {
-  .stage { --foot: 246px; }
-  .title { align-items: flex-start; justify-content: center; }
+  .stage { --dock: 12px; --foot: 236px; }
 }
 
 /* CJK glyphs fill the em box. Give the two title lines room to breathe. */
@@ -304,13 +401,14 @@
 }
 .home:lang(zh) .opening h1 { font-size: min(12vw, 24svh); }
 .home:lang(ja) .opening h1 { font-size: min(7.4vw, 18svh); }
-.home:is(:lang(zh), :lang(ja)) .title h2 { font-size: min(5vw, 9svh); flex-shrink: 0; }
+.home:is(:lang(zh), :lang(ja)) .title h2 { font-size: clamp(30px, min(3.2vw, 5.6svh), 54px); }
+.home:is(:lang(zh), :lang(ja)) .shots h2 { font-size: clamp(34px, 4.4vw, 76px); }
 .home:is(:lang(zh), :lang(ja)) .end h2 { font-size: min(12vw, 23svh); }
 
 @media (max-width: 760px) {
   .home:lang(zh) .opening h1 { font-size: min(19vw, 17svh); }
   .home:lang(ja) .opening h1 { font-size: min(12vw, 14svh); }
-  .home:is(:lang(zh), :lang(ja)) .title h2 { font-size: min(9vw, 7svh); }
+  .home:is(:lang(zh), :lang(ja)) .title h2 { font-size: clamp(27px, min(8vw, 4.6svh), 40px); }
 }
 @media (max-width: 460px) {
   .actions { gap: 5px; }

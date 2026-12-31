@@ -1,6 +1,6 @@
 import { acts, frameAt, type Shot } from "./cues";
 import {
-  accent, black, blend, clamp, corners, css, disc, hex, ink, label, mix, polygon, quiet, ramp, ribbon, scatter, teal, turn,
+  accent, black, blend, clamp, corners, css, disc, hex, ink, label, mix, polygon, quiet, ramp, ribbon, scatter, teal, turn, whole,
   type Box, type Paint, type Point, type Stage,
 } from "./stage";
 import type { Cut } from "./world";
@@ -42,7 +42,7 @@ function boardNotes(stage: Stage, at: number, picture: Take): Paint[] {
   reel.forEach(({ name, seconds }, i) => {
     const place = find(picture, `clip${i}`), top = find(picture, `top${i}`);
     if (!place || !top) return;
-    const [x, y] = place, board = ramp(at, 1.2 + i * 0.1, 1.45 + i * 0.1) - ramp(at, 3.3, 3.45), timed = ramp(at, 4 + i * 0.05, 4.2 + i * 0.05) - ramp(at, 5, 5.2);
+    const [x, y] = place, board = ramp(at, 1.2 + i * 0.1, 1.45 + i * 0.1) - ramp(at, 3.3, 3.45), timed = ramp(at, 4 + i * 0.05, 4.2 + i * 0.05) - ramp(at, 4.68, 4.86);
     // On a phone the tiles are too close together for names.
     if (board > 0 && !tall) painted.push(...note(stage, name, [top[0], top[1] - 21 * scale], 14, { opacity: board }));
     if (timed > 0) painted.push(...note(stage, name, [x, y + 5 * scale], tall ? 11 : 15, { opacity: timed }), ...note(stage, `${seconds} s`, [x, y + (tall ? 19 : 25) * scale], tall ? 11 : 13, { weight: 500, color: css(quiet), opacity: timed }));
@@ -169,7 +169,7 @@ function measured(stage: Stage, at: number): Paint[] {
   const grown = ramp(at, 17.4, 18.15), across = Math.round(mix(1280, 3840, grown) / 16) * 16, size = across / 3840;
   const inset = 26 * scale, width = Math.min(region.width - 2 * inset, (region.height - 2 * inset) * (tall ? 0.8 : 2.3)) * size, height = Math.min(width / (tall ? 0.75 : 16 / 9), region.height - 2 * inset);
   const middle: Point = [region.x + region.width / 2, region.y + region.height / 2], frame: Box = { x: middle[0] - width / 2, y: middle[1] - height / 2, width, height };
-  const [tl, tr, br, bl] = corners(frame), outer = corners(region), shade: Partial<Paint> = { color: css(black), opacity: 0.62 * shown };
+  const [tl, tr, br, bl] = corners(frame), outer = corners(whole(stage)), shade: Partial<Paint> = { color: css(black), opacity: 0.62 * shown };
   const arm = Math.min(34 * scale, width * 0.14), corner = (p: Point, dx: number, dy: number) =>
     ribbon([[p[0] + dx * arm, p[1]], p, [p[0], p[1] + dy * arm]].map(point => point as Point), 3 * scale, { color: css(ink), opacity: shown });
   const rendered = ramp(at, 17.5, 18.45), bar = Math.max(1, (width - 32 * scale) * rendered);
@@ -249,11 +249,11 @@ export function cutAt(at: number, tall: boolean): Cut {
 
 /** Everything drawn over the picture at a scroll position and a time. */
 export function notes(at: number, t: number, stage: Stage): Paint[] {
-  const { under, over, mixed, wiped } = cutAt(at, stage.tall), { region, scale } = stage, painted: Paint[] = [];
+  const { under, over, mixed, wiped } = cutAt(at, stage.tall), { width, height, scale } = stage, painted: Paint[] = [];
   if (over && wiped) {
     // The playhead carries the next shot in from the left.
-    const edge = region.x + region.width * mixed;
-    painted.push(ribbon([[edge, region.y], [edge, region.y + region.height]], 3 * scale, { color: css(accent) }));
+    const edge = width * mixed;
+    painted.push(ribbon([[edge, 0], [edge, height]], 3 * scale, { color: css(accent) }));
   }
   const frame = frameAt(under, at), picture = (): Take => ({ shot: under, frame, spots: spots(under, frame, stage) });
   if (under === "edit" && !over) painted.push(...boardNotes(stage, at, picture()));
@@ -262,7 +262,7 @@ export function notes(at: number, t: number, stage: Stage): Paint[] {
   if (at >= acts.rain && at < 12.1) painted.push(...voice(stage, at, t));
   // Lightning covers the cut into the storm.
   const flash = ramp(at, acts.rain - 0.06, acts.rain) - ramp(at, acts.rain, acts.rain + 0.22);
-  if (flash > 0) painted.push(polygon(corners(region), { color: "#dfe9f5", opacity: 0.85 * flash }));
+  if (flash > 0) painted.push(polygon(corners(whole(stage)), { color: "#dfe9f5", opacity: 0.85 * flash }));
   if (under === "sound" && !over) painted.push(...soundNotes(stage, at));
   if (under === "set" && !over) painted.push(...partNames(stage, at, picture()));
   if (at > 17 && at < acts.live) painted.push(...measured(stage, at));

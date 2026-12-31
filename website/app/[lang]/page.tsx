@@ -5,10 +5,12 @@ import Link from "next/link";
 import { Sofia_Sans_Extra_Condensed } from "next/font/google";
 import { ArrowDownToLine } from "lucide-react";
 import Film from "../film";
+import { Header } from "../header";
 import styles from "../home.module.css";
 import { getLatestRelease } from "../lib/release";
 import { Mark } from "../mark";
 import { MobileMenu } from "../mobile-menu";
+import { Screenshots } from "../screenshots";
 import { getCurrentUser, type AppUser } from "@/lib/auth";
 
 const display = Sofia_Sans_Extra_Condensed({ variable: "--font-display", subsets: ["latin"] });
@@ -34,10 +36,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <DownloadButton label={tr("Download for Mac")} url={release.dmgUrl} />
       </Film>
 
+      <Screenshots tr={tr} />
+
       <section className={styles.end}>
         <div className={styles.endCard}>
-          <h2 data-text={tr("Start cutting.")}>{tr("Start cutting.")}<span className={styles.blade} aria-hidden="true" /></h2>
+          <h2>{tr("Start cutting.")}</h2>
           <DownloadButton label={tr("Download for Mac")} url={release.dmgUrl} />
+          <div className={styles.cut} aria-hidden="true"><i /><i /><b /></div>
         </div>
       </section>
 
@@ -85,7 +90,7 @@ function Nav({ release, user, copy }: {
   );
 
   return (
-    <header className={styles.header}>
+    <Header>
       <nav aria-label={tr("Main navigation")}>
         <a href="#overview" className={styles.brand}><Mark />FlowcyCut</a>
         <div className={styles.links}>{links}</div>
@@ -98,7 +103,7 @@ function Nav({ release, user, copy }: {
           <MobileMenu label={tr("Menu")}>{links}{account}</MobileMenu>
         </div>
       </nav>
-    </header>
+    </Header>
   );
 }
 

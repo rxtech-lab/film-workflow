@@ -11,7 +11,7 @@ export interface View {
   /** The stage, in CSS pixels. */
   width: number;
   height: number;
-  /** The part of it between the mattes. */
+  /** The part of it clear of the bar and the titles, where the camera is aimed. The picture fills the rest too. */
   region: Box;
   tall: boolean;
 }
@@ -48,7 +48,7 @@ export class Projector {
     Promise.all([import("./movie/world"), import("./movie/movie")]).then(([{ World }, movie]) => {
       if (signal.aborted) return;
       this.world = new World(canvas, () => this.fail(new Error("A scene could not be built.")));
-      this.movie = movie; console.warn("WORLD", document.visibilityState); requestAnimationFrame(() => console.warn("RAF"));
+      this.movie = movie;
       this.stamp++;
     }).catch(this.fail);
     // The scenes still play if the words cannot be drawn.

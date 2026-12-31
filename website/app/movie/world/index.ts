@@ -59,7 +59,7 @@ export class World {
     const far = ({ from, to }: { from: number; to: number }) => at < from ? from - at : at > to ? (at - to) * 2 : 0;
     const next = [...reels].sort((a, b) => far(a) - far(b)).flatMap(({ shot }) => shot === "edit" || shot === "sound" ? [shot, ...places] : shot === "live" ? [shot, "coast", "beacon", "road", "rain"] as Shot[] : [shot]).find(shot => !this.ready.has(this.key(shot, tall)));
     if (!next) return;
-    const t0 = performance.now(); console.warn("BUILD", next); this.building = this.make(next, tall).then(() => { console.warn("BUILT", next, Math.round(performance.now() - t0)); this.building = undefined; }, error => { if (!this.gone) { console.error(error); this.failed(); } });
+    this.building = this.make(next, tall).then(() => { this.building = undefined; }, error => { if (!this.gone) { console.error(error); this.failed(); } });
   }
 
   /** Whether everything on screen at this moment can be drawn. */
@@ -67,7 +67,7 @@ export class World {
 
   /** Draws the frame. Screens in the room show the places as they are now. */
   draw({ under, over, mixed, wiped }: Cut, at: number, t: number, stage: Stage) {
-    const { engine } = this, { region, width, height, tall } = stage;
+    const { engine } = this, { width, height, tall } = stage;
     engine.setSize(width, height);
     const rooms = [under, over].filter(shot => shot === "edit" || shot === "sound" || shot === "live");
     if (rooms.length) this.refresh(rooms[0]!, at, t);
@@ -75,7 +75,7 @@ export class World {
       const f = frameAt(shot, at);
       return { place: this.ready.get(this.key(shot, tall))!, camera: aim(this.cameras[i], viewOf(shot, f, tall), stage, isPlace(shot) ? PLACE_ZOOM : 1), f };
     };
-    engine.frame(cut(under, 0), over && cut(over, 1), mixed, !!wiped, t, new Vector4(region.x / width, 1 - (region.y + region.height) / height, region.width / width, region.height / height));
+    engine.frame(cut(under, 0), over && cut(over, 1), mixed, !!wiped, t, new Vector4(0, 0, 1, 1));
   }
 
   /** Updates the screen the camera is up against, and one of the others in turn. */

@@ -1,7 +1,7 @@
 import { Group, InstancedMesh, Matrix4, Mesh, type MeshStandardMaterial, Object3D, PlaneGeometry, RectAreaLight, Scene, SpotLight, type Texture, Vector3, Vector4 } from "three";
 import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js";
 import type { Shot } from "../cues";
-import { mix, ramp, scatter } from "../stage";
+import { clamp, mix, ramp, scatter } from "../stage";
 import { Mirror, mirrorCode, type Place } from "./engine";
 import { detailed, lit, matte } from "./materials";
 import { boulder, box, car, contact, lathe, lighthouse, put, rod, studio, traveler } from "./models";
@@ -127,9 +127,15 @@ export async function cutting(tall: boolean, feeds: Feeds): Promise<{ edit: Plac
   const play = (t: number, up: number, head: number, lively: number) => lanes.forEach(({ y, rail, bars, heights }, n) => {
     rail.visible = bars.visible = up > 0;
     if (up <= 0) return;
+    // The rail runs out from the left. Behind it a swell travels along the lane, and each bar springs up as it passes.
+    const laid = Math.max(0.001, ramp(up, n * 0.1, 0.42 + n * 0.1));
+    rail.scale.x = laid;
+    rail.position.x = second(10) - 4.05 * (1 - laid);
     heights.forEach((h, i) => {
-      const p = i / count * 20, near = Math.exp(-(((p - head) / 0.9) ** 2)) * lively, k = Math.max(0.02, ramp(up * 1.5 - p / 40, 0, 1) * (1 + near * (0.45 + 0.5 * Math.sin(t * 13 + 6.28 * scatter(i, n)))));
-      bars.setMatrixAt(i, matrix.makeScale(1, 1, h * k).setPosition(second(0) + (i + 0.5) * step, y, 0.03 + h * k / 2));
+      const p = i / count * 20, near = Math.exp(-(((p - head) / 0.9) ** 2)) * lively, q = clamp((up - 0.04 - n * 0.1 - i / count * 0.5) / 0.26);
+      const sprung = 1 + 2.9 * (q - 1) ** 3 + 1.9 * (q - 1) ** 2, swell = 0.2 * Math.sin(Math.PI * q) ** 2 * (0.7 + 0.3 * scatter(i, 53 + n));
+      const high = Math.max(0.0004, h * sprung * (1 + near * (0.45 + 0.5 * Math.sin(t * 13 + 6.28 * scatter(i, n)))) + swell);
+      bars.setMatrixAt(i, matrix.makeScale(Math.max(0.001, ramp(q, 0, 0.3)), 1, high).setPosition(second(0) + (i + 0.5) * step, y, 0.03 + high / 2));
     });
     bars.instanceMatrix.needsUpdate = true;
   });
@@ -164,8 +170,8 @@ export async function cutting(tall: boolean, feeds: Feeds): Promise<{ edit: Plac
     update(t, _, f) {
       lay(f);
       people(f, ramp(f, 72, 98));
-      const up = ramp(f, 118, 142), head = mix(1, 5.6, ramp(f, 122, 170)), on = ramp(f, 104, 126);
-      play(t, up, head, up);
+      const up = clamp((f - 118) / 34), head = mix(1, 5.6, ramp(f, 122, 170)), on = ramp(f, 104, 126);
+      play(t, up, head, ramp(f, 118, 142));
       marks.forEach((mark, k) => { const p = ramp(f, 92 + k * 0.6, 100 + k * 0.6); hide(mark, p <= 0); mark.scale.y = Math.max(0.001, p); });
       captions.forEach((caption, i) => { const p = ramp(f, 124 + i * 3, 134 + i * 3); hide(caption, p <= 0); caption.scale.x = Math.max(0.001, p); });
       hide(playhead, f < 110);

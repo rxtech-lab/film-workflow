@@ -19,7 +19,7 @@ export const clips: { from: number; still: string; label?: WebKey | "3D" }[] = [
   { from: 22.45, still: "lighthouse" },
 ];
 
-/** How far the widescreen matte has closed. It opens again for the last shot. */
+/** How far the picture has moved up to make room for the scene titles. It moves back for the last shot. */
 export function matteAt(at: number) {
   return ramp(at, 0.25, 1) - ramp(at, acts.finale, 22.75);
 }
@@ -106,6 +106,12 @@ export const scenes: Scene[] = [
     text: "Stream to YouTube, Twitch, or your own RTMP server while you record. The AI Director can change scenes and add overlays as you speak.",
   },
 ];
+
+/** The screenshots' own sizes, in pixels. */
+export function stillSize(still: string) {
+  if (still.startsWith("/videos") || still === "/images/animatic.webp") return { width: 1600, height: 900 };
+  return { width: 2800, height: ["storyboard", "three", "broadcast"].some(name => still.includes(name)) ? 1576 : 1800 };
+}
 
 export const lastLine = { text: "And then I saw the beacon.", from: 22.7 } as const;
 export const filmLength = movieLength;
