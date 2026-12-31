@@ -8,12 +8,12 @@ import sys
 import tempfile
 
 
-# SwiftTerm 1.99.6 via RxAgentSDK. Review the plugin and generator before
+# SwiftTerm 1.99.8 via RxAgentSDK. Review the plugin and generator before
 # updating this fingerprint. Never implicitly trust a new Package.resolved pin.
 PLUGIN = {
     "packageIdentity": "swiftterm",
     "targetName": "SwiftTermBuildInfoPlugin",
-    "fingerprint": "2ac12e98beadedc67cd56e622285a38f369075b8",
+    "fingerprint": "4f6daccd1c63da27deac354d112472d3299627a1",
 }
 
 
