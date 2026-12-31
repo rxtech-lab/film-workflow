@@ -45,3 +45,7 @@ next-env.d.ts
 
 # Generated from the pinned MotionSwift distribution
 /public/motionswift/
+
+# Rendered frames of the landing page film
+/film/frames/
+__pycache__/
