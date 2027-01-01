@@ -1,7 +1,7 @@
 import type { WebKey } from "@/lib/i18n/web";
 import type { Language } from "@/lib/i18n/routing";
 import { acts, movieLength } from "./movie/cues";
-import { ramp } from "./movie/stage";
+import { clamp, ramp } from "./movie/stage";
 
 /** Portrait frames use the tall layout of each scene. */
 export const isTall = (aspect: number) => aspect < 1;
@@ -130,3 +130,15 @@ export function stillSize(still: string) {
 
 export const lastLine = { text: "And then I saw the beacon.", from: 22.7 } as const;
 export const filmLength = movieLength;
+
+/**
+ * How far the lamp in the closing picture has turned to face the viewer, for a section `top` pixels
+ * down the window. It starts once the picture fills the window, and swings onto the viewer just as
+ * the halves part and the title shows between them. Keep in step with the `.cut` ranges in home.module.css.
+ */
+export function facingAt(top: number, height: number, viewport: number) {
+  const x = clamp(-top / (0.5 * (height - viewport)));
+  return x * x * (2 - x);
+}
+/** Whether the halves of the closing picture have slid off screen. */
+export const hasParted = (top: number, height: number, viewport: number) => -top > 0.75 * (height - viewport);

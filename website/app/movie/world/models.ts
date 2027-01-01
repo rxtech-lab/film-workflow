@@ -76,6 +76,19 @@ export function shaft(near: number, far: number, length: number, color = "1.0, 0
   mesh.renderOrder = 200;
   return mesh;
 }
+/** The glare of a lamp shining straight at the camera. `update` has to turn it to face the camera. */
+export function glare(size: number, color = "1.0, 0.76, 0.46") {
+  const mesh = new Mesh(new PlaneGeometry(size, size), new ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: false, blending: AdditiveBlending, uniforms: { uPower: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform float uPower; varying vec2 vUv; void main() {
+      float r = length(vUv), a = atan(vUv.y, vUv.x + 1e-5), rays = 0.5 + 0.5 * sin(a * 9.0 + 1.3) * sin(a * 14.0 + 0.4), edge = pow(max(1.0 - r, 0.0), 2.0);
+      float core = exp(-r * r * 900.0) * 30.0, halo = 0.10 / (0.05 + r) * (0.75 + 0.5 * rays), streak = exp(-abs(vUv.y) * 90.0) * exp(-abs(vUv.x) * 4.0) * 1.2;
+      gl_FragColor = vec4((vec3(${color}) * (halo + streak) + vec3(1.0, 0.93, 0.80) * core) * edge * uPower, 1.0); }`,
+  }));
+  mesh.renderOrder = 210;
+  return mesh;
+}
 export const setPower = (mesh: Mesh, power: number) => { (mesh.material as ShaderMaterial).uniforms.uPower.value = power; };
 
 /** The dark patch under something standing on a surface. */

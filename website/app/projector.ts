@@ -1,4 +1,6 @@
 import type { Project, Renderer } from "@motionswift/wasm";
+import { isTall } from "./film-script";
+import { movieLength } from "./movie/cues";
 import type { World } from "./movie/world";
 import type { Box, Stage } from "./movie/stage";
 
@@ -22,6 +24,8 @@ export interface View {
  * MotionSwift project.
  */
 export class Projector {
+  /** The one on the page. The closing picture borrows it, so the page builds the lighthouse only once. */
+  static current?: Projector;
   /** Whether the live scenes are on screen, in place of a still. */
   showing = false;
   /** Changes when the picture has to be drawn again although nothing moved. */
@@ -38,9 +42,14 @@ export class Projector {
   private restUntil = 0;
   private budget = matchMedia("(pointer: coarse)").matches ? 2 : 0;
   private late = 0;
+  /** Whether anything has been drawn yet. */
+  private started = false;
+
+  private canvas = document.createElement("canvas");
 
   constructor(private host: HTMLElement, private style: Pick<Stage, "font" | "translate" | "caption">, private signal: AbortSignal) {
-    const canvas = document.createElement("canvas");
+    const { canvas } = this;
+    Projector.current = this;
     this.notes.hidden = true;
     host.replaceChildren(canvas, this.notes);
     canvas.addEventListener("webglcontextlost", () => this.fail(new Error("The WebGL context was lost.")), { signal });
@@ -61,6 +70,7 @@ export class Projector {
   }
 
   private close() {
+    if (Projector.current === this) Projector.current = undefined;
     this.release?.abort();
     this.renderer = undefined;
     this.world?.dispose();
@@ -78,7 +88,7 @@ export class Projector {
 
   /** Watches how long frames take, and lowers the resolution when they keep coming late. */
   pace(gap: number) {
-    if (!this.showing || !this.world || this.world.busy || gap > 250) return;
+    if (!this.started || !this.world || this.world.busy || gap > 250) return;
     this.late = Math.max(0, this.late + (gap > 24 ? 1 : -0.5));
     if (this.late > 24 && this.budget < budgets.length - 1) { this.budget++; this.late = 0; this.stamp++; }
   }
@@ -96,9 +106,26 @@ export class Projector {
     const cut = movie.cutAt(at, view.tall);
     if (!world.has(cut, view.tall)) return false;
     try { world.draw(cut, at, time, this.stage(view, budgets[this.budget])); } catch (error) { this.fail(error); return false; }
+    this.started = true;
     if (!this.showing) { this.showing = true; this.host.dataset.showing = ""; }
     if (this.wasm && !this.busy && now >= this.restUntil) this.annotate(at, time, view);
     return true;
+  }
+
+  /**
+   * Draws the closing picture while the film is out of sight, its lamp turned toward the viewer by
+   * `facing`. Returns the canvas to copy it from, or nothing while the lighthouse is still being built.
+   */
+  drawFinale(facing: number, time: number, width: number, height: number) {
+    const { world } = this, tall = isTall(width / height);
+    if (!world) return;
+    if (!world.has({ under: "beacon", mixed: 0 }, tall)) { world.prepare(movieLength, tall); return; }
+    const view = { width, height, tall, region: { x: 0, y: 0, width, height } };
+    try { world.drawFinale(facing, time, this.stage(view, budgets[this.budget])); } catch (error) { this.fail(error); return; }
+    this.started = true;
+    // The film has to draw over this when it comes back.
+    this.stamp++;
+    return this.canvas;
   }
 
   private annotate(at: number, time: number, view: View) {
