@@ -133,6 +133,23 @@ struct BroadcastMediaTests {
         #expect(brightness(program.compose(before, inputs: reconnected, time: due + 1)) > 230)
     }
 
+    @Test func opacityAndClockwiseRotationAreCompositedAroundTheCenter() throws {
+        let image = CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 200, height: 100))
+        var source = BroadcastSource(name: "Card", kind: .image, locator: "card")
+        source.frame = CGRect(x: 0.25, y: 0.4, width: 0.5, height: 0.2)
+        source.layerOpacity = 0.4
+        source.angle = 90
+        let output = try #require(BroadcastCompositor.layer(image, source: source, elapsed: 1, movement: 0, exiting: nil))
+        #expect(abs(output.extent.width - 144) < 0.01 && abs(output.extent.height - 640) < 0.01)
+        #expect(abs(output.extent.midX - 640) < 0.01 && abs(output.extent.midY - 360) < 0.01)
+        var pixel = [UInt8](repeating: 0, count: 4)
+        CIContext().render(output, toBitmap: &pixel, rowBytes: 4, bounds: CGRect(x: 640, y: 360, width: 1, height: 1),
+                           format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
+        #expect(abs(Int(pixel[3]) - 102) <= 1)
+        source.layerOpacity = 0
+        #expect(BroadcastCompositor.layer(image, source: source, elapsed: 1, movement: 0, exiting: nil) == nil)
+    }
+
     @Test("Mixing is aligned to the cue and respects per-source volume")
     func audioMix() throws {
         let microphone = BroadcastSamples()

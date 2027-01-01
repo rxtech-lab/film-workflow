@@ -33,15 +33,18 @@ nonisolated enum BroadcastCompositor {
         let duration = max(0.01, source.transitionDuration)
         let entering = min(1, elapsed / duration)
         let leaving = min(1, (exiting ?? 0) / duration)
-        var opacity: Double = 1
+        var opacity = source.layerOpacity
         if source.entry == .fade { opacity *= entering }
         if source.exit == .fade { opacity *= 1 - leaving }
         if source.entry == .slide { target.origin.x -= target.maxX * (1 - entering) }
         if source.exit == .slide { target.origin.x -= target.maxX * leaving }
-        guard opacity > 0, target.intersects(canvas) else { return nil }
-        let transform = CGAffineTransform(translationX: target.minX, y: target.minY)
+        guard opacity > 0 else { return nil }
+        // Core Image's y axis points up. The editor measures clockwise from the top.
+        let transform = CGAffineTransform(translationX: target.midX, y: target.midY)
+            .rotated(by: -source.angle * .pi / 180)
             .scaledBy(x: target.width / crop.width, y: target.height / crop.height)
-            .translatedBy(x: -crop.minX, y: -crop.minY)
+            .translatedBy(x: -crop.midX, y: -crop.midY)
+        guard crop.applying(transform).intersects(canvas) else { return nil }
         let layer = image.cropped(to: crop).transformed(by: transform)
         if opacity == 1 { return layer }
         return layer.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: opacity)])
@@ -57,7 +60,9 @@ nonisolated final class BroadcastPicture {
         var source: BroadcastSource
         let input: BroadcastInput
         var playhead: BroadcastPlayhead?
-        let started: Double
+        var stage: BroadcastStage?
+        var started: Double
+        var begun: Bool
         var movementStarted: Double
         var exiting: Double?
 
@@ -66,16 +71,29 @@ nonisolated final class BroadcastPicture {
             self.source = source
             started = time
             movementStarted = time
+            stage = input.motion?.stage(live: input.live)
+            begun = stage == nil
             if let movie = input.movie {
                 playhead = BroadcastPlayhead(movie) { [weak input] message in input?.fail(message) }
             }
         }
 
         func image(at time: Double) -> CIImage? {
+            if !begun {
+                // The entrance starts with the first drawn frame, not while it is drawn.
+                guard stage?.isReady == true else { return nil }
+                begun = true
+                started = time
+                movementStarted = time
+            }
             let elapsed = time - started
-            guard input.problem == nil,
-                  let image = playhead?.image(at: elapsed, looping: source.kind == .video)
-                    ?? input.samples.image(at: time) else { return nil }
+            guard input.problem == nil else { return nil }
+            let picture = if let stage {
+                stage.image(at: elapsed, live: input.live, looping: source.loops == true)
+            } else {
+                playhead?.image(at: elapsed, looping: source.kind == .video) ?? input.samples.image(at: time)
+            }
+            guard let image = picture else { return nil }
             return BroadcastCompositor.layer(image, source: source, elapsed: elapsed,
                                              movement: time - movementStarted, exiting: exiting.map { time - $0 })
         }

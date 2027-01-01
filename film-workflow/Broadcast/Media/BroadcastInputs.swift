@@ -1,5 +1,6 @@
 @preconcurrency import AVFoundation
 import CoreImage
+import MotionCore
 #if os(macOS)
 import AppKit
 @preconcurrency import ScreenCaptureKit
@@ -39,10 +40,14 @@ import AppKit
 nonisolated struct BroadcastInputKey: Hashable, Sendable {
     let kind: BroadcastSourceKind
     let locator: String
+    let revision: String?
+    let liveApp: String?
 
     init(_ source: BroadcastSource) {
         kind = source.kind == .uvc ? .camera : source.kind
         locator = source.locator
+        revision = source.kind == .motion ? source.revision : nil
+        liveApp = source.kind == .motion ? source.liveApp : nil
     }
 }
 
@@ -56,15 +61,29 @@ nonisolated final class BroadcastInput: @unchecked Sendable {
     private var issue: String?
     private var firstPresentation = 0.0
     private var preparedMovie: BroadcastMovie?
+    private var preparedMotion: BroadcastMotion?
+    private var liveData: LiveAppData?
     private var failed = false
 
     var problem: String? { lock.withLock { issue } }
     var movie: BroadcastMovie? { lock.withLock { preparedMovie } }
+    var motion: BroadcastMotion? { lock.withLock { preparedMotion } }
+    /// The newest results for a graphic that follows an audience app.
+    var live: LiveAppData? {
+        get { lock.withLock { liveData } }
+        set { lock.withLock { liveData = newValue } }
+    }
 
     // Live callbacks run ahead of the delayed program clock. A newly
     // connected source cannot be taken until its first sample is due.
     func isReady(at time: Double) -> Bool {
         lock.withLock { issue == nil && firstPresentation <= time + 0.000_001 }
+    }
+
+    /// The size of the newest picture, before cropping.
+    func pictureSize(at time: Double) -> CGSize? {
+        if let motion { return CGSize(width: motion.composition.width, height: motion.composition.height) }
+        return (samples.image(at: time) ?? movie?.head.first?.image)?.extent.size
     }
 
     init(key: BroadcastInputKey, clock: RecordingClock, changed: @escaping @Sendable () -> Void) {
@@ -81,6 +100,7 @@ nonisolated final class BroadcastInput: @unchecked Sendable {
             issue = message
             samples.clear()
             preparedMovie = nil
+            preparedMotion = nil
             return true
         }
         if first { changed() }
@@ -113,6 +133,11 @@ nonisolated final class BroadcastInput: @unchecked Sendable {
             let image = CIImage(cgImage: cg).oriented(forExifOrientation: orientation)
             try Task.checkCancellation()
             accept { samples.append(image, at: 0) }
+        } else if key.kind == .motion {
+            let motion = try await BroadcastMotion(folder: url)
+            try await motion.warm(live: live)
+            try Task.checkCancellation()
+            accept { preparedMotion = motion }
         } else {
             let movie = try await BroadcastMovie(url: url, animation: key.kind == .animation)
             try Task.checkCancellation()
@@ -317,8 +342,11 @@ nonisolated private final class BroadcastScreen: NSObject, SCStreamOutput, SCStr
             device = capture
             try await capture.start()
         #endif
-        case .image, .animation, .video:
+        case .image, .animation, .video, .motion:
             try await input.prepare(at: package)
+        case .group:
+            // Groups are drawn as their layers and never captured.
+            throw CocoaError(.featureUnsupported)
         }
     }
 

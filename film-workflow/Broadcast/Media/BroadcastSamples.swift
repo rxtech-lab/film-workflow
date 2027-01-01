@@ -1,3 +1,4 @@
+import Accelerate
 @preconcurrency import AVFoundation
 import CoreImage
 
@@ -102,6 +103,25 @@ nonisolated final class BroadcastSamples: @unchecked Sendable {
                 blocks.removeFirst()
             }
         }
+    }
+
+    /// The loudest sample of either channel within one video frame, before any gain.
+    func peak(tick: Int) -> Float {
+        let start = tick * BroadcastFrame.samples, end = start + BroadcastFrame.samples
+        return lock.withLock { blocks }.reduce(0) { loudest, block in
+            let lo = max(start, block.start), hi = min(end, block.start + Int(block.buffer.frameLength))
+            guard lo < hi else { return loudest }
+            return max(loudest, Self.peak(block.buffer, channel: 0, from: lo - block.start, count: hi - lo),
+                       Self.peak(block.buffer, channel: 1, from: lo - block.start, count: hi - lo))
+        }
+    }
+
+    static func peak(_ buffer: AVAudioPCMBuffer, channel: Int, from start: Int = 0, count: Int = BroadcastFrame.samples) -> Float {
+        guard let data = buffer.floatChannelData, channel < Int(buffer.format.channelCount),
+              start + count <= Int(buffer.frameLength) else { return 0 }
+        var value: Float = 0
+        vDSP_maxmgv(data[channel] + start, 1, &value, vDSP_Length(count))
+        return value
     }
 
     static func mix(tick: Int, tracks: [(BroadcastSamples, Double)]) -> AVAudioPCMBuffer {

@@ -6,6 +6,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -335,7 +336,52 @@ export const publicationReports = pgTable("publication_reports", {
   updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
 }, (table) => [uniqueIndex("publication_reports_user_subject_idx").on(table.userId, table.subject)]);
 
+/**
+ * A small page for the audience of a live show: a vote, or a page the show's
+ * agent designed. `code` is the public address. Everything else is reached
+ * through the owner's account.
+ */
+export const liveApps = pgTable("live_apps", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  userId: text("user_id").notNull(),
+  title: text("title").notNull(),
+  fields: jsonb("fields").$type<import("@/lib/live/schema").LiveField[]>().notNull(),
+  table: jsonb("data_table").$type<import("@/lib/live/schema").LiveTable>(),
+  /** Untrusted HTML. It only ever runs in a sandboxed frame without network access. */
+  page: text("page"),
+  status: text("status").$type<"open" | "closed">().notNull().default("open"),
+  expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+  ...timestamps(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+}, (table) => [index("live_apps_user_expires_idx").on(table.userId, table.expiresAt)]);
+
+/** One answer per browser and field. Answering again replaces it. `voter` is a random id. */
+export const liveAppAnswers = pgTable("live_app_answers", {
+  appId: text("app_id").notNull().references(() => liveApps.id, { onDelete: "cascade" }),
+  voter: text("voter").notNull(),
+  fieldId: text("field_id").notNull(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.appId, table.voter, table.fieldId] }),
+  index("live_app_answers_tally_idx").on(table.appId, table.fieldId, table.value),
+]);
+
+/** Keep the browser identifier separate from cells. It never leaves the server. */
+export const liveAppRows = pgTable("live_app_rows", {
+  appId: text("app_id").notNull().references(() => liveApps.id, { onDelete: "cascade" }),
+  voter: text("voter").notNull(),
+  cells: jsonb("cells").$type<import("@/lib/live/schema").LiveCells>().notNull(),
+  score: doublePrecision("score").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.appId, table.voter] }),
+  index("live_app_rows_rank_idx").on(table.appId, table.score.desc(), table.updatedAt.desc(), table.voter),
+]);
+
 export type SocialAccountRow = typeof socialAccounts.$inferSelect;
 export type PublicationRow = typeof publications.$inferSelect;
 export type PublicationMetricRow = typeof publicationMetrics.$inferSelect;
 export type PublicationReportRow = typeof publicationReports.$inferSelect;
+export type LiveAppRow = typeof liveApps.$inferSelect;

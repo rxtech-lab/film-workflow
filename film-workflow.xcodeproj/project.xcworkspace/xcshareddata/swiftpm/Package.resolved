@@ -1,5 +1,5 @@
 {
-  "originHash" : "248392faff40f141a44bf03f44c86ba3ca691b219cbfc68a71044c015df337e3",
+  "originHash" : "2a931f77162d90bde318aabffdb8a70833b7b5c7d2445f5345da9cbba9818c5d",
   "pins" : [
     {
       "identity" : "h",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/rxtech-lab/MotionSwift.git",
       "state" : {
-        "revision" : "b4bf1b21b417193893811cd9b7e3e593392488b7",
-        "version" : "1.6.0"
+        "revision" : "431cb06370b948d5dbbdce3e915d093e2c2e3e4c",
+        "version" : "1.6.1"
       }
     },
     {
@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/tayloraswift/swift-png",
       "state" : {
-        "revision" : "f4a0a2149fe46789dfea35794911dee7b086aff2",
-        "version" : "4.5.3"
+        "revision" : "db176f681dee9ce5de91d43b6d736a7628a21d86",
+        "version" : "4.5.4"
       }
     },
     {

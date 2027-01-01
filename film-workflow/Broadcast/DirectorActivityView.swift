@@ -45,6 +45,7 @@ struct DirectorActivityView: View {
 
     private func entry(_ event: BroadcastDirector.Event, turn: DirectorAgent.Turn?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
+            if let question = event.question { Text(question.text).font(.caption).foregroundStyle(.secondary) }
             Text(event.phrase).fontWeight(.medium).textSelection(.enabled)
             if let turn {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -76,23 +77,12 @@ struct DirectorOutcome: View {
             Label(action, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).textSelection(.enabled)
             Button("Retry off air") { desk.retryGraphic(event.id) }
                 .controlSize(.small)
-                .disabled(desk.director.rendering || desk.director.ticket(.generate) == nil)
+                .disabled(desk.director.rendering || event.failedGraphic?.permission.flatMap(desk.director.ticket) == nil)
         } else if let action = event.action {
             Label(action, systemImage: "arrow.turn.down.right").foregroundStyle(.secondary)
         } else if desk.director.renderID == event.id {
-            Label(desk.directorProgress?.status ?? String(localized: "Preparing graphic…"), systemImage: "hourglass")
+            Label(desk.directorProgress ?? String(localized: "Preparing graphic…"), systemImage: "hourglass")
                 .foregroundStyle(.secondary)
-        }
-    }
-}
-
-extension RenderProgress {
-    var status: String {
-        switch stage {
-        case .starting: detail ?? String(localized: "Preparing graphic…")
-        case .bundling, .gettingCompositions: String(localized: "Compiling graphic…")
-        case .rendering: String(localized: "Rendering graphic…")
-        case .encoding: String(localized: "Encoding graphic…")
         }
     }
 }

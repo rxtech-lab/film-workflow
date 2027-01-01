@@ -190,6 +190,22 @@ const en = {
   "social.youtube.category.27": "Education",
   "social.youtube.category.28": "Science & Technology",
   "social.youtube.category.29": "Nonprofits & Activism",
+
+  // MARK: - Audience pages
+  "error.live.notFound": "This page no longer exists.",
+  "error.live.closed": "Answers are closed.",
+  "error.live.full": "This page has reached its limit of answers.",
+  "error.live.tooMany": "You have too many audience apps. Delete one first.",
+  "error.live.requestFailed": "Your answer could not be saved. Try again.",
+  "live.submit": "Submit",
+  "live.saving": "Saving…",
+  "live.saved": "Saved. You can still change your answer.",
+  "live.closed": "Answers are closed. Thanks for taking part!",
+  "live.results": "Live results",
+  "live.people": "{count} people",
+  "live.message": "Your message",
+  "live.average": "{value} of 5",
+  "live.footer": "Made by the streamer with FlowcyCut. Never enter a password or payment details here.",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -363,6 +379,22 @@ const zhHans: Record<MessageKey, string> = {
   "social.youtube.category.27": "教育",
   "social.youtube.category.28": "科学和技术",
   "social.youtube.category.29": "公益和社会活动",
+
+  // MARK: - Audience pages
+  "error.live.notFound": "此页面已不存在。",
+  "error.live.closed": "已停止接收回答。",
+  "error.live.full": "此页面的回答数量已达上限。",
+  "error.live.tooMany": "观众应用数量过多，请先删除一个。",
+  "error.live.requestFailed": "无法保存你的回答，请重试。",
+  "live.submit": "提交",
+  "live.saving": "正在保存…",
+  "live.saved": "已保存，你仍可更改回答。",
+  "live.closed": "已停止接收回答，感谢参与！",
+  "live.results": "实时结果",
+  "live.people": "{count} 人",
+  "live.message": "你的留言",
+  "live.average": "{value} / 5",
+  "live.footer": "由主播使用 FlowcyCut 制作。请勿在此输入密码或付款信息。",
 };
 
 const catalog: Record<Locale, Record<MessageKey, string>> = {

@@ -3,14 +3,12 @@ import FoundationModels
 import Observation
 
 nonisolated enum DirectorPermission: String, CaseIterable {
-    case create, change, generate, show
+    case change, generate
 
     var title: String {
         switch self {
-        case .create: String(localized: "Create scenes")
         case .change: String(localized: "Change scenes")
         case .generate: String(localized: "Generate overlays")
-        case .show: String(localized: "Show overlays")
         }
     }
 }
@@ -23,16 +21,15 @@ enum BroadcastGraphicStyle: Equatable {
 }
 
 enum DirectorCue: Equatable {
-    case create(String), change(String), generate(String, BroadcastGraphicStyle), show(String), dismiss
+    case change(String), generate(String, BroadcastGraphicStyle)
+    case ask(DirectorQuestion)
     case invalid
 
     var permission: DirectorPermission? {
         switch self {
-        case .create: .create
         case .change: .change
         case .generate: .generate
-        case .show, .dismiss: .show
-        case .invalid: nil
+        case .ask, .invalid: nil
         }
     }
 
@@ -40,8 +37,13 @@ enum DirectorCue: Equatable {
         let cleaned = phrase.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let lower = cleaned.lowercased()
-        if ["hide overlay", "dismiss overlay", "clear graphic"].contains(lower) { return .dismiss }
-        if lower == "change scene" { return .invalid }
+        // Recognize retired commands so a model cannot reinterpret them as scene changes.
+        let retired = ["create scene", "prepare scene", "show overlay", "show graphic", "hide overlay",
+                       "hide graphic", "dismiss overlay", "clear graphic", "start vote", "start a vote",
+                       "close vote", "end vote", "close the vote", "end the vote"]
+        if lower == "change scene" || retired.contains(where: { lower == $0 || lower.hasPrefix($0 + " ") }) {
+            return .invalid
+        }
         #if os(macOS)
         // The cue name is for staging. Keep the complete design request separate
         // from the short labels used by the operator and spoken show commands.
@@ -55,12 +57,10 @@ enum DirectorCue: Equatable {
         }
         #endif
         let commands: [(String, (String) -> Self)] = [
-            ("create scene ", Self.create), ("prepare scene ", Self.create),
             ("change scene to ", Self.change), ("switch to ", Self.change), ("take ", Self.change),
             ("generate animated overlay ", { .generate($0, .animatedTitle) }),
             ("generate overlay ", { .generate($0, .title) }),
-            ("introduce ", { .generate($0, .animatedTitle) }),
-            ("show overlay ", Self.show), ("show graphic ", Self.show)
+            ("introduce ", { .generate($0, .animatedTitle) })
         ]
         for (prefix, make) in commands {
             // A command without a usable argument isn't a topic for the model.
@@ -78,6 +78,8 @@ final class BroadcastDirector {
     struct Event: Identifiable {
         let id = UUID()
         let phrase: String
+        /// What the streamer was answering, when this wasn't said on air.
+        var question: DirectorQuestion?
         var action: String?
         var failedGraphic: DirectorCue?
     }
@@ -91,14 +93,6 @@ final class BroadcastDirector {
     }
     private(set) var grants: [DirectorPermission: UUID] = [:]
     @ObservationIgnored var settingsChanged: (() -> Void)?
-    var updatesStreamDirectly = false {
-        didSet {
-            guard oldValue != updatesStreamDirectly else { return }
-            // Never promote an earlier preview request when the operator goes live.
-            manualChange()
-            settingsChanged?()
-        }
-    }
     private(set) var paused = true
     private(set) var events: [Event] = []
     private var intent = UUID()
@@ -107,6 +101,8 @@ final class BroadcastDirector {
     private var render: Task<Void, Never>?
     private(set) var renderID: UUID?
     var rendering: Bool { renderID != nil }
+    /// Waiting for the streamer. A newer question replaces it.
+    private(set) var question: DirectorQuestion?
 
     typealias SceneMatcher = @MainActor (String, [BroadcastScene]) async -> UUID?
     private let match: SceneMatcher
@@ -160,14 +156,31 @@ final class BroadcastDirector {
         heard.removeAll()
         asking?.task.cancel()
         asking = nil
+        question = nil
     }
 
-    func resume() { paused = false }
+    func resume() {
+        paused = false
+        agent?.prepare()
+    }
+
+    func skipQuestion() { question = nil }
+
+    /// The answer continues the conversation like a spoken line, under the switches
+    /// that are on now, and is read by the same model that asked.
+    @discardableResult
+    func answer(_ text: String, actions: Actions) -> Task<Void, Never>? {
+        let text = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(400))
+        guard !paused, !text.isEmpty, let question else { return nil }
+        self.question = nil
+        let event = record(text, question: question)
+        guard let agent, agent.isEnabled else { return nil }
+        return ask(agent, about: event, actions: actions)
+    }
 
     func manualChange() {
         intent = UUID()
         recent[.change] = nil
-        recent[.show] = nil
         decision?.cancel()
         decision = nil
     }
@@ -179,21 +192,19 @@ final class BroadcastDirector {
 
     func valid(_ ticket: Ticket?) -> Bool {
         guard let ticket, !paused, grants[ticket.permission] == ticket.grant else { return false }
-        // An authorized render may finish in staging. Only a current display
-        // ticket may send the result to program.
+        // A pending graphic can finish staging after a manual change, but must stay hidden.
         return ticket.permission == .generate || ticket.intent == intent
     }
 
     struct Actions {
         var readyScenes: [BroadcastScene]
-        var create: (String) -> Bool
         var change: (UUID) -> Bool
         var generate: (String, BroadcastGraphicStyle) async throws -> BroadcastSource
         var stage: (BroadcastSource) -> Void
         var ready: (UUID) -> Bool
-        var display: (String?, UUID?) -> Bool
-        /// Names of the staged graphics, so an agent can refer to them.
+        var preview: (UUID) -> Bool
         var graphics: [String] = []
+        var showing: [String] = []
     }
 
     private func currentTickets() -> [DirectorPermission: Ticket] {
@@ -212,22 +223,16 @@ final class BroadcastDirector {
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard !paused, !key.isEmpty else { return nil }
         let cue = DirectorCue.parse(text, withAgent: agent?.isEnabled == true)
-        // Suppress repeated final results, but permit a quick A → B → A cut
-        // or a second dismissal after another graphic has gone on air.
+        // Suppress repeated final results, but permit a quick A → B → A cut.
         let now = ContinuousClock.now
         if let previous = recent[cue?.permission], previous.key == key,
            now - previous.time < .seconds(6) { return nil }
         // A scene or graphic may still be warming up, or a render may be
         // busy. Let the operator repeat those cues until they succeed.
-        if cue?.permission == nil || cue?.permission == .create {
+        if cue?.permission == nil {
             recent[cue?.permission] = (key, now)
         }
-        let event = Event(phrase: text)
-        events.insert(event, at: 0)
-        if events.count > 60 {
-            events.removeLast()
-            agent?.forget(except: Set(events.map(\.id)))
-        }
+        let event = record(text)
 
         decision?.cancel()
         if let agent, agent.isEnabled {
@@ -240,6 +245,16 @@ final class BroadcastDirector {
         }
         guard let cue else { return matchTopic(text, key: key, event: event, actions: actions) }
         return perform(cue, key: key, event: event, tickets: currentTickets(), actions: actions)
+    }
+
+    private func record(_ phrase: String, question: DirectorQuestion? = nil) -> Event {
+        let event = Event(phrase: phrase, question: question)
+        events.insert(event, at: 0)
+        if events.count > 60 {
+            events.removeLast()
+            agent?.forget(except: Set(events.map(\.id)))
+        }
+        return event
     }
 
     // MARK: - Agent
@@ -269,47 +284,51 @@ final class BroadcastDirector {
     private func answer(_ batch: [Heard], last: Heard, agent: DirectorAgent, run: UUID) async {
         let new = Set(batch.map(\.event.id))
         let earlier = events.drop { $0.id != last.event.id }.filter { !new.contains($0.id) }.prefix(8).reversed()
-        let request = DirectorAgent.Request(
+        let request = DirectorRequest(
             phrases: batch.map(\.event.phrase),
-            earlier: earlier.map { event in event.action.map { "\(event.phrase) [done: \($0)]" } ?? event.phrase },
-            scenes: last.actions.readyScenes.map(\.name), graphics: last.actions.graphics
+            earlier: earlier.map { event in
+                let said = event.question.map { "\($0.text) → \(event.phrase)" } ?? event.phrase
+                return event.action.map { "\(said) [done: \($0)]" } ?? said
+            },
+            scenes: last.actions.readyScenes.map(\.name), graphics: last.actions.graphics,
+            showing: last.actions.showing, question: last.event.question
         )
-        guard let cue = try? await agent.interpret(request, for: last.event.id),
-              asking?.id == run, let permission = cue.permission else { return }
+        guard let cue = try? await agent.interpret(request, for: last.event.id), asking?.id == run else { return }
+        if case .ask(let question) = cue {
+            // Repeating a question that was just answered would go in circles.
+            guard last.event.question != question else { return }
+            self.question = question
+            return log(String(localized: "Asked you: \(question.text)"), for: last.event)
+        }
+        guard let permission = cue.permission else { return }
         guard let ticket = last.tickets[permission], grants[permission] != nil else {
             return log("“\(permission.title)” is off", for: last.event)
         }
         guard valid(ticket) else { return log("Skipped because the show changed", for: last.event) }
         _ = perform(cue, key: "agent " + last.event.id.uuidString, event: last.event,
                     tickets: last.tickets, actions: last.actions)
-        if permission != .generate, events.first(where: { $0.id == last.event.id })?.action == nil {
+        if renderID != last.event.id, events.first(where: { $0.id == last.event.id })?.action == nil {
             log("Not ready yet. Ask again in a moment.", for: last.event)
         }
     }
 
     // MARK: - Cues
 
-    /// Retry the original brief without sending the transcript again. A retry
-    /// never publishes, even if the operator has since enabled direct output.
+    /// Retry without sending the transcript again.
     @discardableResult
     func retryGraphic(_ id: UUID, actions: Actions) -> Task<Void, Never>? {
-        guard !rendering, ticket(.generate) != nil,
-              let index = events.firstIndex(where: { $0.id == id }),
-              let cue = events[index].failedGraphic else { return nil }
+        guard !rendering, let index = events.firstIndex(where: { $0.id == id }),
+              let cue = events[index].failedGraphic, let permission = cue.permission, ticket(permission) != nil else { return nil }
         events[index].failedGraphic = nil
         events[index].action = nil
-        var tickets = currentTickets()
-        if updatesStreamDirectly { tickets[.show] = nil }
-        return perform(cue, key: "retry " + id.uuidString, event: events[index], tickets: tickets, actions: actions)
+        return perform(cue, key: "retry " + id.uuidString, event: events[index], tickets: currentTickets(), actions: actions)
     }
 
     private func perform(_ cue: DirectorCue, key: String, event: Event,
                          tickets: [DirectorPermission: Ticket], actions: Actions) -> Task<Void, Never>? {
         let log: (String) -> Void = { [weak self] in self?.log($0, for: event) }
         switch cue {
-        case .invalid: return nil
-        case .create(let name):
-            if valid(tickets[.create]), actions.create(name) { log("Prepared \(name)") }
+        case .invalid, .ask: return nil
         case .change(let name):
             guard let cut = tickets[.change], let scene = actions.readyScenes.first(where: {
                 $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame
@@ -317,29 +336,14 @@ final class BroadcastDirector {
             // A pending graphic for the previous scene may still finish in staging.
             intent = UUID()
             recent[.change] = (key, .now)
-            log(updatesStreamDirectly ? "Switched to \(scene.name)" : "Previewing \(scene.name)")
-        case .show(let name):
-            guard valid(tickets[.show]) else { return nil }
-            intent = UUID()
-            if actions.display(name, nil) {
-                recent[.show] = (key, .now)
-                log(updatesStreamDirectly ? "Showing \(name)" : "Previewing \(name)")
-            }
-        case .dismiss:
-            guard valid(tickets[.show]) else { return nil }
-            intent = UUID()
-            if actions.display(nil, nil) {
-                recent[.show] = (key, .now)
-                log(updatesStreamDirectly ? "Dismissed graphic" : "Cleared preview graphic")
-            }
+            log("Previewing \(scene.name)")
+            return nil
         case .generate(let name, let style):
-            guard let generate = tickets[.generate] else { return nil }
+            guard let grant = tickets[.generate], valid(grant) else { return nil }
             guard !rendering else {
                 log("Another graphic is rendering. Repeat the cue when it finishes.")
                 return nil
             }
-            let show = tickets[.show]
-            if show != nil { recent[.show] = nil }
             recent[.generate] = (key, .now)
             renderID = event.id
             render = Task { [weak self] in
@@ -350,20 +354,20 @@ final class BroadcastDirector {
                         self.render = nil
                     }
                 }
-                guard self.valid(generate), !Task.isCancelled else { return }
+                @MainActor func allowed() -> Bool { self.valid(grant) && !Task.isCancelled }
+                guard allowed() else { return }
                 do {
                     let item = try await actions.generate(name, style)
-                    guard self.valid(generate), !Task.isCancelled else { return }
+                    guard allowed() else { return }
                     actions.stage(item)
                     self.recent[.generate] = (key, .now)
                     log("Staged \(name)")
-                    // Decoding may still be warming up. Never take a placeholder.
+                    // Don't cover a newer selection with a late result.
                     for _ in 0..<60 {
-                        guard self.valid(show), self.valid(generate), !Task.isCancelled else { return }
+                        guard allowed(), grant.intent == self.intent else { return }
                         if actions.ready(item.id) {
-                            if self.valid(show), self.valid(generate), !Task.isCancelled,
-                               actions.display(nil, item.id) {
-                                log(self.updatesStreamDirectly ? "Showing \(name)" : "Previewing \(name)")
+                            if allowed(), grant.intent == self.intent, actions.preview(item.id) {
+                                log("Previewing \(name)")
                             }
                             return
                         }
@@ -381,7 +385,6 @@ final class BroadcastDirector {
             }
             return render
         }
-        return nil
     }
 
     /// Without an agent, a clear change of topic can still pick a scene.
@@ -396,7 +399,7 @@ final class BroadcastDirector {
                   self.valid(cut), !Task.isCancelled, actions.change(id) else { return }
             self.intent = UUID()
             self.recent[.change] = nil
-            self.log(self.updatesStreamDirectly ? "Switched to \(scene.name)" : "Previewing \(scene.name)", for: event)
+            self.log("Previewing \(scene.name)", for: event)
         }
         return decision
     }

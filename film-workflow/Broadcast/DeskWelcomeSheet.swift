@@ -210,14 +210,16 @@ struct DeskWelcomeSheet: View {
                 : "We can’t find a microphone. You can plug one in later."
             return
         }
-        desk.putSource(BroadcastSource(name: device.name, kind: kind, locator: device.id))
+        var source = BroadcastSource(name: device.name, kind: kind, locator: device.id)
+        if kind.isCamera { source.preserveAspectRatio = true }
+        desk.putSource(source)
         shown = .now
     }
 
     /// Puts the scene on the program monitor. Streaming and recording stay off.
     private func showOnProgram() async {
         desk.start()
-        for _ in 0..<80 where !desk.ready(desk.edited) {
+        for _ in 0..<80 where !desk.canTake {
             do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
         }
         // A slow device keeps warming up behind the sheet, and the desk reports any issue.

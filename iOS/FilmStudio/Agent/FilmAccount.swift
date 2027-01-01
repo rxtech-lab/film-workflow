@@ -26,6 +26,8 @@ final class FilmAccount {
     private(set) var user: User?
     private(set) var catalog: BackendModelCatalog
     let flowcy: BackendClient
+    /// The FlowcyCut server, which hosts audience apps.
+    let films = BackendClient(baseURL: BackendConfig.apiBaseURL, auth: FlowcyAuth())
     @ObservationIgnored private let storage: any TokenStorageProtocol
     @ObservationIgnored private let sessions: AuthSessionClient
 

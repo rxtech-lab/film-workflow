@@ -1,5 +1,5 @@
 {
-  "originHash" : "f0a7c958f45256502c37679f4650e1eed9e63e14c17dfa6df175d3bdd7103ec4",
+  "originHash" : "56cf52778d0cb642245338849f9baeaab60e8e4b4da3b9b20e8e303e43367638",
   "pins" : [
     {
       "identity" : "h",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "aa3626829160917d4378330617971977cbd78f5b",
         "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "motionswift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rxtech-lab/MotionSwift.git",
+      "state" : {
+        "revision" : "431cb06370b948d5dbbdce3e915d093e2c2e3e4c",
+        "version" : "1.6.1"
       }
     },
     {
@@ -38,9 +47,18 @@
       }
     },
     {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "ab7d71291238df6e0492143b120c9b696a35f603",
+        "version" : "2.10.1"
+      }
+    },
+    {
       "identity" : "swift-argument-parser",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-argument-parser",
+      "location" : "https://github.com/apple/swift-argument-parser.git",
       "state" : {
         "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
         "version" : "1.8.2"
@@ -89,6 +107,15 @@
       "state" : {
         "revision" : "3cc466ea040e5dcd1344697bf211dc4c079d1a0c",
         "version" : "156.0.0"
+      }
+    },
+    {
+      "identity" : "yoga",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/facebook/yoga.git",
+      "state" : {
+        "revision" : "8e31207cf5d5e6bd9ec06b55a5a5b2d492dde2d9",
+        "version" : "3.2.2"
       }
     }
   ],

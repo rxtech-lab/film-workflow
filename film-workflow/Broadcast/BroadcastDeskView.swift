@@ -6,9 +6,10 @@ struct BroadcastDeskView: View {
     @State private var confirmNetwork = false
     @State private var sheet: DeskSheet?
     @State private var removal: Removal?
+    @State private var showingAudience = false
 
-    init(document: ProjectDocument) {
-        _desk = State(initialValue: BroadcastDesk(document: document))
+    init(document: ProjectDocument, desk: BroadcastDesk? = nil) {
+        _desk = State(initialValue: desk ?? BroadcastDesk(document: document))
     }
 
     enum Removal {
@@ -24,20 +25,29 @@ struct BroadcastDeskView: View {
             } else {
                 VStack(spacing: DeskMetrics.gap) {
                     monitors.layoutPriority(1)
-                    GlassEffectContainer(spacing: DeskMetrics.gap) {
-                        HStack(spacing: DeskMetrics.gap) {
-                            scenes.frame(minWidth: 180, idealWidth: 220, maxWidth: 260)
-                            layers.frame(minWidth: 240, maxWidth: .infinity)
-                            graphics.frame(minWidth: 250, maxWidth: .infinity)
-                            DirectorPanel(desk: desk) { sheet = .director }
-                                .frame(minWidth: 300, idealWidth: 334, maxWidth: 380)
-                        }
+                    // One surface in the order a show is built: scene, pictures, sound, director.
+                    HStack(spacing: 0) {
+                        scenes.frame(minWidth: 150, maxWidth: 180)
+                        Divider()
+                        layers.frame(minWidth: 180, maxWidth: .infinity)
+                        Divider()
+                        graphics.frame(minWidth: 200, maxWidth: .infinity)
+                        Divider()
+                        // As many strips as there are inputs, up to three before it scrolls,
+                        // or two when the window is narrow.
+                        let strips = desk.audioChannels.isEmpty ? 2 : min(3, desk.audioChannels.count)
+                        mixer.frame(minWidth: 74 + CGFloat(min(2, strips)) * 64, maxWidth: 74 + CGFloat(strips) * 64)
+                        Divider()
+                        DirectorPanel(desk: desk) { sheet = .director }
+                            .frame(minWidth: 270, idealWidth: 310, maxWidth: 350)
                     }
-                    .frame(minHeight: 290, maxHeight: .infinity)
+                    .clipShape(.rect(cornerRadius: DeskMetrics.panelRadius))
+                    .glassEffect(.regular, in: .rect(cornerRadius: DeskMetrics.panelRadius))
+                    .frame(minHeight: 270, maxHeight: .infinity)
                 }
                 .padding(.horizontal, DeskMetrics.margin)
                 .padding(.top, 6).padding(.bottom, DeskMetrics.margin)
-                .frame(minWidth: 1060, minHeight: 740)
+                .frame(minWidth: 1100, minHeight: 720)
                 .background { Color(nsColor: .windowBackgroundColor).ignoresSafeArea() }
                 .toolbar { toolbar }
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -60,39 +70,19 @@ struct BroadcastDeskView: View {
                             desk.editScene { $0.sources.removeAll { $0.id == source.id } }
                             desk.chooseLayer(nil)
                         case .graphic(let item):
-                            guard desk.liveOverlay?.id != item.id else { return }
-                            desk.show.staged.removeAll { $0.id == item.id }
-                            desk.chooseLayer(nil)
+                            desk.removeGraphic(item.id)
                         }
                     }
                     Button("Cancel", role: .cancel) {}
-                }
-                .overlay(alignment: .top) {
-                    let manual = desk.preparing != nil
-                    if manual || desk.director.rendering {
-                        let update = manual ? desk.preparationProgress : desk.directorProgress
-                        HStack {
-                            if let progress = update?.fraction {
-                                ProgressView(value: progress).frame(width: 90)
-                                Text(progress, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-                            } else { ProgressView().controlSize(.small) }
-                            Text(update?.status ?? desk.preparing ?? String(localized: "Preparing graphic…"))
-                            Button("Cancel") {
-                                if manual { desk.cancelPreparation() }
-                                else { desk.director.cancelRender() }
-                            }
-                        }
-                        .padding(.horizontal, 16).padding(.vertical, 10)
-                        .glassEffect(.regular, in: .capsule)
-                        .padding(.top, 8)
-                    }
                 }
             }
         }
         .onAppear {
             desk.document.broadcastDesk = desk
+            desk.open()
             if DeskWelcomeStep.shouldPresent(for: desk) { sheet = .welcome }
         }
+        .onChange(of: desk.announced?.id) { _, id in if id != nil { showingAudience = true } }
         .onDisappear { Task { await desk.close() } }
     }
 
@@ -113,6 +103,17 @@ struct BroadcastDeskView: View {
             Button("Set Up Show", systemImage: "questionmark") { sheet = .welcome }
                 .help("Set up your camera and microphone")
                 .accessibilityIdentifier("broadcast.setup")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button("Audience", systemImage: "qrcode") { showingAudience.toggle() }
+                .help("Votes and pages for your audience")
+                .accessibilityIdentifier("broadcast.audience")
+                .popover(isPresented: $showingAudience, arrowEdge: .bottom) {
+                    LiveAppList(desk: desk) {
+                        showingAudience = false
+                        sheet = .newApp
+                    }.frame(width: 380, height: 600)
+                }
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
@@ -136,77 +137,75 @@ struct BroadcastDeskView: View {
     }
 
     private var monitors: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 14) {
+        VStack(spacing: DeskMetrics.gap) {
+            HStack(spacing: DeskMetrics.gap) {
                 monitor(program: false)
-                takeButton
-                    // Center on the pictures rather than the pictures plus their labels.
-                    .padding(.top, DeskMetrics.tallyHeight + 8)
                 monitor(program: true)
             }
-            HStack(spacing: 12) {
-                if let issue = desk.issues.first(where: { _, value in !value.hasPrefix("Preparing") }) {
-                    Label(issue.value, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                        .lineLimit(1).help(issue.value)
-                    Button("Retry") { desk.retry() }
-                } else {
-                    Text("1280 × 720   ·   30 fps").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                }
-                Spacer()
-                if desk.previewGraphic != nil {
-                    Text("Staged graphics use Show on air").foregroundStyle(.secondary)
-                    Button("Clear Preview") { desk.chooseLayer(nil) }
-                } else if desk.show.lastCut == nil && desk.running {
-                    Text("Take a scene before starting outputs").foregroundStyle(.secondary)
-                }
+            // Two halves, so each control lines up with the monitor it changes.
+            HStack(spacing: DeskMetrics.gap) {
+                SelectionBar(desk: desk) { sheet = .layer($0) }
+                    .font(.callout).controlSize(.small)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                takeButton.frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .font(.callout).buttonBorderShape(.capsule).controlSize(.small)
-            .padding(.horizontal, 4).frame(height: 26)
+            .frame(height: 32)
         }
     }
 
-    /// Sits between the monitors because it moves the left picture to the right.
     private var takeButton: some View {
-        Button {
-            desk.take()
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: "arrow.right").font(.title2.weight(.semibold))
-                Text("Take Scene").font(.caption.weight(.semibold))
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-            }
-            .frame(width: 68, height: 62)
+        Button { desk.take() } label: {
+            Label("Take Scene", systemImage: "arrow.right")
+                .fontWeight(.semibold).padding(.horizontal, 10)
         }
         .buttonStyle(.glassProminent)
-        .buttonBorderShape(.roundedRectangle(radius: DeskMetrics.panelRadius))
-        .disabled(!desk.ready(desk.edited))
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .disabled(!desk.canTake)
+        .keyboardShortcut(.return, modifiers: .command)
+        .help("Replace Program with Preview (⌘Return)")
         .accessibilityLabel("Take Scene")
         .accessibilityIdentifier("broadcast.take")
     }
 
+    /// The picture format, or the first thing that is wrong with a source.
+    @ViewBuilder private var status: some View {
+        if let issue = desk.issues.first(where: { _, value in !value.hasPrefix("Preparing") }) {
+            Label(issue.value, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                .font(.callout).lineLimit(1).help(issue.value)
+            Button("Retry") { desk.retry() }.controlSize(.small).buttonBorderShape(.capsule)
+        } else {
+            Text("1280 × 720   ·   30 fps").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        }
+    }
+
     private func monitor(program: Bool) -> some View {
-        let image = program ? desk.programImage : desk.editImage
         let name = program ? desk.show.lastCut?.name : desk.edited.name
         let shape = RoundedRectangle(cornerRadius: DeskMetrics.monitorRadius)
-        return VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                HStack(spacing: 6) {
-                    Circle().fill(program ? programColor : .secondary).frame(width: 7, height: 7)
-                    Text(program ? (desk.outputs.streamStatus == "Live" ? "ON AIR" : "PROGRAM") : "PREVIEW")
-                        .font(.caption.weight(.bold)).tracking(1)
-                }
-                .padding(.horizontal, 11).frame(height: DeskMetrics.tallyHeight)
-                .glassEffect(.regular, in: .capsule)
-                Text(name ?? "No scene").fontWeight(.medium).lineLimit(1).foregroundStyle(.secondary)
+        let onAir = program && desk.outputs.isActive
+        return VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Text(program ? (desk.outputs.streamStatus == "Live" ? "ON AIR" : "PROGRAM") : "PREVIEW")
+                    .font(.caption2.weight(.bold)).tracking(0.8)
+                    .foregroundStyle(onAir ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+                    .padding(.horizontal, 8).frame(height: 18)
+                    .background(onAir ? AnyShapeStyle(.red) : AnyShapeStyle(.primary.opacity(0.12)), in: .rect(cornerRadius: 5))
+                Text(name ?? "No scene").font(.callout.weight(.medium)).lineLimit(1)
                 Spacer(minLength: 0)
-                if !program && desk.show.lastCut?.id == desk.selection && desk.show.lastCut != desk.edited {
+                if !program && desk.show.lastCut?.id == desk.selection && desk.program != desk.preview {
                     Text("Unpublished edits").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
+                if !program && !desk.previewGraphics.isEmpty {
+                    Button("Clear Preview") { desk.hidePreview() }
+                        .controlSize(.small).buttonBorderShape(.capsule).help("Hide every graphic in Preview")
+                }
+                if program { status }
             }
+            .frame(height: DeskMetrics.tallyHeight)
             Color.black.aspectRatio(16 / 9, contentMode: .fit)
                 .overlay {
-                    if let image, name != nil, program || !desk.edited.sources.isEmpty || desk.previewGraphic != nil {
-                        Image(decorative: image, scale: 1).resizable()
+                    if desk.hasPictures, name != nil, program || !desk.edited.sources.isEmpty || !desk.previewGraphics.isEmpty || desk.sketch?.isVisible == true {
+                        MonitorPicture(desk: desk, program: program)
                     } else {
                         VStack(spacing: 10) {
                             Image(systemName: program ? "tv" : "rectangle.on.rectangle")
@@ -217,14 +216,49 @@ struct BroadcastDeskView: View {
                     }
                 }
                 .clipShape(shape)
-                .overlay { shape.strokeBorder(.primary.opacity(0.1)).allowsHitTesting(false) }
                 .overlay {
-                    // Outside the clip, so the rounded corner can't hide the resize handle.
-                    if !program, desk.running, let layer = desk.currentLayer, layer.isVisible, !layer.kind.isAudio {
-                        PlacementHandles(layer: layer) { desk.setLayer($0) }.id(layer.id)
-                    }
+                    shape.strokeBorder(onAir ? AnyShapeStyle(.red) : AnyShapeStyle(.primary.opacity(0.12)), lineWidth: onAir ? 2 : 1)
+                        .allowsHitTesting(false)
                 }
+                .overlay {
+                    // Outside the clip, so the edge of the monitor can't hide a resize handle.
+                    if !program, desk.running { PlacementCanvas(desk: desk) }
+                }
+                .overlay(alignment: .bottom) { if !program { progress } }
                 .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// Work on a graphic is reported where the graphic appears.
+    @ViewBuilder private var progress: some View {
+        let manual = desk.preparing != nil
+        if manual || desk.director.rendering {
+            let phase = manual ? desk.preparationProgress ?? desk.preparing : desk.directorProgress
+            HStack(spacing: 10) {
+                if desk.sketch?.isVisible == true { Image(systemName: "pencil.and.scribble").symbolEffect(.pulse).foregroundStyle(.tint) }
+                else { ProgressView().controlSize(.small) }
+                Text(phase ?? String(localized: "Preparing graphic…")).monospacedDigit().lineLimit(1)
+                Button("Cancel") {
+                    if manual { desk.cancelPreparation() }
+                    else { desk.director.cancelRender() }
+                }
+                .controlSize(.small).buttonBorderShape(.capsule)
+            }
+            .font(.callout)
+            .padding(.leading, 14).padding(.trailing, 8).frame(height: 36)
+            .glassEffect(.regular, in: .capsule)
+            .padding(12)
+            .accessibilityElement(children: .contain).accessibilityIdentifier("broadcast.progress")
+        }
+    }
+
+    private var mixer: some View {
+        DeskPanel(title: "Audio") {
+            add("Audio") { sheet = .audio }
+        } content: {
+            AudioMixer(desk: desk) { sheet = .audio } actions: { source in
+                if desk.edited.sources.contains(where: { $0.id == source.id }) { sourceActions(source) }
+            }
         }
     }
 
@@ -274,16 +308,17 @@ struct BroadcastDeskView: View {
     }
 
     private var layers: some View {
-        let selected = desk.edited.sources.first { $0.id == desk.selectedSource }
+        let pictures = desk.edited.sources.filter { !$0.kind.isAudio }
+        let selected = pictures.first { $0.id == desk.selectedSource }
         return DeskPanel(title: "Sources") {
             more { if let selected { sourceActions(selected) } }.disabled(selected == nil)
             add("Sources") { sheet = .source(nil) }
         } content: {
-            if desk.edited.sources.isEmpty {
+            if pictures.isEmpty {
                 empty("Add a source", "plus.rectangle.on.rectangle") { sheet = .source(nil) }
             } else {
                 rows {
-                    ForEach(desk.edited.sources.reversed()) { layer in
+                    ForEach(pictures.reversed()) { layer in
                         HStack(spacing: 8) {
                             Button { desk.chooseLayer(layer.id) } label: {
                                 HStack(spacing: 9) {
@@ -292,6 +327,9 @@ struct BroadcastDeskView: View {
                                         Text(layer.name).lineLimit(1)
                                         if let issue = desk.issues[layer.id] {
                                             Text(issue).foregroundStyle(.orange).font(.caption).lineLimit(2).help(issue)
+                                        } else {
+                                            Text(verbatim: layer.sizeSummary)
+                                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                         }
                                     }
                                     Spacer(minLength: 0)
@@ -299,8 +337,7 @@ struct BroadcastDeskView: View {
                             }
                             .buttonStyle(.plain)
                             icon("Edit source", "slider.horizontal.3") { desk.chooseLayer(layer.id); sheet = .layer(layer) }
-                            icon("Toggle source", layer.kind.isAudio ? (layer.isVisible ? "speaker.wave.2" : "speaker.slash")
-                                 : (layer.isVisible ? "eye" : "eye.slash")) {
+                            icon("Toggle source", layer.isVisible ? "eye" : "eye.slash") {
                                 var changed = layer
                                 changed.isVisible.toggle()
                                 desk.setLayer(changed)
@@ -317,12 +354,22 @@ struct BroadcastDeskView: View {
     /// Sources are listed front to back, so forward moves a row up.
     @ViewBuilder private func sourceActions(_ layer: BroadcastSource) -> some View {
         let pick = { if desk.selectedSource != layer.id { desk.chooseLayer(layer.id) } }
-        Button("Replace…", systemImage: "arrow.triangle.2.circlepath") { pick(); sheet = .source(layer) }
-        Divider()
-        Button("Move forward", systemImage: "chevron.up") { pick(); desk.moveSource(1) }
-            .disabled(layer.id == desk.edited.sources.last?.id)
-        Button("Move backward", systemImage: "chevron.down") { pick(); desk.moveSource(-1) }
-            .disabled(layer.id == desk.edited.sources.first?.id)
+        if layer.kind == .motion {
+            Button("Edit Design…", systemImage: "pencil.and.outline") { pick(); sheet = .design(layer) }
+        } else if layer.kind != .group {
+            Button("Replace…", systemImage: "arrow.triangle.2.circlepath") { pick(); sheet = .source(layer) }
+        }
+        if layer.kind.isAudio {
+            Button("Rename", systemImage: "pencil") { sheet = .layer(layer) }
+        } else {
+            let pictures = desk.edited.sources.filter { !$0.kind.isAudio }
+            Button("Edit Layer", systemImage: "slider.horizontal.3") { pick(); sheet = .layer(layer) }
+            Divider()
+            Button("Move forward", systemImage: "chevron.up") { pick(); desk.moveSource(1) }
+                .disabled(layer.id == pictures.last?.id)
+            Button("Move backward", systemImage: "chevron.down") { pick(); desk.moveSource(-1) }
+                .disabled(layer.id == pictures.first?.id)
+        }
         Divider()
         Button("Remove source", systemImage: "trash", role: .destructive) { pick(); removal = .source(layer) }
     }
@@ -330,41 +377,102 @@ struct BroadcastDeskView: View {
     private var graphics: some View {
         DeskPanel(title: "Staged Graphics") {
             if desk.director.rendering { ProgressView().controlSize(.small) }
+            more {
+                Button("Combine Graphics…", systemImage: "square.stack.3d.up") { sheet = .combine }
+                    .disabled(desk.show.staged.count < 2)
+                Button("Clear Preview", systemImage: "eye.slash") { desk.hidePreview() }.disabled(desk.previewGraphics.isEmpty)
+            }
             add("Staged Graphics") { sheet = .graphic }
         } content: {
-            Text(desk.liveOverlay.map { "On program · \($0.name)" } ?? "Off air until shown")
-                .lineLimit(1).font(.caption).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16).padding(.bottom, 8)
             if desk.show.staged.isEmpty {
                 empty("Prepare a graphic", "text.rectangle") { sheet = .graphic }
             } else {
-                rows {
-                    ForEach(desk.show.staged) { item in
-                        let showing = desk.liveOverlay?.id == item.id
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                Button { desk.chooseLayer(item.id, staged: true) } label: {
-                                    Label(item.name, systemImage: item.kind.icon).lineLimit(1)
-                                        .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                                }.buttonStyle(.plain)
-                                icon("Edit graphic", "slider.horizontal.3") { sheet = .layer(item) }
-                                icon("Remove graphic", "trash") { removal = .graphic(item) }.disabled(showing)
-                            }
-                            HStack {
-                                Button("Preview") { desk.chooseLayer(item.id, staged: true) }
-                                    .accessibilityIdentifier("broadcast.graphic.preview")
-                                Spacer()
-                                Button(showing ? "Dismiss" : "Show on air") { desk.display(showing ? nil : item) }
-                                    .disabled(!showing && (!desk.canStart || desk.issues[item.id] != nil))
-                                    .buttonStyle(.bordered)
-                            }.controlSize(.small).buttonBorderShape(.capsule)
-                            if let issue = desk.issues[item.id] { Text(issue).font(.caption).foregroundStyle(.orange) }
-                        }.deskRow(selected: desk.previewGraphic == item.id)
-                    }
+                List {
+                    ForEach(desk.show.staged.reversed()) { item in
+                        graphicRow(item)
+                            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                    }.onMove(perform: desk.moveGraphics)
                 }
+                .listStyle(.plain).scrollContentBackground(.hidden)
+                .contentMargins(.vertical, 6, for: .scrollContent)
+                .accessibilityIdentifier("broadcast.graphic.layers")
             }
         }
+    }
+
+    private func graphicRow(_ item: BroadcastSource) -> some View {
+        let visible = desk.isPreviewing(item.id)
+        let selected = desk.selectedSource == item.id
+        return HStack(spacing: 8) {
+            Button { desk.setPreview(item.id, visible: !visible) } label: {
+                Image(systemName: visible ? "eye.fill" : "eye.slash")
+                    .foregroundStyle(visible ? .primary : .secondary)
+                    .frame(width: 24, height: 30).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(visible ? "Hide Preview" : "Preview")
+            .accessibilityValue(item.name)
+            .accessibilityIdentifier("broadcast.graphic.preview")
+            .help(visible ? "Hide Preview" : "Preview")
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Image(systemName: item.kind.icon).font(.caption).foregroundStyle(.secondary)
+                    Text(item.name).lineLimit(1).truncationMode(.middle)
+                }
+                if let issue = desk.issues[item.id] {
+                    Text(issue).foregroundStyle(.orange).font(.caption).lineLimit(1).help(issue)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        Text(verbatim: item.sizeSummary).fixedSize()
+                        Text(verbatim: item.appearanceSummary)
+                    }
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(visible ? .primary : .secondary)
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { desk.chooseLayer(item.id); sheet = .layer(item) }
+            .onTapGesture { desk.chooseLayer(item.id) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAction { desk.chooseLayer(item.id) }
+            .help("\(item.name)\n\(item.transformSummary)")
+            more { graphicActions(item) }
+            Image(systemName: "line.3.horizontal").font(.caption).foregroundStyle(.tertiary)
+                .help("Drag to reorder layers")
+        }
+        .padding(.horizontal, 8).padding(.vertical, 7)
+        .background(selected ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: DeskMetrics.rowRadius))
+        .contentShape(Rectangle())
+        .contextMenu { graphicActions(item) }
+    }
+
+    @ViewBuilder private func graphicActions(_ item: BroadcastSource) -> some View {
+        let drawn = item.nested.filter { $0.kind == .motion }
+        if drawn.count == 1 {
+            Button("Edit Design…", systemImage: "pencil.and.outline") { sheet = .design(drawn[0]) }
+        } else if !drawn.isEmpty {
+            Menu("Edit Design…", systemImage: "pencil.and.outline") {
+                ForEach(drawn) { part in Button(part.name) { sheet = .design(part) } }
+            }
+        }
+        if item.kind == .motion {
+            Button("Change with Agent…", systemImage: "sparkles") { sheet = .redraw(item) }
+                .disabled(desk.director.agent?.canDraw != true || desk.preparing != nil)
+        }
+        Button("Edit Layer", systemImage: "slider.horizontal.3") { sheet = .layer(item) }
+        Divider()
+        Button("Add to Scene", systemImage: "rectangle.stack.badge.plus") { desk.addToScene(item) }
+        if item.kind == .group {
+            Button("Separate", systemImage: "square.stack.3d.up.slash") { desk.separate(item.id) }
+        } else {
+            Button("Combine Graphics…", systemImage: "square.stack.3d.up") { sheet = .combine }
+                .disabled(desk.show.staged.count < 2)
+        }
+        Divider()
+        Button("Remove graphic", systemImage: "trash", role: .destructive) { removal = .graphic(item) }
     }
 
     private func rows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -402,47 +510,14 @@ struct BroadcastDeskView: View {
     }
 }
 
-private struct PlacementHandles: View {
-    var layer: BroadcastSource
-    var change: (BroadcastSource) -> Void
-    @State private var origin: CGRect?
+/// The only view of the desk that changes with every frame.
+private struct MonitorPicture: View {
+    let desk: BroadcastDesk
+    let program: Bool
 
     var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            let frame = layer.endFrame ?? layer.frame
-            Rectangle().strokeBorder(.cyan, lineWidth: 1.5).contentShape(Rectangle())
-                .gesture(drag(size, resize: false))
-                .overlay(alignment: .bottomTrailing) {
-                    Circle().fill(.white).strokeBorder(.cyan, lineWidth: 2).frame(width: 13, height: 13)
-                        .padding(5).contentShape(Rectangle()).offset(x: 8, y: 8)
-                        .gesture(drag(size, resize: true))
-                }
-                .frame(width: frame.width * size.width, height: frame.height * size.height)
-                .position(x: frame.midX * size.width, y: frame.midY * size.height)
+        if let image = program ? desk.programImage : desk.editImage {
+            Image(decorative: image, scale: 1).resizable()
         }
-    }
-
-    private func drag(_ size: CGSize, resize: Bool) -> some Gesture {
-        DragGesture(minimumDistance: 1, coordinateSpace: .global)
-            .onChanged { value in
-                guard size.width > 0, size.height > 0 else { return }
-                if origin == nil { origin = layer.endFrame ?? layer.frame }
-                guard var rect = origin else { return }
-                let dx = value.translation.width / size.width
-                let dy = value.translation.height / size.height
-                if resize {
-                    rect.size.width = min(1 - rect.minX, rect.width + dx)
-                    rect.size.height = min(1 - rect.minY, rect.height + dy)
-                } else {
-                    rect.origin.x += dx
-                    rect.origin.y += dy
-                }
-                var changed = layer
-                if layer.endFrame != nil { changed.endFrame = BroadcastSource.bounded(rect) }
-                else { changed.frame = BroadcastSource.bounded(rect) }
-                change(changed)
-            }
-            .onEnded { _ in origin = nil }
     }
 }

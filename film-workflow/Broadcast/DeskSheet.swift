@@ -3,7 +3,8 @@ import UniformTypeIdentifiers
 
 enum DeskSheet: Identifiable {
     case welcome, newScene, renameScene, duplicateScene
-    case source(BroadcastSource?), layer(BroadcastSource), graphic, director
+    case source(BroadcastSource?), audio, layer(BroadcastSource), graphic, director
+    case design(BroadcastSource), redraw(BroadcastSource), combine, newApp
 
     var id: String {
         switch self {
@@ -12,9 +13,14 @@ enum DeskSheet: Identifiable {
         case .renameScene: "Rename Scene"
         case .duplicateScene: "Duplicate Scene"
         case .source(let source): source == nil ? "Add Source" : "Replace Source"
+        case .audio: "Add Audio"
         case .layer: "Edit Layer"
         case .graphic: "Prepare Graphic"
         case .director: "Director Settings"
+        case .design: "Edit Design"
+        case .redraw: "Change Graphic"
+        case .combine: "Combine Graphics"
+        case .newApp: "New Audience App"
         }
     }
 
@@ -23,9 +29,14 @@ enum DeskSheet: Identifiable {
         case .welcome: DeskWelcomeSheet(desk: desk)
         case .newScene, .renameScene, .duplicateScene: SceneForm(desk: desk, operation: self)
         case .source(let source): SourceForm(desk: desk, original: source)
+        case .audio: SourceForm(desk: desk, original: nil, suggested: .microphone)
         case .layer(let layer): LayerForm(desk: desk, layer: layer)
         case .graphic: GraphicForm(desk: desk)
         case .director: DirectorSettings(desk: desk)
+        case .design(let graphic): GraphicEditor(desk: desk, graphic: graphic)
+        case .redraw(let graphic): RedrawForm(desk: desk, graphic: graphic)
+        case .combine: CombineForm(desk: desk)
+        case .newApp: LiveAppForm(desk: desk)
         }
     }
 }
@@ -77,22 +88,46 @@ private struct SceneForm: View {
     let operation: DeskSheet
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
+    @State private var brief = ""
+
+    private var canDesign: Bool {
+        if case .newScene = operation { return desk.director.agent?.canDraw == true && desk.preparing == nil }
+        return false
+    }
 
     var body: some View {
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let request = brief.trimmingCharacters(in: .whitespacesAndNewlines)
         let duplicate = desk.show.scenes.contains { scene in
             if case .renameScene = operation, desk.selection == scene.id { return false }
             return scene.name.localizedCaseInsensitiveCompare(title) == .orderedSame
         }
-        DeskForm(title: operation.id, action: "Save", height: 200, enabled: !title.isEmpty && !duplicate) {
+        DeskForm(title: operation.id, action: "Save", height: canDesign ? 330 : 200,
+                 enabled: (1...80).contains(title.count) && !duplicate && request.count <= 2000) {
             switch operation {
             case .renameScene: desk.editScene { $0.name = title }
             case .duplicateScene: desk.addScene(desk.edited.duplicate(named: title))
-            default: desk.addScene(BroadcastScene(name: title))
+            default:
+                if canDesign && !request.isEmpty {
+                    desk.prepare(name: String(localized: "Preparing \(title)…")) { [desk] progress in
+                        try await desk.designScene(title, brief: request, progress: progress)
+                    } accept: { [desk] in
+                        if let scene = desk.show.scenes.last(where: { $0.name == title }) { desk.select(scene.id) }
+                    }
+                } else { desk.addScene(BroadcastScene(name: title)) }
             }
             dismiss()
         } content: {
             TextField("Scene name", text: $name)
+            if canDesign {
+                Section {
+                    TextField("Description", text: $brief,
+                              prompt: Text("A starting soon screen with drifting stars and a five-minute countdown."), axis: .vertical)
+                        .lineLimit(3...5)
+                } footer: {
+                    Text("Optional. The agent draws the scene as elements you can edit. It keeps the audio of the current scene.")
+                }
+            }
             if duplicate { Text("Choose a unique name so the director can identify this scene.").foregroundStyle(.orange) }
         }
         .onAppear {
@@ -105,6 +140,7 @@ private struct SceneForm: View {
 private struct SourceForm: View {
     let desk: BroadcastDesk
     let original: BroadcastSource?
+    var suggested: BroadcastSourceKind?
     @Environment(\.dismiss) private var dismiss
     @State private var kind: BroadcastSourceKind?
     @State private var options: [RecordingSource] = []
@@ -127,7 +163,7 @@ private struct SourceForm: View {
                  height: 365, enabled: !loading && !defaultName.isEmpty && desk.preparing == nil, apply: add) {
             Picker("Source type", selection: $kind) {
                 Text("Choose a source").tag(nil as BroadcastSourceKind?)
-                ForEach(BroadcastSourceKind.allCases.filter { $0 != .animation }, id: \.self) { type in
+                ForEach(BroadcastSourceKind.allCases.filter { !$0.isGraphic }, id: \.self) { type in
                     Label(type.title, systemImage: type.icon).tag(Optional(type))
                 }
             }
@@ -174,7 +210,7 @@ private struct SourceForm: View {
         }
         .overlay { if loading { ProgressView().padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10)) } }
         .onAppear {
-            kind = original?.kind
+            kind = original?.kind ?? suggested
             if original?.kind == .webRTC { endpoint = original?.locator ?? "" }
         }
         .task(id: refresh) {
@@ -203,7 +239,7 @@ private struct SourceForm: View {
         guard let kind else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         var source = BroadcastSource(name: trimmed.isEmpty ? defaultName : trimmed, kind: kind, locator: kind == .webRTC ? endpoint : device)
-        source.preserveAspectRatio = [.uvc, .webRTC].contains(kind) ? true : original?.preserveAspectRatio
+        source.preserveAspectRatio = kind.isCamera ? true : original?.preserveAspectRatio
         if let original {
             source.frame = original.frame
             source.crop = original.crop
@@ -213,14 +249,16 @@ private struct SourceForm: View {
             source.exit = original.exit
             source.transitionDuration = original.transitionDuration
             source.volume = original.volume
+            source.opacity = original.opacity
+            source.rotation = original.rotation
             source.isVisible = original.isVisible
-        } else if [.camera, .uvc, .webRTC].contains(kind) && desk.edited.sources.contains(where: { !$0.kind.isAudio }) {
+        } else if kind.isCamera && desk.edited.sources.contains(where: { !$0.kind.isAudio }) {
             source.frame = CGRect(x: 0.71, y: 0.69, width: 0.26, height: 0.26)
         }
         if let file {
             let sceneID = desk.selection
             let storage = desk.document.storage
-            desk.prepare(name: "Importing \(source.name)…") { _ in
+            desk.prepare(name: "Importing \(source.name)…") { _ -> BroadcastSource in
                 source.locator = try await Task.detached(priority: .userInitiated) {
                     try storage.copyFile(from: file, kind: .imported, fallbackExtension: kind == .image ? "png" : "mov")
                 }.value
@@ -240,7 +278,7 @@ private struct GraphicForm: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var brief = ""
-    private enum Kind { case remotion, animatedTitle, png }
+    private enum Kind { case remotion, animatedTitle, title }
     @State private var kind = Kind.remotion
 
     var body: some View {
@@ -248,23 +286,20 @@ private struct GraphicForm: View {
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let request = brief.trimmingCharacters(in: .whitespacesAndNewlines)
         let agent = desk.director.agent
-        let canDraw = agent?.isEnabled == true && (1...2400).contains(request.count)
+        let canDraw = agent?.canDraw == true && (1...2400).contains(request.count)
         let valid = (1...80).contains(title.count) && (!custom || canDraw)
         DeskForm(title: "Prepare Graphic", action: "Prepare", height: custom ? 402 : 295,
                  enabled: valid && desk.preparing == nil) {
-            desk.prepare(name: "Preparing \(title)…") { [document = desk.document, kind] progress in
-                if kind == .remotion {
-                    return try await BroadcastGraphics.generate(title, style: .remotion(brief: request), agent: agent,
-                                                                in: document, progress: progress)
-                }
+            desk.prepare(name: "Preparing \(title)…") { [desk, document = desk.document, kind] progress in
+                if kind == .remotion { return try await desk.draw(title, style: .remotion(brief: request), progress: progress) }
                 return try await BroadcastGraphics.prepare(title, animated: kind == .animatedTitle, in: document, progress: progress)
             } accept: { [desk] item in desk.stage(item, select: true) }
             dismiss()
         } content: {
             Picker("Graphic", selection: $kind) {
-                Text("Remotion").tag(Kind.remotion)
+                Text("Designed").tag(Kind.remotion)
                 Text("Animated Title").tag(Kind.animatedTitle)
-                Text("Transparent PNG").tag(Kind.png)
+                Text("Title").tag(Kind.title)
             }.pickerStyle(.segmented).labelsHidden()
             if custom {
                 Section {
@@ -279,10 +314,11 @@ private struct GraphicForm: View {
                             .accessibilityIdentifier("broadcast.graphic.brief")
                     }
                 } footer: {
-                    if let agent, agent.isEnabled {
-                        Text("\(agent.label) writes the animation. MotionSwift renders it locally for preview before you go on air.")
+                    if let artist = agent?.artist {
+                        Text("\(artist) writes the graphic and MotionSwift draws it live. You can edit its text and elements afterwards.")
+                        if let app = desk.openApps.last { Text("It can follow the live results of “\(app.title)”.") }
                     } else {
-                        Text("Choose an agent in Director Settings to draw a Remotion graphic.")
+                        Text("Choose an agent in Director Settings to draw graphics.")
                     }
                 }
                 if title.count > 80 || request.count > 2400 {
@@ -299,19 +335,23 @@ private struct GraphicForm: View {
 
 struct RectFields: View {
     @Binding var rect: CGRect
+    /// Layers may leave the canvas. A crop or a text position may not.
+    var staysInside = false
 
     var body: some View {
         Grid(horizontalSpacing: 16, verticalSpacing: 10) {
             GridRow {
-                field("Left", \.origin.x, 0...(1 - rect.width))
-                field("Top", \.origin.y, 0...(1 - rect.height))
+                field("Left", \.origin.x, staysInside ? 0...(1 - rect.width) : -reach...reach)
+                field("Top", \.origin.y, staysInside ? 0...(1 - rect.height) : -reach...reach)
             }
             GridRow {
-                field("Width", \.size.width, 0.025...max(0.025, 1 - rect.minX))
-                field("Height", \.size.height, 0.025...max(0.025, 1 - rect.minY))
+                field("Width", \.size.width, 0.025...(staysInside ? max(0.025, 1 - rect.minX) : reach))
+                field("Height", \.size.height, 0.025...(staysInside ? max(0.025, 1 - rect.minY) : reach))
             }
         }
     }
+
+    private var reach: CGFloat { BroadcastSource.reach }
 
     private func field(_ title: String, _ path: WritableKeyPath<CGRect, CGFloat>,
                        _ range: ClosedRange<CGFloat>) -> some View {
@@ -326,6 +366,89 @@ struct RectFields: View {
             Text("%").foregroundStyle(.secondary)
             Stepper(title, value: value, in: (range.lowerBound * 100)...(range.upperBound * 100))
                 .labelsHidden()
+        }
+    }
+}
+
+/// Describes a change in words. The agent rewrites the same graphic.
+private struct RedrawForm: View {
+    let desk: BroadcastDesk
+    let graphic: BroadcastSource
+    @Environment(\.dismiss) private var dismiss
+    @State private var change = ""
+
+    var body: some View {
+        let request = change.trimmingCharacters(in: .whitespacesAndNewlines)
+        DeskForm(title: DeskSheet.redraw(graphic).id, action: "Change", height: 300,
+                 enabled: (1...2400).contains(request.count) && desk.preparing == nil) {
+            desk.prepare(name: "Changing \(graphic.name)…") { [desk] progress in
+                try await desk.redraw(graphic.name, change: request, progress: progress)
+            } accept: { [desk] id in desk.chooseLayer(id, staged: true) }
+            dismiss()
+        } content: {
+            Section {
+                TextField("Change", text: $change, prompt: Text("Make the ring blue and count down from ten."), axis: .vertical)
+                    .lineLimit(4...6)
+            } header: { Text(graphic.name) } footer: {
+                Text("If the graphic is on air, it stays as it is until you choose Update.")
+            }
+        }
+    }
+}
+
+private struct CombineForm: View {
+    let desk: BroadcastDesk
+    @Environment(\.dismiss) private var dismiss
+    @State private var chosen: Set<UUID> = []
+    @State private var name = ""
+
+    var body: some View {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        DeskForm(title: DeskSheet.combine.id, action: "Combine", height: 440,
+                 enabled: chosen.count > 1 && title.count <= 80) {
+            desk.combine(chosen, named: title.isEmpty ? String(localized: "Combined graphic") : title)
+            dismiss()
+        } content: {
+            Section {
+                TextField("Name", text: $name, prompt: Text("Combined graphic"))
+            }
+            Section {
+                ForEach(desk.show.staged) { item in
+                    Toggle(isOn: Binding(get: { chosen.contains(item.id) }, set: {
+                        if $0 { chosen.insert(item.id) } else { chosen.remove(item.id) }
+                    })) { Label(item.name, systemImage: item.kind.icon).lineLimit(1) }
+                }
+            } header: { Text("Graphics") } footer: {
+                Text("They are shown, moved and hidden as one. You can still edit each design, or separate them again.")
+            }
+        }
+        .onAppear { chosen = Set(desk.previewGraphics.count > 1 ? desk.previewGraphics : desk.show.staged.map(\.id)) }
+    }
+}
+
+private struct LiveAppForm: View {
+    let desk: BroadcastDesk
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = LiveAppFields.Draft()
+
+    var body: some View {
+        DeskForm(title: DeskSheet.newApp.id, action: "Create", height: 460, enabled: draft.isReady && desk.preparing == nil) {
+            desk.prepare(name: "Preparing \(draft.name)…") { [desk, draft] progress in
+                guard draft.custom else {
+                    guard let vote = draft.vote else { throw CancellationError() }
+                    return try await desk.publish(vote)
+                }
+                let page = try await LiveAppDesign.generate(draft.name, brief: draft.brief, agent: desk.director.agent, progress: progress)
+                try Task.checkCancellation()
+                progress(String(localized: "Publishing page…"))
+                return try await desk.publish(page)
+            } accept: { [desk] (graphics: [UUID]) in
+                for id in graphics { desk.chooseLayer(id, staged: true) }
+            }
+            dismiss()
+        } content: {
+            LiveAppFields(draft: $draft, canDesign: desk.director.agent?.canDraw == true)
+            Text("Anyone with the link can answer. No account is needed.").foregroundStyle(.secondary)
         }
     }
 }
@@ -350,14 +473,36 @@ private struct LayerForm: View {
                 }
             } else {
                 Section("Placement") {
+                    BroadcastLayerAppearance(layer: $layer)
                     RectFields(rect: $layer.frame)
                     Button("Fill canvas") { layer.frame = BroadcastSource.full }
                 }
-                Section("Crop") {
-                    RectFields(rect: $layer.crop)
-                    Button("Reset crop") { layer.crop = BroadcastSource.full }
+                if layer.layers != nil {
+                    Section {
+                        ForEach(Binding(get: { layer.layers ?? [] }, set: { layer.layers = $0 })) { $part in
+                            NavigationLink {
+                                Form {
+                                    TextField("Name", text: $part.name)
+                                    Toggle("Visible", isOn: $part.isVisible)
+                                    Section("Placement") {
+                                        BroadcastLayerAppearance(layer: $part)
+                                        RectFields(rect: $part.frame)
+                                    }
+                                }.formStyle(.grouped).navigationTitle(part.name)
+                            } label: { Label(part.name, systemImage: part.isVisible ? part.kind.icon : "eye.slash") }
+                        }
+                        .onMove { layer.layers?.move(fromOffsets: $0, toOffset: $1) }
+                    } header: { Text("Elements") } footer: { Text("The last element is in front. Drag to change the order.") }
+                } else {
+                    Section("Crop") {
+                        RectFields(rect: $layer.crop, staysInside: true)
+                        Button("Reset crop") { layer.crop = BroadcastSource.full }
+                    }
                 }
                 Section("Motion") {
+                    if layer.kind == .motion {
+                        Toggle("Repeat", isOn: Binding(get: { layer.loops == true }, set: { layer.loops = $0 ? true : nil }))
+                    }
                     Toggle("Move to a second position", isOn: Binding(
                         get: { layer.endFrame != nil },
                         set: { layer.endFrame = $0 ? layer.frame : nil }

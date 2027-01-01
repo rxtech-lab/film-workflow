@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class BroadcastUITests: XCTestCase {
-    func testPreviewTakeShowAndDismiss() throws {
+    func testPreviewLayersAndTake() throws {
         continueAfterFailure = false
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -22,14 +22,15 @@ final class BroadcastUITests: XCTestCase {
         take.click()
         app.buttons["Close-up"].click()
         app.buttons["broadcast.graphic.preview"].click()
-        let show = app.buttons["Show on air"]
-        XCTAssertTrue(show.wait(for: \.isEnabled, toEqual: true, timeout: 5))
         let window = app.windows.firstMatch
+        XCTAssertTrue(app.buttons["Clear Preview"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Show on air"].exists)
         capture(window, "Broadcast desk")
-        show.click()
-        XCTAssertTrue(app.buttons["Dismiss"].waitForExistence(timeout: 5))
-        app.buttons["Dismiss"].click()
-        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        take.click()
+        app.buttons["broadcast.graphic.preview"].click()
+        XCTAssertTrue(app.staticTexts["Unpublished edits"].waitForExistence(timeout: 5))
+        take.click()
+        XCTAssertTrue(app.staticTexts["Unpublished edits"].waitForNonExistence(timeout: 5))
         app.buttons["Outputs…"].click()
         XCTAssertTrue(app.buttons["Start"].waitForExistence(timeout: 5))
         capture(window, "Broadcast outputs")
