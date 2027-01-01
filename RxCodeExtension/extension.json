@@ -1,0 +1,53 @@
+{
+  "id": "app.rxlab.extensions.flowcycut",
+  "name": "FlowcyCut",
+  "version": "1.0.0",
+  "pluginAPI": "2.1",
+  "readme": "README.md",
+  "architectures": [
+    "arm64"
+  ],
+  "minimumMacOSVersion": "26.2",
+  "permissions": [
+    {
+      "id": "plan.read"
+    },
+    {
+      "id": "plan.assets"
+    },
+    {
+      "id": "agents.discover"
+    },
+    {
+      "id": "agents.run.planVideo"
+    },
+    {
+      "id": "ui.modelPicker"
+    },
+    {
+      "id": "flowcy.models"
+    },
+    {
+      "id": "flowcy.speech.generate"
+    }
+  ],
+  "contributes": {
+    "planSections": [
+      {
+        "id": "plan-video",
+        "title": "Plan Video",
+        "icon": "film",
+        "handler": "planVideo",
+        "requiredPermissions": [
+          "plan.read",
+          "plan.assets",
+          "agents.discover",
+          "agents.run.planVideo",
+          "ui.modelPicker",
+          "flowcy.models",
+          "flowcy.speech.generate"
+        ]
+      }
+    ]
+  }
+}

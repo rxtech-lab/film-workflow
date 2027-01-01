@@ -79,19 +79,19 @@ enum BackendSpeechClient {
         return GeminiTTSResponse(audioData: data, mimeType: response.mimeType)
     }
 
-    static func generateAzureSample(voiceName: String, text: String) async throws -> Data {
+    static func generateAzureSample(voiceName: String, text: String, language: String = "en-US", key: String? = nil) async throws -> Data {
         let escaped = text
             .replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
         let ssml = """
-            <speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>\
+            <speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='\(language)'>\
             <voice name='\(voiceName)'>\(escaped)</voice></speak>
             """
         let response: Response = try await BackendClient.flowcy.post(
             "api/v1/ai/speech",
             body: AzureRequest(ssml: ssml, format: AzureAudioFormat.mp3.header),
-            idempotencyKey: "speech-preview:azure:\(UUID().uuidString)"
+            idempotencyKey: key ?? "speech-preview:azure:\(UUID().uuidString)"
         )
         guard let data = Data(base64Encoded: response.audioBase64) else {
             throw AzureTTSError.invalidResponse
@@ -112,5 +112,28 @@ enum BackendSpeechClient {
             throw GeminiTTSError.invalidResponse
         }
         return data
+    }
+}
+
+struct NativeFilmFlowcyProvider: FilmFlowcyProviding {
+    func availableModels() async throws -> [String] {
+        try await BackendModelCatalog.shared.models().filter { $0.capability == "speech" }.map(\.id)
+    }
+
+    func availableVoices(language: String) async throws -> [String] {
+        let voices: [AzureVoice] = try await BackendClient.flowcy.get(
+            "api/v1/ai/voices", query: [URLQueryItem(name: "provider", value: "azure")]
+        )
+        return voices.filter { $0.locale == language }.map(\.shortName)
+    }
+
+    func generateSpeech(_ request: FilmSpeechRequest) async throws -> FilmAudioResource {
+        guard try await availableVoices(language: request.language).contains(request.voice) else {
+            throw AzureTTSError.invalidResponse
+        }
+        return try await .audio(BackendSpeechClient.generateAzureSample(
+            voiceName: request.voice, text: request.text, language: request.language,
+            key: "speech:azure:\(request.job.uuidString):\(request.scene)"
+        ))
     }
 }

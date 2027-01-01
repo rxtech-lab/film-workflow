@@ -1,0 +1,87 @@
+{
+  "originHash" : "d800716cebadfbfedc685832fe8b38fa5667afd7e440c98577fa7bd70aac89c2",
+  "pins" : [
+    {
+      "identity" : "h",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rarestype/h",
+      "state" : {
+        "revision" : "aa3626829160917d4378330617971977cbd78f5b",
+        "version" : "1.0.1"
+      }
+    },
+    {
+      "identity" : "libwebp-xcode",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SDWebImage/libwebp-Xcode",
+      "state" : {
+        "revision" : "2b5256c29ff4e20f2a0d5ee863b62b1a22144434",
+        "version" : "1.6.0"
+      }
+    },
+    {
+      "identity" : "rxagentsdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rxtech-lab/RxAgentSDK.git",
+      "state" : {
+        "revision" : "6d6f649c99fb86815d0cc608c9f60f60a8c482f8",
+        "version" : "1.11.2"
+      }
+    },
+    {
+      "identity" : "rxattachmentfield",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rxtech-lab/RxAttachmentField.git",
+      "state" : {
+        "revision" : "ffddf10eba1a8c7295bcfbf8dcd03588aac666ba",
+        "version" : "0.1.1"
+      }
+    },
+    {
+      "identity" : "rxmobilebridge",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/rxtech-lab/RxMobileBridge.git",
+      "state" : {
+        "revision" : "eeb40622386fb9c42f1507b518fdbe725713e337",
+        "version" : "0.1.2"
+      }
+    },
+    {
+      "identity" : "swift-argument-parser",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-argument-parser",
+      "state" : {
+        "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+        "version" : "1.8.2"
+      }
+    },
+    {
+      "identity" : "swift-png",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tayloraswift/swift-png",
+      "state" : {
+        "revision" : "db176f681dee9ce5de91d43b6d736a7628a21d86",
+        "version" : "4.5.4"
+      }
+    },
+    {
+      "identity" : "swiftterm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/migueldeicaza/SwiftTerm.git",
+      "state" : {
+        "revision" : "4f6daccd1c63da27deac354d112472d3299627a1",
+        "version" : "1.99.8"
+      }
+    },
+    {
+      "identity" : "webrtc",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/stasel/WebRTC",
+      "state" : {
+        "revision" : "3cc466ea040e5dcd1344697bf211dc4c079d1a0c",
+        "version" : "156.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}
