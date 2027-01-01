@@ -1,6 +1,3 @@
-#if os(macOS)
-import FilmCoreProtocol
-#endif
 import CoreGraphics
 import CoreText
 import Foundation
@@ -8,125 +5,232 @@ import ImageIO
 import SwiftData
 import UniformTypeIdentifiers
 
+/// Creates the graphics of a show. Each one is a MotionSwift composition saved in the
+/// project: the desk draws it live, and the operator or the agent can keep editing it.
 enum BroadcastGraphics {
-    #if os(iOS)
-    static func prepare(_ text: String, animated: Bool, in document: ProjectDocument) async throws -> BroadcastSource {
+    typealias Progress = @MainActor (String) -> Void
+    static let plate = CGSize(width: 960, height: 240)
+    static let canvas = CGSize(width: BroadcastFrame.width, height: BroadcastFrame.height)
+
+    static func prepare(_ text: String, animated: Bool, in document: ProjectDocument,
+                        progress: @escaping Progress = { _ in }) async throws -> BroadcastSource {
         let title = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
         guard !title.isEmpty else { throw CocoaError(.fileWriteInvalidFileName) }
-        let png = try await Task.detached(priority: .userInitiated) { try namePlate(title) }.value
-        try Task.checkCancellation()
-        let path = try document.storage.saveImage(png, fileExtension: "png")
-        return BroadcastSource(name: title, kind: .image, locator: path, frame: BroadcastSource.lowerThird,
-                               entry: animated ? .slide : .fade, exit: .fade)
+        progress(String(localized: "Preparing graphic…"))
+        var graphic = try await store(title, source: BroadcastTemplates.title(title, animated: animated),
+                                      frames: BroadcastFrame.fps * 3, size: plate, in: document)
+        graphic.entry = animated ? .none : .slide
+        return graphic
     }
-    #else
-    static func generate(_ name: String, style: BroadcastGraphicStyle, agent: DirectorAgent?, in document: ProjectDocument,
-                         progress: @escaping @MainActor (RenderProgress) -> Void = { _ in }) async throws -> BroadcastSource {
+
+    /// The results and the QR code of an audience app, ready to show together.
+    static func audience(_ app: LiveApp, in document: ProjectDocument) async throws -> (results: BroadcastSource, code: BroadcastSource) {
+        let results = try await store(String((String(localized: "Results") + " · " + app.title).prefix(80)),
+                                      source: BroadcastTemplates.results(app), frames: BroadcastFrame.fps * 2,
+                                      size: canvas, app: app, in: document)
+        do {
+            let code = try await store(String((String(localized: "QR code") + " · " + app.title).prefix(80)),
+                                       source: BroadcastTemplates.code(app), frames: BroadcastFrame.fps,
+                                       size: canvas, in: document)
+            return (results, code)
+        } catch {
+            discard(results, in: document)
+            throw error
+        }
+    }
+
+    // MARK: - Files
+
+    static func folder(of source: BroadcastSource, in document: ProjectDocument) -> URL {
+        document.storage.packageURL.appending(path: source.locator, directoryHint: .isDirectory)
+    }
+
+    static func project(of source: BroadcastSource, in document: ProjectDocument) -> RemotionProject? {
+        guard source.kind == .motion, let id = UUID(uuidString: (source.locator as NSString).lastPathComponent) else { return nil }
+        return try? document.container.mainContext
+            .fetch(FetchDescriptor<RemotionProject>(predicate: #Predicate { $0.id == id })).first
+    }
+
+    /// Mirrors an edited composition into the document and returns its new revision.
+    static func sync(_ source: BroadcastSource, in document: ProjectDocument) throws -> String {
+        let folder = folder(of: source, in: document)
+        if let project = project(of: source, in: document) {
+            let text = try String(contentsOf: folder.appending(path: "src/Composition.tsx"), encoding: .utf8)
+            if project.compositionSource != text {
+                project.compositionSource = text
+                project.updatedAt = Date()
+                try document.container.mainContext.save()
+            }
+        }
+        return try BroadcastSource.revision(of: folder)
+    }
+
+    static func discard(_ source: BroadcastSource, in document: ProjectDocument) {
+        guard let project = project(of: source, in: document) else { return }
+        remove(project, in: document)
+    }
+
+    private static func remove(_ project: RemotionProject, in document: ProjectDocument) {
+        let context = document.container.mainContext
+        try? FileManager.default.removeItem(at: document.storage.remotionProjectDir(id: project.id))
+        context.delete(project)
+        try? context.save()
+    }
+
+    /// Saves a composition as an ordinary project of the film and draws it once, so
+    /// nothing reaches Staged Graphics that can't be shown.
+    private static func store(_ name: String, source: String, frames: Int, size: CGSize, brief: String = "",
+                              app: LiveApp? = nil, in document: ProjectDocument) async throws -> BroadcastSource {
+        let isCanvas = size == canvas
+        let context = document.container.mainContext
+        let project = RemotionProject(name: name)
+        project.transparentBackground = true
+        project.prompt = brief
+        project.compositionWidth = Int(size.width)
+        project.compositionHeight = Int(size.height)
+        project.compositionFps = BroadcastFrame.fps
+        project.durationSeconds = Double(frames) / Double(BroadcastFrame.fps)
+        project.compositionSource = source
+        context.insert(project)
+        do {
+            let folder = document.storage.remotionProjectDir(id: project.id)
+            try RemotionRuntime.scaffold(at: folder, includeComposition: false)
+            try source.write(to: folder.appending(path: "src/Composition.tsx"), atomically: true, encoding: .utf8)
+            try await check(folder, app: app)
+            try Task.checkCancellation()
+            try context.save()
+            return BroadcastSource(name: name, kind: .motion, locator: "Remotion/\(project.id.uuidString)",
+                                   frame: isCanvas ? BroadcastSource.full : BroadcastSource.lowerThird,
+                                   exit: .fade, usesCanvasPlacement: isCanvas,
+                                   revision: try BroadcastSource.revision(of: folder), liveApp: app?.code)
+        } catch {
+            remove(project, in: document)
+            throw error
+        }
+    }
+
+    /// Compiles the composition and draws frames across its whole length: before any
+    /// answers arrive, and again with a full set of results.
+    private static func check(_ folder: URL, app: LiveApp?) async throws {
+        do {
+            let motion = try await BroadcastMotion(folder: folder)
+            try await motion.check(live: app?.empty)
+            if let app { try await motion.check(live: app.sample) }
+        } catch {
+            try Task.checkCancellation()
+            throw DirectorComposition.Invalid(message: diagnostic(error, in: folder))
+        }
+    }
+
+    /// One line without local paths. It may be sent to the agent to fix.
+    private static func diagnostic(_ error: Error, in folder: URL) -> String {
+        var text = String(describing: error)
+        for path in [folder.path, folder.resolvingSymlinksInPath().path, NSHomeDirectory()] {
+            text = text.replacingOccurrences(of: path, with: "")
+        }
+        text = text.replacingOccurrences(of: #"(file://)?(/[\w.@~%+-]+){3,}/?"#, with: "", options: .regularExpression)
+        let line = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        return line.isEmpty ? String(localized: "The graphic couldn’t be drawn.") : String(line.prefix(350))
+    }
+
+    // MARK: - Agent
+
+    #if os(macOS)
+    /// - Parameter app: An audience app the design may follow.
+    static func generate(_ name: String, style: BroadcastGraphicStyle, agent: DirectorAgent?, app: LiveApp? = nil, sketch: BroadcastSketch? = nil,
+                         in document: ProjectDocument, progress: @escaping Progress = { _ in }) async throws -> BroadcastSource {
         let brief: String
         switch style {
         case .title:
             return try await prepare(name, animated: false, in: document, progress: progress)
         case .animatedTitle:
-            guard agent?.isEnabled == true else {
+            // With an on-device director, a name should appear at once and cost nothing.
+            guard let agent, agent.canDraw, !agent.listensOnDevice else {
                 return try await prepare(name, animated: true, in: document, progress: progress)
             }
             brief = "Design an animated speaker introduction in the lower third. Exact name: \(name)"
         case .remotion(let request):
             brief = request
         }
-        guard let agent, agent.isEnabled else {
-            throw DirectorAgent.Failure(message: String(localized: "Choose an agent in Director Settings to draw a Remotion graphic."))
+        return try await design("Visual brief:\n" + brief, size: canvas, app: app, agent: agent, sketch: sketch, progress: progress) { design in
+            try await store(name, source: design.source, frames: design.frames, size: canvas, brief: brief,
+                            app: design.followsData ? app : nil, in: document)
         }
+    }
 
-        // Retry an invalid composition once. Provider, cancellation, storage
-        // and session failures must not start another generation.
-        var prompt = "Visual brief:\n" + brief
+    /// Changes a staged graphic in place. The previous file returns if the result can't be drawn.
+    static func redraw(_ graphic: BroadcastSource, change: String, agent: DirectorAgent?, app: LiveApp?, sketch: BroadcastSketch? = nil,
+                       in document: ProjectDocument, progress: @escaping Progress = { _ in }) async throws -> BroadcastSource {
+        let folder = folder(of: graphic, in: document)
+        let file = folder.appending(path: "src/Composition.tsx")
+        let previous = try String(contentsOf: file, encoding: .utf8)
+        guard previous.utf8.count <= 48_000 else {
+            throw DirectorAgent.Failure(message: String(localized: "This graphic is too large for the agent. Use Edit Design instead."))
+        }
+        let project = project(of: graphic, in: document)
+        let size = project.map { CGSize(width: $0.compositionWidth, height: $0.compositionHeight) } ?? canvas
+        let prompt = """
+            Change this graphic and return the entire file. Keep everything that wasn't mentioned.
+            Requested change:
+            \(change)
+
+            Current file:
+            \(previous)
+            """
+        return try await design(prompt, size: size, app: app, agent: agent, sketch: sketch, progress: progress) { design in
+            // The editor may have saved while the agent was writing.
+            guard try String(contentsOf: file, encoding: .utf8) == previous else {
+                throw DirectorAgent.Failure(message: String(localized: "The graphic was edited in the meantime. Ask again."))
+            }
+            let follows = design.followsData ? app : nil
+            do {
+                try design.source.write(to: file, atomically: true, encoding: .utf8)
+                try await check(folder, app: follows)
+                try Task.checkCancellation()
+                var changed = graphic
+                changed.revision = try sync(graphic, in: document)
+                changed.liveApp = follows?.code
+                project?.durationSeconds = Double(design.frames) / Double(BroadcastFrame.fps)
+                return changed
+            } catch {
+                try? previous.write(to: file, atomically: true, encoding: .utf8)
+                throw error
+            }
+        }
+    }
+
+    /// Asks for a file and lets the agent correct it once. Provider, cancellation,
+    /// storage and session failures must not start another generation.
+    private static func design(_ request: String, size: CGSize, app: LiveApp?, agent: DirectorAgent?, sketch: BroadcastSketch?,
+                               progress: @escaping Progress,
+                               accept: (DirectorComposition) async throws -> BroadcastSource) async throws -> BroadcastSource {
+        guard let agent, agent.canDraw else {
+            throw DirectorAgent.Failure(message: String(localized: "Choose an agent in Director Settings to draw graphics."))
+        }
+        var prompt = request
         let configuration = agent.configurationID
         var retry = false
         while true {
             guard configuration == agent.configurationID else { throw CancellationError() }
-            let phase = retry ? String(localized: "Correcting graphic") : String(localized: "Writing graphic")
-            progress(.init(stage: .starting, detail: phase))
-            var reported = 0
-            let answer = try await agent.complete(instructions: DirectorComposition.instructions, prompt: prompt,
-                                                  timeout: .seconds(120), maximumDuration: .seconds(480)) { bytes in
-                // Avoid redrawing the desk for every token.
-                guard reported == 0 || bytes - reported >= 256 else { return }
-                reported = bytes
-                let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
-                progress(.init(stage: .starting, detail: "\(phase) · \(size)"))
-            }
+            let answer = try await agent.write(instructions: DirectorComposition.instructions(size: size, app: app), prompt: prompt,
+                                               phase: retry ? String(localized: "Correcting graphic") : String(localized: "Writing graphic"),
+                                               onText: { sketch?.write($0) }, progress: progress)
             do {
-                progress(.init(stage: .starting, detail: String(localized: "Checking graphic…")))
-                let design = try await DirectorComposition.read(answer)
+                progress(String(localized: "Checking graphic…"))
+                let design = try await DirectorComposition.read(answer, size: size)
                 try Task.checkCancellation()
-                return try await render(name, source: design.source, frames: design.frames, brief: brief,
-                                        in: document, progress: progress)
-            } catch {
+                return try await accept(design)
+            } catch let invalid as DirectorComposition.Invalid {
                 try Task.checkCancellation()
-                guard !retry else { throw error }
-                let problem: String
-                if let invalid = error as? DirectorComposition.Invalid {
-                    problem = invalid.message
-                } else if let rpc = error as? RPCError, rpc.code == -32603,
-                          let diagnostic = rpc.message.range(of: #"error TS\d+|ms/[\w-]+|JavaScript: (?:\w*Error):"#, options: .regularExpression) {
-                    // Do not send local project paths or the full compiler log to a provider.
-                    let line = rpc.message[diagnostic.lowerBound...].prefix(while: { !$0.isNewline }).prefix(350)
-                    problem = line.contains("/") ? String(rpc.message[diagnostic]) : String(line)
-                } else { throw error }
+                guard !retry else { throw invalid }
                 retry = true
-                prompt += "\nMotionSwift rejected the previous file. \(problem)\nFix it and return the entire file.\n\(answer.prefix(16000))"
+                prompt += "\nMotionSwift rejected the previous file. \(invalid.message)\nFix it and return the entire file.\n\(answer.prefix(16000))"
             }
-        }
-    }
-
-    static func prepare(_ text: String, animated: Bool, in document: ProjectDocument,
-                        progress: @escaping @MainActor (RenderProgress) -> Void = { _ in }) async throws -> BroadcastSource {
-        let title = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
-        guard !title.isEmpty else { throw CocoaError(.fileWriteInvalidFileName) }
-        if animated {
-            return try await render(title, source: composition(title: title), frames: BroadcastFrame.fps, brief: nil,
-                                    in: document, progress: progress)
-        }
-        let png = try await Task.detached(priority: .userInitiated) { try namePlate(title) }.value
-        try Task.checkCancellation()
-        let path = try document.storage.saveImage(png, fileExtension: "png")
-        return BroadcastSource(name: title, kind: .image, locator: path, frame: BroadcastSource.lowerThird,
-                               entry: .slide, exit: .fade)
-    }
-
-    private static func render(_ name: String, source: String, frames: Int, brief: String?, in document: ProjectDocument,
-                               progress: @escaping @MainActor (RenderProgress) -> Void) async throws -> BroadcastSource {
-        let canvas = brief != nil
-        let context = document.container.mainContext
-        let project = RemotionProject(name: name)
-        project.transparentBackground = true
-        project.prompt = brief ?? ""
-        project.compositionWidth = canvas ? BroadcastFrame.width : 960
-        project.compositionHeight = canvas ? BroadcastFrame.height : 240
-        project.compositionFps = BroadcastFrame.fps
-        project.durationSeconds = Double(frames) / Double(project.compositionFps)
-        project.compositionSource = source
-        context.insert(project)
-        do {
-            try RemotionCodeBuilder.writeComposition(project: project, source: source)
-            let movie = try await RemotionRenderService.ensureRender(
-                project: project, width: project.compositionWidth, height: project.compositionHeight,
-                fps: project.compositionFps, context: context, preserveAlpha: true, onProgress: progress
-            )
-            try Task.checkCancellation()
-            return BroadcastSource(name: name, kind: .animation, locator: movie.filePath,
-                                   frame: canvas ? BroadcastSource.full : BroadcastSource.lowerThird,
-                                   exit: .fade, usesCanvasPlacement: canvas)
-        } catch {
-            RemotionProjectService.delete(project, context: context)
-            try? context.save()
-            throw error
         }
     }
     #endif
 
-    // Local, deterministic alpha output. The spoken name never goes to an image provider.
+    // A still picture for the UI test fixture, which must not depend on the renderer.
     nonisolated static func namePlate(_ title: String) throws -> Data {
         let data = NSMutableData()
         guard let context = CGContext(data: nil, width: 960, height: 240, bitsPerComponent: 8,
@@ -155,32 +259,5 @@ enum BroadcastGraphics {
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
         return data as Data
-    }
-
-    private static func composition(title: String) throws -> String {
-        // Encode the title as a JS string literal, never as JSX markup.
-        let value = String(decoding: try JSONEncoder().encode(title), as: UTF8.self)
-        let font = min(84, max(10, 820 / max(1, title.count)))
-        return """
-        import React from 'react';
-        import { AbsoluteFill, useCurrentFrame, interpolate } from 'remotion';
-        export const COMPOSITION_FPS = 30;
-        export const COMPOSITION_DURATION_IN_FRAMES = 30;
-        export const COMPOSITION_WIDTH = 960;
-        export const COMPOSITION_HEIGHT = 240;
-        export const MyComposition = () => {
-          const frame = useCurrentFrame();
-          const x = interpolate(frame, [0, 14, 21], [-960, 22, 10], { extrapolateRight: 'clamp' });
-          const reveal = interpolate(frame, [9, 23], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-          return <AbsoluteFill>
-            <div style={{position:'absolute', left:x, top:20, width:940, height:200, borderRadius:28,
-                         backgroundColor:'rgba(9,15,33,0.93)'}}>
-              <div style={{position:'absolute', left:38, top:49, width:10, height:102, backgroundColor:'#3de0d4'}} />
-              <div style={{position:'absolute', left:84, top:0, lineHeight:'200px', fontSize:\(font),
-                           fontWeight:700, color:'white', fontFamily:'Helvetica Neue', opacity:reveal}}>{\(value)}</div>
-            </div>
-          </AbsoluteFill>;
-        };
-        """
     }
 }

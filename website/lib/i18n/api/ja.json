@@ -158,5 +158,19 @@
   "social.youtube.category.26": "ハウツーとスタイル",
   "social.youtube.category.27": "教育",
   "social.youtube.category.28": "科学と技術",
-  "social.youtube.category.29": "非営利団体と社会活動"
+  "social.youtube.category.29": "非営利団体と社会活動",
+  "error.live.notFound": "このページは存在しません。",
+  "error.live.closed": "回答の受付は終了しました。",
+  "error.live.full": "このページの回答数が上限に達しました。",
+  "error.live.tooMany": "視聴者アプリが多すぎます。先に1つ削除してください。",
+  "error.live.requestFailed": "回答を保存できませんでした。もう一度お試しください。",
+  "live.submit": "送信",
+  "live.saving": "保存中…",
+  "live.saved": "保存しました。回答は変更できます。",
+  "live.closed": "回答の受付は終了しました。ご参加ありがとうございました！",
+  "live.results": "リアルタイム結果",
+  "live.people": "{count}人",
+  "live.message": "メッセージ",
+  "live.average": "5点中{value}",
+  "live.footer": "配信者がFlowcyCutで作成しました。パスワードや支払い情報を入力しないでください。"
 }

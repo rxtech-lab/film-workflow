@@ -4,29 +4,37 @@ import Foundation
 
 @MainActor final class BroadcastEngine {
     typealias Preview = @MainActor @Sendable (CGImage, CGImage) -> Void
+    typealias Levels = @MainActor @Sendable (BroadcastPeaks, Double) -> Void
     private let package: URL
     private let onFrame: @Sendable (BroadcastFrame) -> Void
     private let onPreview: Preview
+    private let onLevels: Levels
     private let onIssues: @MainActor @Sendable ([UUID: String]) -> Void
     private var captures: [BroadcastInputKey: BroadcastCapture] = [:]
     private var program = BroadcastScene(name: "")
     private var preview = BroadcastScene(name: "")
     private var standby: [BroadcastSource] = []
-    private var sources: [BroadcastSource] { (program.sources + preview.sources + standby).filter(\.isVisible) }
+    /// A muted input stays connected: its meter keeps moving, and it is back the moment it is unmuted.
+    private var sources: [BroadcastSource] {
+        (program.sources + preview.sources + standby).flatMap(\.parts).filter { $0.isVisible || $0.kind.isAudio }
+    }
+    private var live: [String: LiveAppData] = [:]
     private var render: BroadcastRenderer?
 
     init(packageURL: URL, onFrame: @escaping @Sendable (BroadcastFrame) -> Void,
-         onPreview: @escaping Preview, onIssues: @escaping @MainActor @Sendable ([UUID: String]) -> Void) {
+         onPreview: @escaping Preview, onLevels: @escaping Levels = { _, _ in }, onIssues: @escaping @MainActor @Sendable ([UUID: String]) -> Void) {
         package = packageURL
         self.onFrame = onFrame
         self.onPreview = onPreview
+        self.onLevels = onLevels
         self.onIssues = onIssues
     }
 
     func start() {
         guard render == nil else { return }
-        let renderer = BroadcastRenderer(onFrame: onFrame, onPreview: onPreview)
+        let renderer = BroadcastRenderer(onFrame: onFrame, onPreview: onPreview, onLevels: onLevels)
         render = renderer
+        renderer.sketch = sketch
         renderer.start()
         reconcile()
     }
@@ -38,14 +46,33 @@ import Foundation
         reconcile()
     }
 
+    /// New results reach the graphics that follow the app on their next frame.
+    func setLive(_ data: LiveAppData?, for app: String) {
+        live[app] = data
+        for capture in captures.values where capture.input.key.liveApp == app { capture.input.live = data }
+    }
+
     func retry() { reconcile(retry: true) }
 
     // Off-screen scenes may not have a capture yet. A missing issue alone
     // does not mean that this device (or its replacement) has produced data.
     func isReady(_ source: BroadcastSource) -> Bool {
+        if source.kind == .group {
+            let parts = source.parts
+            return source.isVisible && !parts.isEmpty && parts.allSatisfy { !$0.isVisible || isReady($0) }
+        }
         guard source.isVisible, let render, let input = captures[BroadcastInputKey(source)]?.input else { return false }
         return input.isReady(at: render.presentationTime)
     }
+
+    /// The picture's own proportions, once the source has produced one.
+    func pictureSize(of source: BroadcastSource) -> CGSize? {
+        guard let render else { return nil }
+        return captures[BroadcastInputKey(source)]?.input.pictureSize(at: render.presentationTime)
+    }
+
+    /// Drawn over the preview only.
+    var sketch: BroadcastSketchPicture? { didSet { render?.sketch = sketch } }
 
     private func reconcile(retry: Bool = false) {
         guard let render else { return }
@@ -58,19 +85,24 @@ import Foundation
             let input = BroadcastInput(key: key, clock: render.clock) { [weak self] in
                 Task { @MainActor [weak self] in self?.reportIssues() }
             }
+            input.live = key.liveApp.flatMap { live[$0] }
             let capture = BroadcastCapture(input: input)
             captures[key] = capture
             capture.start(package: package)
         }
-        render.update(program: program, preview: preview, inputs: captures.mapValues(\.input))
+        render.update(program: program.flattened, preview: preview.flattened, inputs: captures.mapValues(\.input))
         reportIssues()
     }
 
     private func reportIssues() {
         guard render != nil else { return }
         var issues: [UUID: String] = [:]
-        for source in sources {
-            if let issue = captures[BroadcastInputKey(source)]?.input.problem { issues[source.id] = issue }
+        for source in program.sources + preview.sources + standby where source.isVisible {
+            for part in source.parts where part.isVisible {
+                guard let issue = captures[BroadcastInputKey(part)]?.input.problem else { continue }
+                issues[part.id] = issue
+                issues[source.id] = issue
+            }
         }
         onIssues(issues)
     }
@@ -99,15 +131,20 @@ nonisolated final class BroadcastRenderer: @unchecked Sendable {
     private let editPicture = BroadcastPicture()
     private let onFrame: @Sendable (BroadcastFrame) -> Void
     private let onPreview: BroadcastEngine.Preview
+    private let onLevels: BroadcastEngine.Levels
+    /// Peaks of the frames the monitors skipped, so a short burst is never missed. Render queue only.
+    private var peaks = BroadcastPeaks()
     private var timer: DispatchSourceTimer?
     private var pool: CVPixelBufferPool?
     private var lastTick = -1
     private let lock = NSLock()
     private var snapshot: (BroadcastScene, BroadcastScene, BroadcastPicture.Inputs)?
 
-    init(onFrame: @escaping @Sendable (BroadcastFrame) -> Void, onPreview: @escaping BroadcastEngine.Preview) {
+    init(onFrame: @escaping @Sendable (BroadcastFrame) -> Void, onPreview: @escaping BroadcastEngine.Preview,
+         onLevels: @escaping BroadcastEngine.Levels = { _, _ in }) {
         self.onFrame = onFrame
         self.onPreview = onPreview
+        self.onLevels = onLevels
         let attributes: [String: Any] = [
             kCVPixelBufferWidthKey as String: BroadcastFrame.width,
             kCVPixelBufferHeightKey as String: BroadcastFrame.height,
@@ -116,6 +153,12 @@ nonisolated final class BroadcastRenderer: @unchecked Sendable {
             kCVPixelBufferMetalCompatibilityKey as String: true
         ]
         CVPixelBufferPoolCreate(nil, nil, attributes as CFDictionary, &pool)
+    }
+
+    private var drawing: BroadcastSketchPicture?
+    var sketch: BroadcastSketchPicture? {
+        get { lock.withLock { drawing } }
+        set { lock.withLock { drawing = newValue } }
     }
 
     func update(program: BroadcastScene, preview: BroadcastScene, inputs: BroadcastPicture.Inputs) {
@@ -156,17 +199,32 @@ nonisolated final class BroadcastRenderer: @unchecked Sendable {
         }
         let frame = BroadcastFrame(video: pixel, audio: BroadcastSamples.mix(tick: tick, tracks: tracks), time: time)
         onFrame(frame)
+        var heard = BroadcastPeaks(left: BroadcastSamples.peak(frame.audio, channel: 0),
+                                   right: BroadcastSamples.peak(frame.audio, channel: 1))
+        for (key, input) in inputs where key.kind.isAudio {
+            heard.inputs[key] = input.problem == nil ? input.samples.peak(tick: tick) : 0
+        }
+        peaks.merge(heard)
         guard previewSlot.wait(timeout: .now()) == .success else { return }
+        let levels = peaks
+        peaks = BroadcastPeaks()
         monitors.async { [self] in
             autoreleasepool {
-                let edit = editPicture.compose(preview, inputs: inputs, time: time.seconds)
+                let sketch = sketch
+                var scene = preview
+                if let sketch, let replaced = sketch.replaces, sketch.isVisible {
+                    scene.sources.removeAll { $0.kind == .motion && $0.locator == replaced }
+                }
+                var edit = editPicture.compose(scene, inputs: inputs, time: time.seconds)
+                if let drawing = sketch?.image(at: time.seconds) { edit = drawing.composited(over: edit) }
                 let live = CIImage(cvPixelBuffer: frame.video, options: [.colorSpace: color])
                 guard let a = context.createCGImage(live, from: BroadcastCompositor.canvas),
                       let b = context.createCGImage(edit, from: BroadcastCompositor.canvas)
                 else { previewSlot.signal(); return }
-                Task { @MainActor [onPreview, previewSlot] in
+                Task { @MainActor [onPreview, onLevels, previewSlot] in
                     defer { previewSlot.signal() }
                     onPreview(a, b)
+                    onLevels(levels, time.seconds)
                 }
             }
         }

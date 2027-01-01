@@ -158,5 +158,19 @@
   "social.youtube.category.26": "生活時尚",
   "social.youtube.category.27": "教育",
   "social.youtube.category.28": "科學和技術",
-  "social.youtube.category.29": "公益和社會活動"
+  "social.youtube.category.29": "公益和社會活動",
+  "error.live.notFound": "此頁面已不存在。",
+  "error.live.closed": "已停止接收回答。",
+  "error.live.full": "此頁面的回答數量已達上限。",
+  "error.live.tooMany": "觀眾應用程式數量過多，請先刪除一個。",
+  "error.live.requestFailed": "無法儲存你的回答，請再試一次。",
+  "live.submit": "提交",
+  "live.saving": "正在儲存…",
+  "live.saved": "已儲存，你仍可更改回答。",
+  "live.closed": "已停止接收回答，多謝參與！",
+  "live.results": "即時結果",
+  "live.people": "{count} 人",
+  "live.message": "你的留言",
+  "live.average": "{value} / 5",
+  "live.footer": "由主播使用 FlowcyCut 製作。請勿在此輸入密碼或付款資料。"
 }

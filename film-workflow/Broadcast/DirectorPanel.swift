@@ -6,6 +6,7 @@ struct DirectorPanel: View {
     let desk: BroadcastDesk
     var settings: () -> Void
     @State private var showingActivity = false
+    @State private var showingQuestion = false
 
     var body: some View {
         @Bindable var director = desk.director
@@ -21,14 +22,10 @@ struct DirectorPanel: View {
             .disabled(!desk.running).controlSize(.small).buttonBorderShape(.capsule)
             .accessibilityIdentifier("broadcast.director")
         } content: {
-            Picker("Director output", selection: $director.updatesStreamDirectly) {
-                Text("Preview only").tag(false)
-                Text("Update stream").tag(true)
-            }
-            .pickerStyle(.segmented).labelsHidden()
-            .accessibilityIdentifier("broadcast.director.output")
-            .help("Update stream sends future scene and overlay cues directly to Program, including recordings.")
-            .padding(.horizontal, DeskMetrics.panelInset).padding(.bottom, 6)
+            Label("Preview only", systemImage: "rectangle.on.rectangle")
+                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16).padding(.bottom, 6)
             VStack(spacing: 4) {
                 ForEach(DirectorPermission.allCases, id: \.self) { permission in
                     Toggle(isOn: Binding(get: { director.grants[permission] != nil }, set: {
@@ -44,7 +41,30 @@ struct DirectorPanel: View {
             .background(.primary.opacity(0.05), in: .rect(cornerRadius: DeskMetrics.rowRadius))
             .padding(.horizontal, DeskMetrics.panelInset)
             activity
+            if let question = desk.director.question { ask(question) }
             transcript
+        }
+        .onChange(of: desk.director.question?.id) { _, id in showingQuestion = id != nil }
+    }
+
+    /// Stays after its popover is dismissed, so a busy streamer can answer later.
+    private func ask(_ question: DirectorQuestion) -> some View {
+        Button { showingQuestion = true } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "questionmark.bubble.fill").foregroundStyle(.tint).frame(width: 16)
+                Text(question.text).lineLimit(1)
+                Spacer(minLength: 4)
+                Text("Answer").foregroundStyle(.tint)
+            }
+            .padding(.horizontal, 12).frame(height: 32)
+            .background(.tint.opacity(0.12), in: .rect(cornerRadius: DeskMetrics.rowRadius))
+            .contentShape(.rect(cornerRadius: DeskMetrics.rowRadius))
+        }
+        .buttonStyle(.plain).help(question.text)
+        .accessibilityIdentifier("broadcast.director.question")
+        .padding(.horizontal, DeskMetrics.panelInset).padding(.top, 6)
+        .popover(isPresented: $showingQuestion, arrowEdge: .leading) {
+            DirectorQuestionView(desk: desk, question: question) { showingQuestion = false }.frame(width: 340)
         }
     }
 
@@ -130,12 +150,14 @@ struct DirectorSettings: View {
     @State private var model: String
     @State private var models: [RxAgentSDK.AgentModelOption] = []
     @State private var engines: [AgentBackend] = []
+    @State private var onDevice: Bool
 
     init(desk: BroadcastDesk) {
         self.desk = desk
         let agent = desk.director.agent
         _engine = State(initialValue: agent?.backend)
         _model = State(initialValue: agent?.backend.flatMap { agent?.model(for: $0) } ?? "")
+        _onDevice = State(initialValue: agent?.listensOnDevice ?? false)
         _language = State(initialValue: desk.show.language)
         _area = State(initialValue: desk.show.overlayArea)
     }
@@ -146,13 +168,18 @@ struct DirectorSettings: View {
             let restart = desk.show.language != language && !desk.director.paused
             desk.show.language = language
             desk.show.overlayArea = BroadcastSource.bounded(area)
-            desk.director.agent?.choose(engine, model: model)
+            desk.director.agent?.choose(engine, model: model, listensOnDevice: onDevice)
             if restart { desk.setDirector(true) }
             dismiss()
         } content: {
             Section {
-                Picker("Agent", selection: $engine) {
-                    Text("Spoken commands only").tag(AgentBackend?.none)
+                Picker("Decides when to act", selection: $onDevice) {
+                    Text("Apple Intelligence").tag(true)
+                    Text(engine == nil ? "Spoken commands only" : "Drawing agent").tag(false)
+                }
+                .accessibilityIdentifier("broadcast.director.listener")
+                Picker("Draws graphics", selection: $engine) {
+                    Text("None").tag(AgentBackend?.none)
                     // Keep the saved choice visible even when it needs setting up again.
                     ForEach(DirectorAgent.engines.filter { engines.contains($0) || $0 == engine }) { item in
                         Text(item.displayName).tag(Optional(item))
@@ -176,8 +203,13 @@ struct DirectorSettings: View {
                     }
                 }
             } footer: {
-                Text("This project remembers the agent, output mode and permissions. Listening starts paused.")
-                if let engine {
+                Text("This project remembers the agent and permissions. Listening starts paused.")
+                if onDevice {
+                    if let reason = DirectorTriage.unavailable { Text(reason).foregroundStyle(.orange) }
+                    if let engine, engine.requiresNetwork {
+                        Text("Apple Intelligence listens on this Mac. The agent only gets the lines that ask for a drawing, so it answers faster and uses less of your plan.")
+                    } else { Text("Runs on this Mac. Just say what you want on screen.") }
+                } else if let engine {
                     Text(engine.requiresNetwork ? "Gets a transcript of everything said on air, and uses your plan."
                          : "Runs on this Mac. Just say what you want on screen.")
                 } else {
@@ -189,7 +221,7 @@ struct DirectorSettings: View {
             Section("Text position") {
                 TextPositionPicker(area: $area)
                 NavigationLink("Exact Position") {
-                    Form { RectFields(rect: $area) }.formStyle(.grouped).navigationTitle("Exact Position")
+                    Form { RectFields(rect: $area, staysInside: true) }.formStyle(.grouped).navigationTitle("Exact Position")
                 }
             }
             Section {
@@ -208,10 +240,10 @@ struct DirectorSettings: View {
     private var commands: some View {
         Form {
             Section {
-                Text("“Create scene Highlights” copies the preview off air.\n“Switch to Gameplay” selects a ready scene.\n“Generate overlay Maya” prepares a PNG.\n“Introduce Maya” prepares an animated name.\n“Show overlay Maya” and “Hide overlay” control a staged graphic.")
-                Text("With an agent selected, say “Generate Remotion” followed by a description, or ask for an animation in your own words.")
+                Text("“Switch to Gameplay” selects a ready scene in Preview.")
+                Text("“Generate overlay Maya” adds a title to Preview. “Introduce Maya” adds an animated name.")
             } footer: {
-                Text("Enable both overlay switches to see finished graphics automatically. Preview only keeps changes off air until you choose Take Scene or Show on air. Update stream sends future cues directly to Program.")
+                Text("Only Take Scene sends Preview to Program.")
             }
         }
         .formStyle(.grouped).navigationTitle("Voice Commands")

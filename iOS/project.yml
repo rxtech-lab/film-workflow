@@ -6,6 +6,9 @@ packages:
   WebRTC:
     url: https://github.com/stasel/WebRTC
     exactVersion: 156.0.0
+  MotionSwift:
+    url: https://github.com/rxtech-lab/MotionSwift.git
+    exactVersion: 1.6.1
   RxVideoEditor:
     url: https://github.com/rxtech-lab/RxVideoEditor
     minorVersion: 0.1.0
@@ -37,6 +40,10 @@ targets:
       - ../film-workflow/Broadcast/BroadcastDesk.swift
       - ../film-workflow/Broadcast/BroadcastSpeech.swift
       - ../film-workflow/Broadcast/BroadcastGraphics.swift
+      - ../film-workflow/Broadcast/DirectorTriage.swift
+      - ../film-workflow/Broadcast/DirectorComposition.swift
+      - ../film-workflow/Broadcast/GraphicEditor.swift
+      - ../film-workflow/Broadcast/Audience
       - ../film-workflow/Broadcast/Media
       - path: ../film-workflow/Broadcast/Output
         excludes: [BroadcastOutputBar.swift]
@@ -49,6 +56,7 @@ targets:
         excludes: [Flowcy, Motion, FilmColumns.swift, FilmMediaStaging.swift, FilmRecords.swift]
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Motion/DocumentMediaResolver.swift
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Motion/BlenderExportSnapshot.swift
+      - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Motion/RemotionRuntime.swift
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/VideoThumbnailer.swift
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionDomain.swift
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CaptionTokenizer.swift
@@ -63,6 +71,7 @@ targets:
       - ../Packages/RxFilmCore/Sources/FilmCore/Shared/Flowcy/CoreEnvironmentConfig.swift
     dependencies:
       - package: WebRTC
+      - package: MotionSwift
       - package: RxVideoEditor
         product: VideoEditorCore
       - package: RxAgentSDK

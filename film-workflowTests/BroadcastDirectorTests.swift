@@ -15,7 +15,6 @@ struct BroadcastDirectorTests {
     @MainActor
     private final class Show {
         let gameplay = BroadcastScene(name: "Gameplay")
-        var created: [String] = []
         var cuts: [UUID] = []
         var staged: [BroadcastSource] = []
         var displays: [String] = []
@@ -25,22 +24,15 @@ struct BroadcastDirectorTests {
         var match: UUID?
 
         var actions: BroadcastDirector.Actions {
-            .init(readyScenes: [gameplay], create: { name in
-                self.created.append(name)
-                return true
-            }, change: { id in
+            .init(readyScenes: [gameplay], change: { id in
                 self.cuts.append(id)
                 return true
             }, generate: { name, style in
                 self.rendering()
                 return BroadcastSource(name: name, kind: style == .title ? .image : .animation, locator: "local")
-            }, stage: { self.staged.append($0) }, ready: ready, display: { name, id in
-                if let id {
-                    guard let graphic = self.staged.first(where: { $0.id == id }) else { return false }
-                    self.displays.append(graphic.name)
-                } else {
-                    self.displays.append(name ?? "Dismissed")
-                }
+            }, stage: { self.staged.append($0) }, ready: ready, preview: { id in
+                guard let graphic = self.staged.first(where: { $0.id == id }) else { return false }
+                self.displays.append(graphic.name)
                 return true
             })
         }
@@ -58,7 +50,7 @@ struct BroadcastDirectorTests {
             await director.receive(cue, actions: show.actions)?.value
         }
         #expect(director.events.count == 4)
-        #expect(show.created.isEmpty && show.cuts.isEmpty && show.staged.isEmpty && show.displays.isEmpty)
+        #expect(show.cuts.isEmpty && show.staged.isEmpty && show.displays.isEmpty)
     }
 
     @Test(arguments: DirectorPermission.allCases)
@@ -70,23 +62,22 @@ struct BroadcastDirectorTests {
         let script = ["Create scene Highlights", "Switch to missing", "Switch to Gameplay.",
                       "Generate overlay Maya.", "Show graphic Score", "Hide overlay"]
         for cue in script { await director.receive(cue, actions: show.actions)?.value }
-        #expect(show.created == (permission == .create ? ["Highlights"] : []))
         #expect(show.cuts == (permission == .change ? [show.gameplay.id] : []))
         #expect(show.staged.map(\.kind) == (permission == .generate ? [.image] : []))
-        #expect(show.displays == (permission == .show ? ["Score", "Dismissed"] : []))
-        #expect(director.events.filter { $0.action != nil }.count == (permission == .show ? 2 : 1))
+        #expect(show.displays == (permission == .generate ? ["Maya"] : []))
+        #expect(director.events.filter { $0.action != nil }.count == 1)
     }
 
     @Test func repeatedFinalTranscriptDoesNotRepeatTheAction() {
         let director = BroadcastDirector()
         let show = Show()
-        director.set(.create, true)
+        director.set(.change, true)
         director.resume()
-        director.receive("Create scene Highlights.", actions: show.actions)
-        director.receive("  create   SCENE highlights! ", actions: show.actions)
-        #expect(show.created == ["Highlights"])
-        #expect(director.events.map(\.phrase) == ["Create scene Highlights."])
-        #expect(director.events.first?.action == "Prepared Highlights")
+        director.receive("Switch to Gameplay.", actions: show.actions)
+        director.receive("  switch   TO gameplay! ", actions: show.actions)
+        #expect(show.cuts == [show.gameplay.id])
+        #expect(director.events.map(\.phrase) == ["Switch to Gameplay."])
+        #expect(director.events.first?.action == "Previewing Gameplay")
     }
 
     @Test func pauseInvalidatesEveryOutstandingTicketEvenAfterResume() {
@@ -100,21 +91,17 @@ struct BroadcastDirectorTests {
         #expect(DirectorPermission.allCases.allSatisfy { director.valid(director.ticket($0)) })
     }
 
-    @Test func repeatCueAfterSceneOrGraphicBecomesReady() {
+    @Test func repeatCueAfterSceneBecomesReady() {
         let director = BroadcastDirector()
         let show = Show()
         director.set(.change, true)
-        director.set(.show, true)
         director.resume()
         var warmingUp = show.actions
         warmingUp.readyScenes = []
-        warmingUp.display = { _, _ in false }
         for actions in [warmingUp, show.actions, show.actions] {
             director.receive("Switch to Gameplay", actions: actions)
-            director.receive("Show overlay Score", actions: actions)
         }
         #expect(show.cuts == [show.gameplay.id])
-        #expect(show.displays == ["Score"])
     }
 
     @Test func busyOrFailedRenderAllowsImmediateRetry() async {
@@ -137,20 +124,18 @@ struct BroadcastDirectorTests {
         await director.receive("Introduce Jamie", actions: show.actions)?.value
         await director.receive("Introduce Jamie.", actions: show.actions)?.value
         #expect(show.staged.map(\.name) == ["Maya", "Jamie"])
-        #expect(show.displays.isEmpty)
+        #expect(show.displays == ["Maya", "Jamie"])
     }
 
-    @Test func aFreshGraphicCanBeHiddenEvenAfterARecentDismissal() async {
-        let director = BroadcastDirector()
+    @Test func retiredCommandsCannotChangeTheShow() async {
+        let director = BroadcastDirector { _, scenes in scenes.first?.id }
         let show = Show()
-        director.set(.show, true)
-        director.set(.generate, true)
+        for permission in DirectorPermission.allCases { director.set(permission, true) }
         director.resume()
-        for cue in ["Show graphic Score", "Hide overlay", "Hide overlay.",
-                    "Show graphic Score", "Hide overlay", "Introduce Maya", "Hide overlay"] {
+        for cue in ["Show graphic Score", "Hide overlay", "Create scene Highlights", "Start vote A or B", "Close vote"] {
             await director.receive(cue, actions: show.actions)?.value
         }
-        #expect(show.displays == ["Score", "Dismissed", "Score", "Dismissed", "Maya", "Dismissed"])
+        #expect(show.displays.isEmpty && show.cuts.isEmpty && show.staged.isEmpty)
     }
 
     @Test func anIncompleteCommandCannotBecomeATopicChange() async {
@@ -165,7 +150,7 @@ struct BroadcastDirectorTests {
     }
 
     enum Interruption: CaseIterable {
-        case none, grantShowLate, revokeShow, revokeGenerate, pause, manualChange, switchScene, dismiss, enableDirect
+        case none, revokeGenerate, pause, manualChange, switchScene
     }
 
     @Test(arguments: Interruption.allCases)
@@ -173,16 +158,11 @@ struct BroadcastDirectorTests {
         let director = BroadcastDirector()
         let show = Show()
         director.set(.generate, true)
-        director.set(.show, interruption != .grantShowLate)
         director.set(.change, true)
         director.resume()
         show.rendering = { [unowned show] in
             switch interruption {
             case .none: break
-            case .grantShowLate: director.set(.show, true)
-            case .revokeShow:
-                director.set(.show, false)
-                director.set(.show, true)
             case .revokeGenerate:
                 director.set(.generate, false)
                 director.set(.generate, true)
@@ -190,15 +170,13 @@ struct BroadcastDirectorTests {
                 director.pause()
                 director.resume()
             case .manualChange: director.manualChange()
-            case .enableDirect: director.updatesStreamDirectly = true
             case .switchScene: director.receive("Switch to Gameplay", actions: show.actions)
-            case .dismiss: director.receive("Dismiss overlay", actions: show.actions)
             }
         }
         await director.receive("Introduce Maya", actions: show.actions)?.value
         let canceled = interruption == .revokeGenerate || interruption == .pause
         #expect(show.staged.map(\.kind) == (canceled ? [] : [.animation]))
-        #expect(show.displays == (interruption == .none ? ["Maya"] : interruption == .dismiss ? ["Dismissed"] : []))
+        #expect(show.displays == (interruption == .none ? ["Maya"] : []))
         #expect(show.cuts.count == (interruption == .switchScene ? 1 : 0))
         #expect(!director.rendering)
     }
@@ -206,7 +184,6 @@ struct BroadcastDirectorTests {
     @Test func retryUsesTheOriginalBriefAndNeverTakesItLive() async throws {
         let director = BroadcastDirector()
         director.set(.generate, true)
-        director.set(.show, true)
         director.resume()
         let show = Show()
         var failed = show.actions
@@ -214,13 +191,12 @@ struct BroadcastDirectorTests {
         await director.receive("Generate Remotion New Year border", actions: failed)?.value
         let event = try #require(director.events.first)
         #expect(event.failedGraphic == .generate("New Year border", .remotion(brief: "New Year border")))
-        director.updatesStreamDirectly = true
         director.set(.generate, false)
         #expect(director.retryGraphic(event.id, actions: show.actions) == nil)
         director.set(.generate, true)
         await director.retryGraphic(event.id, actions: show.actions)?.value
         #expect(show.staged.map(\.name) == ["New Year border"])
-        #expect(show.displays.isEmpty)
+        #expect(show.displays == ["New Year border"])
         #expect(director.events.first?.failedGraphic == nil)
     }
 
@@ -228,16 +204,15 @@ struct BroadcastDirectorTests {
         let director = BroadcastDirector()
         let show = Show()
         director.set(.generate, true)
-        director.set(.show, true)
         director.resume()
         show.ready = { _ in
-            director.set(.show, false)
+            director.set(.generate, false)
             return true
         }
         await director.receive("Generate animated overlay Maya", actions: show.actions)?.value
         #expect(show.staged.map(\.name) == ["Maya"])
         #expect(show.displays.isEmpty)
-        #expect(director.events.first?.action == "Staged Maya")
+        #expect(director.grants[.generate] == nil)
     }
 
     @Test func lateOrInvalidTopicMatchesCannotChangeProgram() async {
@@ -378,11 +353,11 @@ struct DirectorAgentTests {
         var staged: [BroadcastSource] = []
         var displays: [String] = []
         var actions: BroadcastDirector.Actions {
-            .init(readyScenes: [BroadcastScene(name: "Gameplay")], create: { _ in true }, change: { _ in true },
+            .init(readyScenes: [BroadcastScene(name: "Gameplay")], change: { _ in true },
                   generate: { name, style in
                       BroadcastSource(name: name, kind: style == .title ? .image : .animation, locator: "local")
-                  }, stage: { self.staged.append($0) }, ready: { _ in true }, display: { name, id in
-                      self.displays.append(self.staged.first { $0.id == id }?.name ?? name ?? "Dismissed")
+                  }, stage: { self.staged.append($0) }, ready: { _ in true }, preview: { id in
+                      self.displays.append(self.staged.first { $0.id == id }?.name ?? "Missing")
                       return true
                   }, graphics: ["Score"])
         }
@@ -436,7 +411,7 @@ struct DirectorAgentTests {
         #expect(off.requests.isEmpty)
 
         let screen = Screen()
-        let limited = director(ScriptedClient([text]), granting: [.show])
+        let limited = director(ScriptedClient([text]), granting: [.change])
         await limited.receive("Please add some text", actions: screen.actions)?.value
         #expect(screen.staged.isEmpty && screen.displays.isEmpty)
         #expect(limited.events.first?.action == "“Generate overlays” is off")
@@ -522,7 +497,7 @@ struct DirectorAgentTests {
 
     @Test func authoringWaitsForGeneratePermission() async throws {
         let client = ScriptedClient([#"{"action":"remotion","name":"Sun","brief":"Draw a sun"}"#])
-        let director = director(client, granting: [.show])
+        let director = director(client, granting: [.change])
         let screen = Screen()
         await director.receive("Draw a sun", actions: screen.actions)?.value
         await director.receive("Generate Remotion a sun", actions: screen.actions)?.value
@@ -578,17 +553,17 @@ struct DirectorAgentTests {
         }
         desk.take()
         #expect(desk.canStart)
-        desk.director.updatesStreamDirectly = true
         desk.director.resume()
         desk.director.set(.generate, true)
-        desk.director.set(.show, true)
         desk.hear("Can you animate a gold goal badge and a 2–1 scoreboard?")
-        for _ in 0..<600 where desk.liveOverlay == nil {
+        for _ in 0..<600 where desk.previewGraphics.isEmpty {
             try await Task.sleep(for: .milliseconds(50))
             if !desk.director.rendering && desk.director.agent?.working == false { break }
         }
-        let item = try #require(desk.liveOverlay, "\(desk.director.events.first?.action ?? "No action")")
-        #expect(item.name == "Score" && item.kind == .animation)
+        #expect(desk.liveOverlays.isEmpty && desk.previewGraphics.count == 1)
+        desk.take()
+        let item = try #require(desk.liveOverlays.last, "\(desk.director.events.first?.action ?? "No action")")
+        #expect(item.name == "Score" && item.kind == .motion)
         #expect(item.frame == BroadcastSource.full && desk.program.sources.last == item)
         #expect(desk.show.staged == [item])
         #expect(client.requests.count == 3)
@@ -598,11 +573,9 @@ struct DirectorAgentTests {
         let projects = try film.container.mainContext.fetch(FetchDescriptor<RemotionProject>())
         #expect(projects.count == 1 && projects.first?.compositionSource.contains("890+frame*10") == true)
         #expect(projects.first?.durationSeconds == 0.6 && projects.first?.transparentBackground == true)
-        let movie = try await BroadcastMovie(url: film.storage.absoluteURL(for: item.locator))
-        let reader = try BroadcastMovie.Reader(movie)
-        var frames: [CIImage] = []
-        while let frame = try reader.next() { frames.append(frame.image) }
-        #expect(frames.count == 18)
+        let motion = try await BroadcastMotion(folder: film.storage.absoluteURL(for: item.locator))
+        #expect(abs(motion.duration - 0.6) < 0.001)
+        let frames = try await motion.pictures([0, 17])
         let first = try #require(frames.first), last = try #require(frames.last)
         #expect(first.extent == BroadcastCompositor.canvas)
         let context = CIContext()
@@ -629,13 +602,15 @@ struct DirectorAgentTests {
             let data = try #require(NSBitmapImageRep(cgImage: program).representation(using: .png, properties: [:]))
             try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent("program.png"))
         }
-        desk.hear("Hide overlay")
-        #expect(desk.liveOverlay == nil)
+        desk.hidePreview()
+        #expect(desk.liveOverlays == [item])
         var moved = item
         moved.frame = CGRect(x: 0.1, y: 0.2, width: 0.5, height: 0.5)
         desk.setLayer(moved)
-        desk.hear("Show overlay Score")
-        #expect(desk.liveOverlay == moved)
+        desk.setPreview(item.id, visible: true)
+        #expect(desk.liveOverlays == [item])
+        desk.take()
+        #expect(desk.liveOverlays == [moved])
         await film.close()
         let reopened = try ProjectDocument.open(url)
         #expect(BroadcastDesk(document: reopened).show.staged == [moved])
@@ -644,7 +619,7 @@ struct DirectorAgentTests {
 
     @Test func readsCuesAndReportsAnswersWithoutOne() throws {
         #expect(try DirectorAgent.cue(in: "ok\n```json\n{\"action\":\"scene\",\"name\":\"Gameplay\"}\n```") == .change("Gameplay"))
-        #expect(try DirectorAgent.cue(in: "{\"action\":\"hide\"}") == .dismiss)
+        #expect(throws: DirectorAgent.Failure.self) { try DirectorAgent.cue(in: "{\"action\":\"hide\"}") }
         #expect(try DirectorAgent.cue(in: "{\"action\":\"none\"}") == nil)
         #expect(throws: DirectorAgent.Failure.self) { try DirectorAgent.cue(in: "I can't help with that.") }
         #expect(throws: DirectorAgent.Failure.self) { try DirectorAgent.cue(in: "{\"action\":\"text\",\"text\":\" \"}") }

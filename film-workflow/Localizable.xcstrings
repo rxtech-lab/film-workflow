@@ -86,7 +86,6 @@
       }
     },
     "—" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -292,6 +291,35 @@
         }
       }
     },
+    "“%@” isn’t staged." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」は待機中のグラフィックにありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”不在待播图文中。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」不在待播圖文中。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」不在待播圖文中。"
+          }
+        }
+      }
+    },
     "“%@” leaves the library. Clips already on a timeline keep working, and Undo brings the take back." : {
       "localizations" : {
         "ja" : {
@@ -433,6 +461,7 @@
       }
     },
     "“Create scene Highlights” copies the preview off air.\n“Switch to Gameplay” selects a ready scene.\n“Generate overlay Maya” prepares a PNG.\n“Introduce Maya” prepares an animated name.\n“Show overlay Maya” and “Hide overlay” control a staged graphic." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -456,6 +485,63 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「Create scene Highlights」複製預覽場景，不會播出。\n「Switch to Gameplay」選擇已就緒的場景。\n「Generate overlay Maya」產生 PNG 圖形。\n「Introduce Maya」產生動態姓名條。\n「Show overlay Maya」和「Hide overlay」顯示或隱藏已準備好的圖形。"
+          }
+        }
+      }
+    },
+    "“Create scene Highlights” copies the preview off air.\n“Switch to Gameplay” selects a ready scene.\n“Generate overlay Maya” prepares a title.\n“Introduce Maya” prepares an animated name.\n“Show overlay Maya” adds a staged graphic. “Hide overlay Maya” removes it and “Hide overlay” removes them all.\n“Start vote Red or Blue” opens a vote and “Close vote” ends it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Create scene Highlights”：プレビューをオフエアで複製します。\n“Switch to Gameplay”：準備済みのシーンを選択します。\n“Generate overlay Maya”：タイトルを準備します。\n“Introduce Maya”：アニメーション付きの名前を準備します。\n“Show overlay Maya”：待機中のグラフィックを追加します。“Hide overlay Maya”でそれを、“Hide overlay”ですべてを非表示にします。\n“Start vote Red or Blue”：投票を開始し、“Close vote”で締め切ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Create scene Highlights”：复制预览，不播出。\n“Switch to Gameplay”：选择已就绪的场景。\n“Generate overlay Maya”：准备标题。\n“Introduce Maya”：准备动画姓名。\n“Show overlay Maya”：添加待播图文。“Hide overlay Maya”将其移除，“Hide overlay”移除全部。\n“Start vote Red or Blue”：开启投票，“Close vote”结束投票。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Create scene Highlights”：複製預覽，不播出。\n“Switch to Gameplay”：選擇已就緒的場景。\n“Generate overlay Maya”：準備標題。\n“Introduce Maya”：準備動畫姓名。\n“Show overlay Maya”：加入待播圖文。“Hide overlay Maya”將其移除，“Hide overlay”移除全部。\n“Start vote Red or Blue”：開啟投票，“Close vote”結束投票。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Create scene Highlights”：複製預覽，不播出。\n“Switch to Gameplay”：選擇已就緒的場景。\n“Generate overlay Maya”：準備標題。\n“Introduce Maya”：準備動畫姓名。\n“Show overlay Maya”：加入待播圖文。“Hide overlay Maya”將其移除，“Hide overlay”移除全部。\n“Start vote Red or Blue”：開啟投票，“Close vote”結束投票。"
+          }
+        }
+      }
+    },
+    "“Generate overlay Maya” adds a title to Preview. “Introduce Maya” adds an animated name." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Generate overlay Maya” でプレビューにタイトルを追加します。“Introduce Maya” で名前のアニメーションを追加します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说“Generate overlay Maya”可在预览中添加标题。说“Introduce Maya”可添加动态姓名条。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說「Generate overlay Maya」可在預覽中加入標題。說「Introduce Maya」可加入動態姓名條。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說「Generate overlay Maya」可在預覽中加入標題。說「Introduce Maya」可加入動態姓名條。"
           }
         }
       }
@@ -495,6 +581,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“合併字幕 12 和 13”“將標題設為黃色並放慢淡出”“將旁白放在影片下方並算圖”“將字幕匯出為 SRT”。"
+          }
+        }
+      }
+    },
+    "“Switch to Gameplay” selects a ready scene in Preview." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Switch to Gameplay” で準備済みのシーンをプレビューに表示します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说“Switch to Gameplay”可在预览中选择已就绪的场景。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說「Switch to Gameplay」可在預覽中選擇已就緒的場景。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "說「Switch to Gameplay」可在預覽中選擇已就緒的場景。"
           }
         }
       }
@@ -582,6 +696,9 @@
           }
         }
       }
+    },
+    "#" : {
+
     },
     "#%lld" : {
       "localizations" : {
@@ -2582,6 +2699,35 @@
         }
       }
     },
+    "%@ of 5 from %lld answers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5点満点中%1$@（%2$lld件の回答）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 个回答，平均 %1$@ 分（满分 5 分）"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 個回答，平均 %1$@ 分（滿分 5 分）"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 個回答，平均 %1$@ 分（滿分 5 分）"
+          }
+        }
+      }
+    },
     "%@ over time" : {
       "localizations" : {
         "ja" : {
@@ -2818,6 +2964,7 @@
       }
     },
     "%@ writes the animation. MotionSwift renders it locally for preview before you go on air." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -2841,6 +2988,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 編寫動畫，MotionSwift 在這台 Mac 上算圖，讓你在播出前預覽效果。"
+          }
+        }
+      }
+    },
+    "%@ writes the graphic and MotionSwift draws it live. You can edit its text and elements afterwards." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@がグラフィックを作成し、MotionSwiftがリアルタイムで描画します。テキストや要素は後から編集できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@编写图文，MotionSwift 实时绘制。之后你可以编辑其中的文字和元素。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@編寫圖文，MotionSwift 即時繪製。之後你可以編輯其中的文字和元素。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@編寫圖文，MotionSwift 即時繪製。之後你可以編輯其中的文字和元素。"
           }
         }
       }
@@ -3566,6 +3742,35 @@
         }
       }
     },
+    "%lld messages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件のメッセージ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条留言"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 則留言"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 則留言"
+          }
+        }
+      }
+    },
     "%lld ms" : {
       "localizations" : {
         "ja" : {
@@ -4253,6 +4458,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個字詞"
+          }
+        }
+      }
+    },
+    "%lld–%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld of %3$lld"
           }
         }
       }
@@ -5784,6 +5999,64 @@
         }
       }
     },
+    "A scene named “%@” already exists." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」という名前のシーンはすでにあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名为“%@”的场景已存在。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名為「%@」的場景已存在。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名為「%@」的場景已存在。"
+          }
+        }
+      }
+    },
+    "A starting soon screen with drifting stars and a five-minute countdown." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星が漂い、5分間のカウントダウンが表示される「まもなく開始」画面。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个“即将开始”画面，有飘动的星星和五分钟倒计时。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一個「即將開始」畫面，有飄動的星星和五分鐘倒數。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一個「即將開始」畫面，有飄動的星星和五分鐘倒數。"
+          }
+        }
+      }
+    },
     "A trip to the moon" : {
       "localizations" : {
         "ja" : {
@@ -6416,6 +6689,34 @@
         }
       }
     },
+    "Add a microphone" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加麦克风"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入咪高風"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入麥克風"
+          }
+        }
+      }
+    },
     "Add a paragraph for a speaker to start building your transcript." : {
       "localizations" : {
         "ja" : {
@@ -6917,6 +7218,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入頻道…"
+          }
+        }
+      }
+    },
+    "Add Choice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択肢を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加选项"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入選項"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入選項"
           }
         }
       }
@@ -7863,6 +8193,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入到佇列"
+          }
+        }
+      }
+    },
+    "Add to Scene" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シーンに追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加到场景"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入場景"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入場景"
           }
         }
       }
@@ -9037,6 +9396,9 @@
         }
       }
     },
+    "All table rows and answers will be cleared. This can’t be undone." : {
+
+    },
     "All tasks" : {
       "localizations" : {
         "ja" : {
@@ -9285,6 +9647,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許麥克風"
+          }
+        }
+      }
+    },
+    "Allow the director to" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディレクターに許可する操作"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许导播执行的操作"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許導播執行的操作"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許導播執行的操作"
           }
         }
       }
@@ -9777,6 +10167,64 @@
         }
       }
     },
+    "Answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答"
+          }
+        }
+      }
+    },
+    "Anyone with the link can answer. No account is needed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクを知っている人は誰でも回答できます。アカウントは不要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何拥有链接的人都可以回答，无需账号。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何擁有連結的人都可以回答，毋須帳號。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何擁有連結的人都可以回答，不需要帳號。"
+          }
+        }
+      }
+    },
     "Anything it should mention? (optional)" : {
       "localizations" : {
         "ja" : {
@@ -10001,6 +10449,35 @@
         }
       }
     },
+    "App deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリは削除されました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用已删除"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "應用程式已刪除"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "應用程式已刪除"
+          }
+        }
+      }
+    },
     "App Sound" : {
       "localizations" : {
         "ja" : {
@@ -10085,6 +10562,35 @@
         }
       }
     },
+    "Apple Intelligence is still downloading its model. Try again later." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligenceがモデルをダウンロード中です。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能仍在下载模型。请稍后再试。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能仍在下載模型。請稍後再試。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence 仍在下載模型。請稍後再試。"
+          }
+        }
+      }
+    },
     "Apple Intelligence is still downloading its model. Try again shortly." : {
       "localizations" : {
         "ja" : {
@@ -10165,6 +10671,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Intelligence目前不可用。"
+          }
+        }
+      }
+    },
+    "Apple Intelligence listens on this Mac. The agent only gets the lines that ask for a drawing, so it answers faster and uses less of your plan." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple IntelligenceがこのMac上で聞き取ります。エージェントには描画を依頼する発言だけが送られるため、応答が速く、プランの使用量も抑えられます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能在这台 Mac 上聆听。智能体只会收到需要绘图的语句，因此响应更快，也更节省套餐用量。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 智能在這部 Mac 上聆聽。智能體只會收到需要繪圖的語句，因此回應更快，亦更節省方案用量。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Intelligence 在這部 Mac 上聆聽。智慧體只會收到需要繪圖的語句，因此回應更快，也更節省方案用量。"
           }
         }
       }
@@ -11037,6 +11572,9 @@
         }
       }
     },
+    "Ask for a data table, such as team scores. Each browser can save one row. Numbers, choices and yes/no values are public. Only you see written messages." : {
+
+    },
     "Ask for changes in plain language." : {
       "localizations" : {
         "ja" : {
@@ -11089,6 +11627,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要求剪輯、字幕或時間更改。您可以撤銷每個編輯。"
+          }
+        }
+      }
+    },
+    "Ask for the final score of both teams, with a big slider for each." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "両チームの最終スコアを、大きなスライダーでそれぞれ入力してもらう。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "询问两队的最终比分，每队一个大滑块。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詢問兩隊的最終比分，每隊一個大滑桿。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詢問兩隊的最終比分，每隊一個大滑桿。"
           }
         }
       }
@@ -11173,6 +11740,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "詢問代理…@預設/命令"
+          }
+        }
+      }
+    },
+    "Asked you: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "質問: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向你提问：%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向你提問：%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向你提問：%@"
           }
         }
       }
@@ -11352,6 +11948,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "归属"
+          }
+        }
+      }
+    },
+    "Audience" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴者"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观众"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀眾"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀眾"
+          }
+        }
+      }
+    },
+    "Audience app: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴者向けアプリ: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观众应用：%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀眾應用程式：%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀眾應用程式：%@"
           }
         }
       }
@@ -13331,6 +13985,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "廣播輸出"
+          }
+        }
+      }
+    },
+    "broadcast.take" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テイク"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換"
           }
         }
       }
@@ -15535,6 +16223,34 @@
         }
       }
     },
+    "Center on Canvas" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンバスの中央に配置"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在画布上居中"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在畫布上置中"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在畫布上置中"
+          }
+        }
+      }
+    },
     "Center camera" : {
       "localizations" : {
         "ja" : {
@@ -15559,6 +16275,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中心攝影機"
+          }
+        }
+      }
+    },
+    "Change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改"
           }
         }
       }
@@ -15811,6 +16556,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更改標題"
+          }
+        }
+      }
+    },
+    "Change with Agent…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントで変更…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让智能体修改…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓智能體修改…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓智慧體修改…"
           }
         }
       }
@@ -16425,34 +17199,6 @@
         }
       }
     },
-    "Checking how it looks…" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "見た目を確認しています…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在检查效果…"
-          }
-        },
-        "zh-Hant-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在檢查效果…"
-          }
-        },
-        "zh-Hant-TW" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在檢查效果…"
-          }
-        }
-      }
-    },
     "Checking graphic…" : {
       "localizations" : {
         "ja" : {
@@ -16477,6 +17223,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在檢查圖形…"
+          }
+        }
+      }
+    },
+    "Checking how it looks…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見た目を確認しています…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查效果…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查效果…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查效果…"
           }
         }
       }
@@ -16628,6 +17402,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中國風"
+          }
+        }
+      }
+    },
+    "Choice %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択肢%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选项 %lld"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選項 %lld"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選項 %lld"
+          }
+        }
+      }
+    },
+    "Choices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択肢"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选项"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選項"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選項"
           }
         }
       }
@@ -17421,7 +18253,37 @@
         }
       }
     },
+    "Choose an agent in Director Settings to design a page." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページをデザインするには、ディレクター設定でエージェントを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在导演设置中选择智能体来设计页面。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在導演設定中選擇智能體來設計頁面。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在導演設定中選擇智慧體來設計頁面。"
+          }
+        }
+      }
+    },
     "Choose an agent in Director Settings to draw a Remotion graphic." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -17445,6 +18307,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先在導演設定中選擇智慧體來繪製 Remotion 圖形。"
+          }
+        }
+      }
+    },
+    "Choose an agent in Director Settings to draw graphics." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックを描くには、ディレクター設定でエージェントを選択してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在导演设置中选择智能体来绘制图文。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在導演設定中選擇智能體來繪製圖文。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在導演設定中選擇智慧體來繪製圖文。"
           }
         }
       }
@@ -18882,6 +19773,64 @@
         }
       }
     },
+    "Clear Answers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回答を消去"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除回答"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除回答"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除回答"
+          }
+        }
+      }
+    },
+    "Clear every answer?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての回答を消去しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除所有回答吗？"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除所有回答嗎？"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要清除所有回答嗎？"
+          }
+        }
+      }
+    },
     "Clear Failed" : {
       "localizations" : {
         "ja" : {
@@ -19029,6 +19978,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要清空這段對話嗎？"
+          }
+        }
+      }
+    },
+    "Click a picture to move or resize it" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像をクリックして移動やサイズ変更ができます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击画面即可移动或调整大小"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下畫面即可移動或調整大小"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下畫面即可移動或調整大小"
           }
         }
       }
@@ -19324,6 +20301,34 @@
         }
       }
     },
+    "CLIP" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリップ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过载"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過載"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過載"
+          }
+        }
+      }
+    },
     "Clips dropped from these captions start with this style. Applying it replaces the style of every clip of these captions in the current sequence." : {
       "localizations" : {
         "ja" : {
@@ -19492,6 +20497,35 @@
         }
       }
     },
+    "Close the vote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票を締め切る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束投票"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束投票"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束投票"
+          }
+        }
+      }
+    },
     "Close this project before moving it to Trash" : {
       "localizations" : {
         "ja" : {
@@ -19516,6 +20550,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在將其移至廢紙篰之前，關閉此專案"
+          }
+        }
+      }
+    },
+    "Close Voting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票を締め切る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束投票"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束投票"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束投票"
+          }
+        }
+      }
+    },
+    "Closed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "締め切り済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已结束"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已結束"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已結束"
+          }
+        }
+      }
+    },
+    "Closed the vote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票を締め切りました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已结束投票"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已結束投票"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已結束投票"
           }
         }
       }
@@ -19800,6 +20921,93 @@
         }
       }
     },
+    "Combine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結合"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併"
+          }
+        }
+      }
+    },
+    "Combine Graphics…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックを結合…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并图文…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併圖文…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併圖文…"
+          }
+        }
+      }
+    },
+    "Combined graphic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結合したグラフィック"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并的图文"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併的圖文"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併的圖文"
+          }
+        }
+      }
+    },
     "Combining the chunks into one file…" : {
       "localizations" : {
         "ja" : {
@@ -20036,6 +21244,7 @@
       }
     },
     "Compiling graphic…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -20920,6 +22129,35 @@
         }
       }
     },
+    "Copy Link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクをコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝链接"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製連結"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製連結"
+          }
+        }
+      }
+    },
     "Copy linked files into the film before importing it." : {
       "localizations" : {
         "ja" : {
@@ -21028,6 +22266,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在修正圖形程式碼"
+          }
+        }
+      }
+    },
+    "Correcting page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページを修正中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在修正页面"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在修正頁面"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在修正頁面"
           }
         }
       }
@@ -21603,6 +22870,35 @@
         }
       }
     },
+    "Couldn’t load messages" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージを読み込めませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入留言"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入留言"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法載入留言"
+          }
+        }
+      }
+    },
     "Couldn’t load models" : {
       "localizations" : {
         "ja" : {
@@ -21658,6 +22954,9 @@
           }
         }
       }
+    },
+    "Couldn’t load table" : {
+
     },
     "Couldn’t load the marketplace" : {
       "localizations" : {
@@ -22689,6 +23988,35 @@
         }
       }
     },
+    "Create audience apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴者向けアプリを作成"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建观众应用"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立觀眾應用程式"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立觀眾應用程式"
+          }
+        }
+      }
+    },
     "Create Captions" : {
       "localizations" : {
         "ja" : {
@@ -22914,6 +24242,7 @@
       }
     },
     "Create scenes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -23418,6 +24747,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "日期"
+          }
+        }
+      }
+    },
+    "Decides when to act" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行のタイミングを判断"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "决定何时行动"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決定何時行動"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "決定何時行動"
           }
         }
       }
@@ -23976,6 +25334,35 @@
         }
       }
     },
+    "Delete App" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除应用"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除應用程式"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除應用程式"
+          }
+        }
+      }
+    },
     "Delete Caption" : {
       "localizations" : {
         "ja" : {
@@ -24504,6 +25891,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除此代理執行緒？"
+          }
+        }
+      }
+    },
+    "Delete this app?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリを削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除此应用吗？"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除此應用程式嗎？"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除此應用程式嗎？"
           }
         }
       }
@@ -25963,6 +27379,35 @@
         }
       }
     },
+    "Designed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デザイン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设计图文"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設計圖文"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設計圖文"
+          }
+        }
+      }
+    },
     "Designed by" : {
       "localizations" : {
         "ja" : {
@@ -25987,6 +27432,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設計模型"
+          }
+        }
+      }
+    },
+    "Designed Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デザインページ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设计页面"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設計頁面"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設計頁面"
           }
         }
       }
@@ -26355,6 +27829,35 @@
         }
       }
     },
+    "Directing…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディレクション中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导演处理中…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導演處理中…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導演處理中…"
+          }
+        }
+      }
+    },
     "Director · %@ · %@" : {
       "localizations" : {
         "en" : {
@@ -26419,6 +27922,7 @@
       }
     },
     "Director output" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -26705,6 +28209,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉"
+          }
+        }
+      }
+    },
+    "Dismiss All" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて非表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部隐藏"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部隱藏"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部隱藏"
           }
         }
       }
@@ -27997,6 +29530,34 @@
         }
       }
     },
+    "Drag to adjust. Double-click for 0 dB." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグして調整します。ダブルクリックで0 dBに戻ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移以调整。连按两次恢复 0 dB。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移以調整。按兩下回復至 0 dB。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移以調整。按兩下回復為 0 dB。"
+          }
+        }
+      }
+    },
     "Drag to look, Shift-drag to pan, scroll or pinch to zoom. Click to use WASD to move, Q/E to turn, +/− to zoom, ↑/↓ for aperture, and K for a keyframe." : {
       "localizations" : {
         "ja" : {
@@ -28021,6 +29582,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖動可檢視，Shift 拖動可平移，滾動或捏合可縮放。按一下使用WASD移動，Q/E旋轉，+/−放大，↑/↓光圈，K關鍵幀。"
+          }
+        }
+      }
+    },
+    "Drag to reorder layers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグしてレイヤーを並べ替える"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动可调整图层顺序"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移以調整圖層順序"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移以調整圖層順序"
           }
         }
       }
@@ -28077,6 +29666,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在右上角用金色圓環顯示 5 秒倒數。"
+          }
+        }
+      }
+    },
+    "Draw: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描画: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绘制：%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繪製：%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繪製：%@"
+          }
+        }
+      }
+    },
+    "Drawing agent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描画エージェント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绘图智能体"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繪圖智能體"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繪圖智慧體"
+          }
+        }
+      }
+    },
+    "Draws graphics" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックを描画"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绘制图文"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繪製圖文"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繪製圖文"
           }
         }
       }
@@ -28972,6 +30648,34 @@
         }
       }
     },
+    "Edit Layer" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイヤーを編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑图层"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯圖層"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯圖層"
+          }
+        }
+      }
+    },
     "Edit Lyric" : {
       "localizations" : {
         "ja" : {
@@ -29035,6 +30739,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在画布上编辑…"
+          }
+        }
+      }
+    },
+    "Edit Placement…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置を編集…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑位置…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯位置…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯位置…"
           }
         }
       }
@@ -29348,6 +31081,35 @@
         }
       }
     },
+    "Edit: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑：%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯：%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯：%@"
+          }
+        }
+      }
+    },
     "Edit…" : {
       "localizations" : {
         "ja" : {
@@ -29400,6 +31162,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已編輯"
+          }
+        }
+      }
+    },
+    "Edited since it went on air" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放送後に編集されています"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出后已编辑"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出後已編輯"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出後已編輯"
           }
         }
       }
@@ -29936,6 +31727,35 @@
         }
       }
     },
+    "Enable both overlay switches to see finished graphics automatically. Preview only keeps changes off air until you choose Take Scene or Show on air. Update stream sends future cues directly to Program." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーバーレイの両方のスイッチをオンにすると、完成したグラフィックが自動表示されます。「プレビューのみ」ではシーンやグラフィックを手動で本番に送ります。「本番に反映」では以降の指示が直接反映されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开两个叠加图形开关即可自动显示生成的图形。在“仅预览”模式下，场景和图形需要手动播出。选择“直接更新直播”后，后续指令会直接改变播出画面。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟兩個疊加圖形開關即可自動顯示生成的圖形。在「僅預覽」模式下，場景和圖形需要手動播出。選擇「直接更新直播」後，後續指令會直接變更播出畫面。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟兩個疊加圖形開關即可自動顯示產生的圖形。在「僅預覽」模式下，場景和圖形需要手動播出。選擇「直接更新直播」後，後續指令會直接變更播出畫面。"
+          }
+        }
+      }
+    },
     "Enable MCP server" : {
       "localizations" : {
         "ja" : {
@@ -29993,6 +31813,7 @@
       }
     },
     "Encoding graphic…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -30512,6 +32333,9 @@
         }
       }
     },
+    "entries" : {
+
+    },
     "Epic" : {
       "localizations" : {
         "ja" : {
@@ -30799,6 +32623,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每个对话都对应一个项目"
+          }
+        }
+      }
+    },
+    "Everyone can answer again. This can’t be undone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全員がもう一度回答できるようになります。この操作は取り消せません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有人都可以重新回答。此操作无法撤销。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有人都可以重新回答。此操作無法還原。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有人都可以重新回答。此操作無法還原。"
           }
         }
       }
@@ -32154,6 +34007,34 @@
         }
       }
     },
+    "Fill Canvas" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンバス全体に拡大"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填满画布"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填滿畫布"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填滿畫布"
+          }
+        }
+      }
+    },
     "Filling in the details…" : {
       "localizations" : {
         "ja" : {
@@ -32822,6 +34703,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "適合檢視器"
+          }
+        }
+      }
+    },
+    "Fixed commands only. Try “Switch to Studio” or “Generate overlay Welcome”." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定型コマンドのみ使えます。“Switch to Studio” や “Generate overlay Welcome” をお試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅支持固定指令。试试“Switch to Studio”或“Generate overlay Welcome”。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅支援固定指令。試試「Switch to Studio」或「Generate overlay Welcome」。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅支援固定指令。試試「Switch to Studio」或「Generate overlay Welcome」。"
           }
         }
       }
@@ -34357,6 +36266,7 @@
       }
     },
     "Future scene and overlay cues go directly to Program, including recordings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -36461,6 +38371,35 @@
         }
       }
     },
+    "Graphics" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィック"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图文"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圖文"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "圖文"
+          }
+        }
+      }
+    },
     "Gravelly" : {
       "localizations" : {
         "ja" : {
@@ -36541,6 +38480,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分組可容納所有型別的素材和序列。"
+          }
+        }
+      }
+    },
+    "Guess the score" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スコアを予想"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "猜比分"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "猜比分"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "猜比分"
           }
         }
       }
@@ -36752,6 +38720,35 @@
         }
       }
     },
+    "Hid %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を非表示にしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已隐藏%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已隱藏%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已隱藏%@"
+          }
+        }
+      }
+    },
     "Hide" : {
       "localizations" : {
         "ja" : {
@@ -36780,6 +38777,64 @@
         }
       }
     },
+    "Hide %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を非表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏%@"
+          }
+        }
+      }
+    },
+    "Hide all graphics" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのグラフィックを非表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏所有图文"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏所有圖文"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏所有圖文"
+          }
+        }
+      }
+    },
     "Hide effects and transitions" : {
       "localizations" : {
         "ja" : {
@@ -36804,6 +38859,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏效果和轉場"
+          }
+        }
+      }
+    },
+    "Hide every graphic in Preview" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレビュー内のすべてのグラフィックを非表示にする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏预览中的所有图形"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏預覽中的所有圖形"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏預覽中的所有圖形"
           }
         }
       }
@@ -36864,6 +38947,35 @@
         }
       }
     },
+    "Hide Preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレビューを非表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏预览"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏預覽"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏預覽"
+          }
+        }
+      }
+    },
     "Hide Transcript" : {
       "localizations" : {
         "ja" : {
@@ -36891,6 +39003,9 @@
           }
         }
       }
+    },
+    "Highest first" : {
+
     },
     "Hindi" : {
       "localizations" : {
@@ -37378,6 +39493,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如果配置的埠已被佔用,將使用下一個可用埠(最多 base+9)。實際埠顯示如下。"
+          }
+        }
+      }
+    },
+    "If the graphic is on air, it stays as it is until you choose Update." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放送中のグラフィックは、「更新」を選ぶまでそのままです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果图文正在播出，在你选择“更新”之前会保持原样。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果圖文正在播出，在你選擇「更新」之前會保持原樣。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果圖文正在播出，在你選擇「更新」之前會保持原樣。"
           }
         }
       }
@@ -38491,6 +40635,35 @@
         }
       }
     },
+    "In preview" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレビュー中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览中"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽中"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽中"
+          }
+        }
+      }
+    },
     "In System Settings → Privacy & Security → %@, enable FlowcyCut." : {
       "localizations" : {
         "ja" : {
@@ -39516,6 +41689,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "獲得首批資料後即可撰寫。"
+          }
+        }
+      }
+    },
+    "It can follow the live results of “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」のリアルタイム結果を反映できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它可以跟随“%@”的实时结果。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它可以跟隨「%@」的即時結果。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它可以跟隨「%@」的即時結果。"
           }
         }
       }
@@ -41575,6 +43777,34 @@
         }
       }
     },
+    "Listen to program" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本番音声を聞き取る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "监听播出音频"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "監聽播出音訊"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "監聽播出音訊"
+          }
+        }
+      }
+    },
     "Listen to this narration" : {
       "localizations" : {
         "ja" : {
@@ -43031,6 +45261,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "製作我的影片"
+          }
+        }
+      }
+    },
+    "Make the ring blue and count down from ten." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リングを青にして、10からカウントダウンする。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把圆环改成蓝色，并从十开始倒数。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把圓環改成藍色，並從十開始倒數。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把圓環改成藍色，並從十開始倒數。"
           }
         }
       }
@@ -45740,6 +47999,35 @@
         }
       }
     },
+    "Name one drawn element to change. “%@” can’t be redrawn." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更するグラフィックを1つ指定してください。「%@」は描き直せません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请指定一个要修改的绘制元素。“%@”无法重新绘制。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請指定一個要修改的繪製元素。「%@」無法重新繪製。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請指定一個要修改的繪製元素。「%@」無法重新繪製。"
+          }
+        }
+      }
+    },
     "Names and jargon this recording uses. Speech recognition often gets them wrong; listing them here lets the AI review find and fix those mistakes, and keeps a term from being split across two captions." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -46143,6 +48431,35 @@
         }
       }
     },
+    "Needs an answer from you" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの回答が必要です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要你的回答"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要你的回答"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要你的回答"
+          }
+        }
+      }
+    },
     "Needs Attention" : {
       "localizations" : {
         "ja" : {
@@ -46338,6 +48655,9 @@
           }
         }
       }
+    },
+    "New Audience App" : {
+
     },
     "New Blank Film…" : {
       "localizations" : {
@@ -46809,6 +49129,35 @@
         }
       }
     },
+    "New scene: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいシーン: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新场景：%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新場景：%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新場景：%@"
+          }
+        }
+      }
+    },
     "New Sequence" : {
       "localizations" : {
         "ja" : {
@@ -46945,6 +49294,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建執行緒"
+          }
+        }
+      }
+    },
+    "New title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいタイトル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建标题"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增標題"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增標題"
+          }
+        }
+      }
+    },
+    "New Vote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい投票"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建投票"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增投票"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增投票"
           }
         }
       }
@@ -47089,6 +49496,9 @@
         }
       }
     },
+    "No" : {
+
+    },
     "No %@" : {
       "localizations" : {
         "ja" : {
@@ -47152,6 +49562,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無應用程式音訊"
+          }
+        }
+      }
+    },
+    "No audience apps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴者向けアプリはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有观众应用"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有觀眾應用程式"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有觀眾應用程式"
           }
         }
       }
@@ -47627,6 +50066,9 @@
         }
       }
     },
+    "No entries yet" : {
+
+    },
     "No File Selected" : {
       "localizations" : {
         "ja" : {
@@ -47970,6 +50412,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫無媒體"
+          }
+        }
+      }
+    },
+    "No messages yet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだメッセージはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有留言"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有留言"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有留言"
           }
         }
       }
@@ -49999,6 +52470,7 @@
       }
     },
     "Off air until shown" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -50166,6 +52638,35 @@
         }
       }
     },
+    "On air" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放送中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出中"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出中"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出中"
+          }
+        }
+      }
+    },
     "ON AIR" : {
       "localizations" : {
         "ja" : {
@@ -50251,6 +52752,7 @@
       }
     },
     "On program · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -50486,6 +52988,34 @@
         }
       }
     },
+    "Only Take Scene sends Preview to Program." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「シーンを切り替え」を押すと、プレビューが本番に反映されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有点击“切换场景”才会将预览画面送到播出画面。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有按下「切換場景」才會將預覽畫面送到播出畫面。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有按下「切換場景」才會將預覽畫面送到播出畫面。"
+          }
+        }
+      }
+    },
     "Only the original language is available." : {
       "localizations" : {
         "ja" : {
@@ -50543,6 +53073,64 @@
         }
       }
     },
+    "Only you can see this." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これはあなただけに表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你能看到。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你能看到。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你能看到。"
+          }
+        }
+      }
+    },
+    "Only you can see what people write." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き込みはあなただけが見られます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你能看到大家写的内容。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你能看到大家寫的內容。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有你能看到大家寫的內容。"
+          }
+        }
+      }
+    },
     "Opacity" : {
       "localizations" : {
         "ja" : {
@@ -50595,6 +53183,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟"
+          }
+        }
+      }
+    },
+    "Open · %lld people" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付中 · %lld人"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进行中 · %lld 人"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中 · %lld 人"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中 · %lld 人"
           }
         }
       }
@@ -51899,6 +54516,35 @@
         }
       }
     },
+    "Opened %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を開始しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟%@"
+          }
+        }
+      }
+    },
     "Opening 3D scene…" : {
       "localizations" : {
         "ja" : {
@@ -52011,6 +54657,35 @@
         }
       }
     },
+    "Opening the vote…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票を開始中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在开启投票…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在開啟投票…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在開啟投票…"
+          }
+        }
+      }
+    },
     "Optional" : {
       "localizations" : {
         "ja" : {
@@ -52119,6 +54794,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可選。模型會為該影像的第一幀製作動畫；加入最後一幀後，模型會在兩幀之間進行插值。"
+          }
+        }
+      }
+    },
+    "Optional. The agent draws the scene as elements you can edit. It keeps the audio of the current scene." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任意。エージェントが編集可能な要素としてシーンを描きます。現在のシーンの音声は維持されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选。智能体会将场景绘制为可编辑的元素，并保留当前场景的音频。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可選。智能體會將場景繪製為可編輯的元素，並保留目前場景的音訊。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選填。智慧體會將場景繪製為可編輯的元素，並保留目前場景的音訊。"
           }
         }
       }
@@ -52438,6 +55142,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅原文"
+          }
+        }
+      }
+    },
+    "Original Proportions" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元の縦横比"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始比例"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始比例"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始比例"
           }
         }
       }
@@ -52925,6 +55657,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已擁有"
+          }
+        }
+      }
+    },
+    "Page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頁面"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頁面"
           }
         }
       }
@@ -54748,6 +57509,35 @@
         }
       }
     },
+    "Position" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置"
+          }
+        }
+      }
+    },
     "Prepare a graphic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -54805,6 +57595,35 @@
         }
       }
     },
+    "Prepared %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を準備しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已准备%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已準備%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已準備%@"
+          }
+        }
+      }
+    },
     "Preparing" : {
       "localizations" : {
         "ja" : {
@@ -54829,6 +57648,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "準備"
+          }
+        }
+      }
+    },
+    "Preparing %@…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を準備中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备%@…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備%@…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備%@…"
           }
         }
       }
@@ -55266,6 +58114,34 @@
         }
       }
     },
+    "Preview QR code" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QRコードをプレビュー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览二维码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽 QR 碼"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽 QR 碼"
+          }
+        }
+      }
+    },
     "Preview recorded take" : {
       "localizations" : {
         "ja" : {
@@ -55318,6 +58194,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預覽解析度"
+          }
+        }
+      }
+    },
+    "Preview results" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果をプレビュー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览结果"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽結果"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽結果"
           }
         }
       }
@@ -55686,6 +58590,9 @@
         }
       }
     },
+    "Private" : {
+
+    },
     "Private and works offline. Best for short, simple edits." : {
       "localizations" : {
         "ja" : {
@@ -55794,6 +58701,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "播出"
+          }
+        }
+      }
+    },
+    "Program level" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プログラムの音量レベル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "节目电平"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "節目電平"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "節目音量"
           }
         }
       }
@@ -56503,6 +59438,35 @@
         }
       }
     },
+    "Publishing page…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページを公開中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发布页面…"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在發佈頁面…"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在發佈頁面…"
+          }
+        }
+      }
+    },
     "Publishing to %@ isn’t available on this server yet." : {
       "localizations" : {
         "ja" : {
@@ -56615,6 +59579,35 @@
         }
       }
     },
+    "Put the edited version on air" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集後のバージョンを放送に反映"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将编辑后的版本播出"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將編輯後的版本播出"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將編輯後的版本播出"
+          }
+        }
+      }
+    },
     "px" : {
       "localizations" : {
         "ja" : {
@@ -56639,6 +59632,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "px"
+          }
+        }
+      }
+    },
+    "QR code" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QRコード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二维码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二維碼"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QR Code"
+          }
+        }
+      }
+    },
+    "QR code for %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のQRコード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@的二维码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@的二維碼"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@的 QR Code"
           }
         }
       }
@@ -56695,6 +59746,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "質量和渠道"
+          }
+        }
+      }
+    },
+    "Question" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "質問"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "问题"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "問題"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "問題"
           }
         }
       }
@@ -58636,6 +61716,9 @@
         }
       }
     },
+    "Refresh after viewers submit their entries." : {
+
+    },
     "Refresh Device" : {
       "localizations" : {
         "ja" : {
@@ -59675,6 +62758,35 @@
         }
       }
     },
+    "Remove choice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択肢を削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除选项"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除選項"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除選項"
+          }
+        }
+      }
+    },
     "Remove Clip" : {
       "localizations" : {
         "ja" : {
@@ -60374,6 +63486,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除這個音訊片段？"
+          }
+        }
+      }
+    },
+    "Remove this graphic?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このグラフィックを削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要移除此图文吗？"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要移除此圖文嗎？"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要移除此圖文嗎？"
           }
         }
       }
@@ -61828,6 +64969,7 @@
       }
     },
     "Rendering graphic…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -61956,6 +65098,35 @@
         }
       }
     },
+    "Reopen Voting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票を再開"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新开放投票"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新開放投票"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新開放投票"
+          }
+        }
+      }
+    },
     "Reorder" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -62019,6 +65190,63 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修復"
+          }
+        }
+      }
+    },
+    "Repeat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繰り返す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "循环播放"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "循環播放"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "循環播放"
+          }
+        }
+      }
+    },
+    "Replace Program with Preview (⌘Return)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレビューを本番に反映（⌘Return）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将预览画面切换到播出画面（⌘Return）"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將預覽畫面切換到播出畫面（⌘Return）"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將預覽畫面切換到播出畫面（⌘Return）"
           }
         }
       }
@@ -62504,6 +65732,91 @@
         }
       }
     },
+    "Resize and keep proportions" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "縦横比を保ってサイズを変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持比例调整大小"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持比例調整大小"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持比例調整大小"
+          }
+        }
+      }
+    },
+    "Resize freely" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自由にサイズを変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自由调整大小"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自由調整大小"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自由調整大小"
+          }
+        }
+      }
+    },
+    "Resize layer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイヤーのサイズを変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整图层大小"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整圖層大小"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整圖層大小"
+          }
+        }
+      }
+    },
     "Resolution" : {
       "localizations" : {
         "ja" : {
@@ -62718,6 +66031,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在恢复账户…"
+          }
+        }
+      }
+    },
+    "Results" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果"
           }
         }
       }
@@ -64062,6 +67404,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浪漫"
+          }
+        }
+      }
+    },
+    "Rotate layer" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイヤーを回転"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转图层"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋轉圖層"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋轉圖層"
+          }
+        }
+      }
+    },
+    "Rotation" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回転"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋轉"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋轉"
           }
         }
       }
@@ -65613,6 +69011,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "縮放"
+          }
+        }
+      }
+    },
+    "Scan to join" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキャンして参加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫码参与"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃碼參與"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃碼參與"
           }
         }
       }
@@ -67369,6 +70796,34 @@
         }
       }
     },
+    "Send cue" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キューを送信"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送指令"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送指令"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送指令"
+          }
+        }
+      }
+    },
     "Send now" : {
       "localizations" : {
         "ja" : {
@@ -67583,6 +71038,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按句对齐"
+          }
+        }
+      }
+    },
+    "Separate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分離"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拆分"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拆分"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拆分"
           }
         }
       }
@@ -68887,6 +72371,35 @@
         }
       }
     },
+    "Show %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示%@"
+          }
+        }
+      }
+    },
     "Show All" : {
       "localizations" : {
         "ja" : {
@@ -69337,6 +72850,7 @@
       }
     },
     "Show on air" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -69365,6 +72879,7 @@
       }
     },
     "Show overlays" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -69444,6 +72959,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示進度"
+          }
+        }
+      }
+    },
+    "Show QR code on air" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QRコードを放送に表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出二维码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出二維碼"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出 QR Code"
           }
         }
       }
@@ -69556,6 +73100,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示錄音工具欄"
+          }
+        }
+      }
+    },
+    "Show results on air" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果を放送に表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出结果"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出結果"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播出結果"
           }
         }
       }
@@ -70815,6 +74388,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "撇脂（S）預覽指標下的幀"
+          }
+        }
+      }
+    },
+    "Skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキップ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "略過"
           }
         }
       }
@@ -72180,34 +75782,6 @@
         }
       }
     },
-    "Staged graphics use Show on air" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ステージングされたグラフィックは「Show on air」を使用します"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上演的图形使用直播秀"
-          }
-        },
-        "zh-Hant-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上演的圖形使用直播秀"
-          }
-        },
-        "zh-Hant-TW" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上演的圖形使用直播秀"
-          }
-        }
-      }
-    },
     "Standard" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -72442,6 +76016,38 @@
           }
         }
       }
+    },
+    "Start a vote here, or let the director create one when you ask for it on air." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここで投票を始めるか、放送中にディレクターに頼んで作成できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这里发起投票，或在直播中让导演为你创建。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這裏發起投票，或在直播中讓導演為你建立。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在這裡發起投票，或在直播中讓導演為你建立。"
+          }
+        }
+      }
+    },
+    "Start a vote or ask your drawing agent to design a page with a data table." : {
+
     },
     "Start Director" : {
       "localizations" : {
@@ -72720,6 +76326,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啟動導播並開始說話。逐字稿和代理的回答會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "Start the preview and take a scene first." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にプレビューを開始し、シーンを本番に切り替えてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先开始预览，并将一个场景切到播出。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先開始預覽，並將一個場景切到播出。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先開始預覽，並將一個場景切到播出。"
           }
         }
       }
@@ -74128,6 +77763,35 @@
         }
       }
     },
+    "Switch to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に切り替え"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換到%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換到%@"
+          }
+        }
+      }
+    },
     "Switch to Marketplace to browse your downloads alongside this film's library. Add an item to the film before editing it." : {
       "localizations" : {
         "ja" : {
@@ -74437,6 +78101,7 @@
       }
     },
     "Take a scene before starting outputs" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -74497,25 +78162,54 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シーンを取る"
+            "value" : "シーンを切り替え"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拍摄场景"
+            "value" : "切换场景"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拍攝場景"
+            "value" : "切換場景"
           }
         },
         "zh-Hant-TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拍攝場景"
+            "value" : "切換場景"
+          }
+        }
+      }
+    },
+    "Take Scene replaces Program with Preview" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シーンを切り替えると、プレビューの内容がそのまま本番に映ります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换场景时，播出画面会替换为完整的预览画面"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換場景時，播出畫面會替換為完整的預覽畫面"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換場景時，播出畫面會替換為完整的預覽畫面"
           }
         }
       }
@@ -75053,6 +78747,35 @@
         }
       }
     },
+    "Text: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキスト: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字：%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字：%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字：%@"
+          }
+        }
+      }
+    },
     "Thai" : {
       "localizations" : {
         "ja" : {
@@ -75305,6 +79028,35 @@
         }
       }
     },
+    "The agent writes a small page. It runs in a sandbox without network access, and FlowcyCut counts the answers." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントが小さなページを作成します。ページはネットワークに接続できないサンドボックスで動作し、回答はFlowcyCutが集計します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体会编写一个小页面。它在无法访问网络的沙盒中运行，由 FlowcyCut 统计回答。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能體會編寫一個小頁面。它在無法連接網絡的沙盒中執行，由 FlowcyCut 統計回答。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧體會編寫一個小頁面。它在無法連接網路的沙盒中執行，由 FlowcyCut 統計回答。"
+          }
+        }
+      }
+    },
     "The app’s Blender Foundation signature could not be verified. Choose another copy or download Blender again." : {
       "localizations" : {
         "ja" : {
@@ -75357,6 +79109,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法建立歸檔：%@"
+          }
+        }
+      }
+    },
+    "The audience hears this input" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この入力は視聴者に聞こえます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观众能听到此输入"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀眾會聽到此輸入"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀眾會聽到此輸入"
           }
         }
       }
@@ -75691,6 +79471,35 @@
         }
       }
     },
+    "The director asks" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディレクターからの質問"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导演提问"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導演提問"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導演提問"
+          }
+        }
+      }
+    },
     "The director listens to the program mix. Speech and scene matching stay on this Mac. Spoken commands also work without Apple Intelligence." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -75716,6 +79525,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "導演聽著節目的混音。語音和場景匹配保留在這臺 Mac 上。在沒有 Apple Intelligence 的情況下，語音命令也能正常工作。"
+          }
+        }
+      }
+    },
+    "The director only changes Preview. Use Take to send it to Program. This project remembers your settings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ディレクターが変更するのはプレビューのみです。「テイク」で本番に反映します。設定はプロジェクトに保存されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导播仅更改预览画面。点按“切换”将预览送到播出画面。项目会记住你的设置。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導播只會變更預覽畫面。點一下「切換」將預覽送到播出畫面。專案會記住你的設定。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "導播只會變更預覽畫面。點一下「切換」將預覽送到播出畫面。專案會記住你的設定。"
           }
         }
       }
@@ -76184,6 +80021,64 @@
         }
       }
     },
+    "The graphic couldn’t be drawn." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックを描画できませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法绘制该图文。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法繪製該圖文。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法繪製該圖文。"
+          }
+        }
+      }
+    },
+    "The graphic was edited in the meantime. Ask again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その間にグラフィックが編集されました。もう一度依頼してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该图文在此期间被编辑过。请重新提出要求。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該圖文在此期間被編輯過。請重新提出要求。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "該圖文在此期間被編輯過。請重新提出要求。"
+          }
+        }
+      }
+    },
     "The item, its content file and its previews cannot be recovered." : {
       "localizations" : {
         "ja" : {
@@ -76240,6 +80135,35 @@
         }
       }
     },
+    "The last element is in front. Drag to change the order." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後の要素が最前面になります。ドラッグして順番を変更できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后一个元素在最前面。拖动可更改顺序。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後一個元素在最前面。拖曳可更改次序。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後一個元素在最前面。拖曳可更改順序。"
+          }
+        }
+      }
+    },
     "The last local render failed." : {
       "localizations" : {
         "ja" : {
@@ -76292,6 +80216,63 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "算圖的素材中缺少對%@的最新編輯。在 Mac 上再次算圖以包含它們。"
+          }
+        }
+      }
+    },
+    "The level your audience hears. Keep speech between −12 and −6 dB." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴者に聞こえる音量です。声は−12〜−6 dBに保ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观众听到的电平。人声请保持在 −12 至 −6 dB 之间。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀眾聽到的電平。人聲請保持在 −12 至 −6 dB 之間。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觀眾聽到的音量。人聲請保持在 −12 至 −6 dB 之間。"
+          }
+        }
+      }
+    },
+    "The link and its QR code stop working. Graphics that show the results keep the last numbers." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リンクとQRコードは使えなくなります。結果を表示しているグラフィックには最後の数字が残ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接和二维码将失效。显示结果的图文会保留最后的数字。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結和二維碼將失效。顯示結果的圖文會保留最後的數字。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連結和 QR Code 將失效。顯示結果的圖文會保留最後的數字。"
           }
         }
       }
@@ -77100,6 +81081,35 @@
         }
       }
     },
+    "The server returned an unusable link." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーから使用できないリンクが返されました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器返回了无法使用的链接。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器傳回了無法使用的連結。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器傳回了無法使用的連結。"
+          }
+        }
+      }
+    },
     "The server returned an unusable upload address." : {
       "localizations" : {
         "ja" : {
@@ -77712,6 +81722,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這些抒情時間是預估的。在聽音樂時使用重新計時器。"
+          }
+        }
+      }
+    },
+    "They are shown, moved and hidden as one. You can still edit each design, or separate them again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1つのものとして表示、移動、非表示にできます。各デザインは引き続き編集でき、再び分離することもできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它们会作为一个整体显示、移动和隐藏。你仍可编辑每个设计，或再次拆分。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們會作為一個整體顯示、移動和隱藏。你仍可編輯每個設計，或再次拆分。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它們會作為一個整體顯示、移動和隱藏。你仍可編輯每個設計，或再次拆分。"
           }
         }
       }
@@ -78409,6 +82448,35 @@
         }
       }
     },
+    "This graphic is too large for the agent. Use Edit Design instead." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このグラフィックはエージェントには大きすぎます。「デザインを編集」を使ってください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此图文太大，智能体无法处理。请改用“编辑设计”。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此圖文太大，智能體無法處理。請改用「編輯設計」。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此圖文太大，智慧體無法處理。請改用「編輯設計」。"
+          }
+        }
+      }
+    },
     "This image could not be opened. Choose another image." : {
       "localizations" : {
         "ja" : {
@@ -78919,7 +82987,36 @@
         }
       }
     },
+    "This project remembers the agent and permissions. Listening starts paused." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントと権限はプロジェクトに保存されます。音声認識は一時停止した状態で始まります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目会记住智能体和权限设置。打开时，语音识别处于暂停状态。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案會記住代理程式和權限設定。開啟時，語音辨識會暫停。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "專案會記住代理程式和權限設定。開啟時，語音辨識會暫停。"
+          }
+        }
+      }
+    },
     "This project remembers the agent, output mode and permissions. Listening starts paused." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -78948,6 +83045,7 @@
       }
     },
     "This project remembers these settings. Listening starts paused." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -81591,6 +85689,7 @@
       }
     },
     "Transparent PNG" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -81895,6 +85994,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在“設定”中開啟“Apple Intelligence”以在這裡使用它。"
+          }
+        }
+      }
+    },
+    "Turn on Apple Intelligence in Settings to use the on-device director." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンデバイスのディレクターを使うには、設定でApple Intelligenceをオンにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在设置中打开 Apple 智能以使用设备端导演。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在設定中開啟 Apple 智能以使用裝置端導演。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在設定中開啟 Apple Intelligence 以使用裝置端導演。"
           }
         }
       }
@@ -82707,6 +86835,34 @@
         }
       }
     },
+    "Unmute" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ミュートを解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消静音"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消靜音"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消靜音"
+          }
+        }
+      }
+    },
     "Unpin this thread" : {
       "localizations" : {
         "ja" : {
@@ -83300,6 +87456,35 @@
         }
       }
     },
+    "Update on air" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放送中のものを更新"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新播出内容"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新播出內容"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新播出內容"
+          }
+        }
+      }
+    },
     "Update Queue" : {
       "localizations" : {
         "ja" : {
@@ -83396,6 +87581,7 @@
       }
     },
     "Update stream" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -83424,6 +87610,7 @@
       }
     },
     "Update stream sends future scene and overlay cues directly to Program, including recordings." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -84079,6 +88266,35 @@
         }
       }
     },
+    "Use a compatible device for Apple Foundation Models. The simulator supports fixed commands." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Foundation Modelsには対応デバイスが必要です。シミュレータでは定型コマンドを使えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Foundation Models 需要兼容的设备。模拟器支持固定命令。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Foundation Models 需要兼容的裝置。模擬器支援固定指令。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Foundation Models 需要相容的裝置。模擬器支援固定指令。"
+          }
+        }
+      }
+    },
     "Use a download from another app or choose a model folder. FlowcyCut keeps an independent copy and shares disk space on APFS." : {
       "localizations" : {
         "ja" : {
@@ -84589,6 +88805,7 @@
       }
     },
     "Use Take or Show on air to send preview changes to Program." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -86082,6 +90299,9 @@
         }
       }
     },
+    "View Table" : {
+
+    },
     "View your Flowcy usage and billing." : {
       "localizations" : {
         "ja" : {
@@ -86274,6 +90494,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小提琴"
+          }
+        }
+      }
+    },
+    "Visible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可见"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可見"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可見"
           }
         }
       }
@@ -86471,6 +90720,151 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音量"
+          }
+        }
+      }
+    },
+    "Vote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票"
+          }
+        }
+      }
+    },
+    "Vote now" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今すぐ投票"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即投票"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即投票"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即投票"
+          }
+        }
+      }
+    },
+    "Vote: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票：%@"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票：%@"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票：%@"
+          }
+        }
+      }
+    },
+    "votes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "票"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "票"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "票"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "票"
+          }
+        }
+      }
+    },
+    "Votes and pages for your audience" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴者向けの投票とページ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面向观众的投票和页面"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面向觀眾的投票和頁面"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面向觀眾的投票和頁面"
           }
         }
       }
@@ -87031,6 +91425,35 @@
         }
       }
     },
+    "What should the audience choose between?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視聴者に何を選んでもらいますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要让观众在哪些选项中选择？"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要讓觀眾在哪些選項中選擇？"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要讓觀眾在哪些選項中選擇？"
+          }
+        }
+      }
+    },
     "What to change" : {
       "localizations" : {
         "ja" : {
@@ -87367,6 +91790,64 @@
         }
       }
     },
+    "Which choices should “%@” have?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」の選択肢は何にしますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”应该有哪些选项？"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」應該有哪些選項？"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」應該有哪些選項？"
+          }
+        }
+      }
+    },
+    "Which map next?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次はどのマップ？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一张地图选哪个？"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一張地圖選哪個？"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一張地圖選哪個？"
+          }
+        }
+      }
+    },
     "Which translation the caption editor shows beneath each line, and the one the export sheet starts on. Clips on the timeline pick their own language in the Clip tab." : {
       "localizations" : {
         "ja" : {
@@ -87670,6 +92151,7 @@
       }
     },
     "With an agent selected, say “Generate Remotion” followed by a description, or ask for an animation in your own words." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -87697,30 +92179,31 @@
         }
       }
     },
-    "Enable both overlay switches to see finished graphics automatically. Preview only keeps changes off air until you choose Take Scene or Show on air. Update stream sends future cues directly to Program." : {
+    "With Apple Intelligence or an agent, ask in your own words: draw an animation, change a graphic, prepare a scene or let the audience vote." : {
+      "extractionState" : "manual",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オーバーレイの両方のスイッチをオンにすると、完成したグラフィックが自動表示されます。「プレビューのみ」ではシーンやグラフィックを手動で本番に送ります。「本番に反映」では以降の指示が直接反映されます。"
+            "value" : "Apple Intelligenceまたはエージェントを使うと、アニメーションの描画、グラフィックの変更、シーンの準備、視聴者投票などを自分の言葉で依頼できます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开两个叠加图形开关即可自动显示生成的图形。在“仅预览”模式下，场景和图形需要手动播出。选择“直接更新直播”后，后续指令会直接改变播出画面。"
+            "value" : "使用 Apple 智能或智能体时，可以用自己的话提出要求：绘制动画、修改图文、准备场景或让观众投票。"
           }
         },
         "zh-Hant-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟兩個疊加圖形開關即可自動顯示生成的圖形。在「僅預覽」模式下，場景和圖形需要手動播出。選擇「直接更新直播」後，後續指令會直接變更播出畫面。"
+            "value" : "使用 Apple 智能或智能體時，可以用自己的話提出要求：繪製動畫、修改圖文、準備場景或讓觀眾投票。"
           }
         },
         "zh-Hant-TW" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟兩個疊加圖形開關即可自動顯示產生的圖形。在「僅預覽」模式下，場景和圖形需要手動播出。選擇「直接更新直播」後，後續指令會直接變更播出畫面。"
+            "value" : "使用 Apple Intelligence 或智慧體時，可以用自己的話提出要求：繪製動畫、修改圖文、準備場景或讓觀眾投票。"
           }
         }
       }
@@ -88419,6 +92902,63 @@
         }
       }
     },
+    "Writing graphic" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グラフィックを作成中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在编写图形代码"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在撰寫圖形代碼"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在撰寫圖形程式碼"
+          }
+        }
+      }
+    },
+    "Writing page" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページを作成中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在编写页面"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在編寫頁面"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在編寫頁面"
+          }
+        }
+      }
+    },
     "Writing the general report…" : {
       "localizations" : {
         "ja" : {
@@ -88499,34 +93039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在撰寫：%@…"
-          }
-        }
-      }
-    },
-    "Writing graphic" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "グラフィックを作成中"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在编写图形代码"
-          }
-        },
-        "zh-Hant-HK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在撰寫圖形代碼"
-          }
-        },
-        "zh-Hant-TW" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在撰寫圖形程式碼"
           }
         }
       }
@@ -88614,6 +93126,9 @@
           }
         }
       }
+    },
+    "Yes" : {
+
     },
     "You can hide this window and keep editing. Rendering continues in the background." : {
       "localizations" : {
@@ -88959,6 +93474,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "您的帳號需要Flowcy計劃才能使用此模型。"
+          }
+        }
+      }
+    },
+    "Your answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの回答"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的回答"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的回答"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的回答"
           }
         }
       }

@@ -4,12 +4,19 @@ import UniformTypeIdentifiers
 
 private enum BroadcastPanel: Identifiable {
     case scene, source(BroadcastSource?), director, output
+    case title, design(BroadcastSource), placement(BroadcastSource), combine, audience, question
     var id: String {
         switch self {
         case .scene: "New scene"
         case .source(let original): original == nil ? "Add source" : "Replace source"
         case .director: "AI Director"
         case .output: "Output"
+        case .design(let graphic): "Design \(graphic.id)"
+        case .placement: "Edit Layer"
+        case .title: "New title"
+        case .combine: "Combine"
+        case .audience: "Audience"
+        case .question: "Question"
         }
     }
 }
@@ -21,6 +28,7 @@ struct MobileBroadcastView: View {
     @State private var confirmNetwork = false
     @State private var panel: BroadcastPanel?
     @State private var deleting: BroadcastSource?
+    @State private var removing: BroadcastSource?
     @State private var deleteScene = false
     @State private var stopping = false
     @State private var busy: String?
@@ -78,6 +86,8 @@ struct MobileBroadcastView: View {
                     }
                 }
                 ToolbarItemGroup(placement: .primaryAction) {
+                    Button("Audience", systemImage: "qrcode") { panel = .audience }
+                        .accessibilityIdentifier("broadcast.audience")
                     Button("AI Director", systemImage: "sparkles") { panel = .director }
                     Button("Output", systemImage: "dot.radiowaves.left.and.right") { panel = .output }
                 }
@@ -87,7 +97,7 @@ struct MobileBroadcastView: View {
             } message: {
                 Text(desk.remoteHosts.joined(separator: ", "))
             }
-            .sheet(item: $panel) { panel in
+            .sheet(item: $panel, onDismiss: openPending) { panel in
                 switch panel {
                 case .scene:
                     NameSheet(title: "New scene", initial: "") { name, _ in
@@ -98,6 +108,12 @@ struct MobileBroadcastView: View {
                 case .source(let original): MobileSourceSheet(desk: desk, original: original)
                 case .director: MobileDirectorSheet(desk: desk)
                 case .output: MobileOutputSheet(desk: desk)
+                case .title: NameSheet(title: "New title", initial: "") { name, _ in addTitle(name) }
+                case .design(let graphic): GraphicEditor(desk: desk, graphic: graphic)
+                case .placement(let item): MobileLayerSheet(desk: desk, item: item)
+                case .combine: MobileCombineSheet(desk: desk)
+                case .audience: MobileAudienceSheet(desk: desk)
+                case .question: MobileQuestionSheet(desk: desk)
                 }
             }
             .confirmationDialog("Stop all outputs and leave?", isPresented: $stopping, titleVisibility: .visible) {
@@ -110,14 +126,21 @@ struct MobileBroadcastView: View {
                 set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { source in
                 Button("Remove", role: .destructive) { desk.editScene { $0.sources.removeAll { $0.id == source.id } } }
             }
+            .confirmationDialog("Remove this graphic?", isPresented: Binding(get: { removing != nil },
+                set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { item in
+                Button("Remove graphic", role: .destructive) { desk.removeGraphic(item.id) }
+            }
             .busy(busy)
             .filmAlert($desk.error)
         }
         .onChange(of: desk.outputs.streamError) { _, message in if let message { desk.error = message } }
         .onChange(of: desk.outputs.recordingError) { _, message in if let message { desk.error = message } }
         .sensoryFeedback(.selection, trigger: desk.selection)
-        .sensoryFeedback(.success, trigger: desk.show.lastCut)
+        .sensoryFeedback(.success, trigger: desk.program)
         .sensoryFeedback(.impact, trigger: panel?.id)
+        .onAppear { desk.open() }
+        .onChange(of: desk.director.question?.id) { _, id in if id != nil { openPending() } }
+        .onChange(of: desk.announced?.id) { _, id in if id != nil { openPending() } }
         .onChange(of: phase) { _, phase in
             if phase == .background && desk.running { shutdown(close: false) }
         }
@@ -142,11 +165,7 @@ struct MobileBroadcastView: View {
             Label(live ? "Program" : "Preview", systemImage: live ? "circle.fill" : "rectangle.on.rectangle")
                 .foregroundStyle(live ? Color.red : .green).font(.caption.bold())
             Color.black.aspectRatio(16/9, contentMode: .fit)
-                .overlay {
-                    if let image = live ? desk.programImage : desk.editImage {
-                        Image(decorative: image, scale: 1).resizable().scaledToFit()
-                    }
-                }.clipShape(.rect(cornerRadius: 12))
+                .overlay { MonitorPicture(desk: desk, live: live) }.clipShape(.rect(cornerRadius: 12))
             Text(live ? desk.show.lastCut?.name ?? "No scene on air" : desk.edited.name)
                 .font(.caption).lineLimit(1)
         }.padding(.horizontal, 8)
@@ -165,8 +184,8 @@ struct MobileBroadcastView: View {
     private var transport: some View {
         HStack {
             if desk.running {
-                Button("Take", systemImage: "arrow.right") { desk.take() }
-                    .buttonStyle(.borderedProminent).disabled(!desk.ready(desk.edited))
+                Button(String(localized: "broadcast.take", defaultValue: "Take"), systemImage: "arrow.right") { desk.take() }
+                    .buttonStyle(.borderedProminent).disabled(!desk.canTake)
                 if !desk.issues.isEmpty { Button("Retry") { desk.retry() } }
                 if desk.outputs.isActive {
                     Button("Stop output", role: .destructive) {
@@ -198,6 +217,10 @@ struct MobileBroadcastView: View {
                     if desk.outputs.isRecording { Label(desk.outputs.recordingStatus, systemImage: "record.circle") }
                 }
             }
+            if let question = desk.director.question {
+                Button { panel = .question } label: { Label(question.text, systemImage: "questionmark.bubble.fill") }
+                    .accessibilityIdentifier("broadcast.director.question")
+            }
             Section("Scenes") {
                 ForEach(desk.show.scenes) { scene in
                     Button { desk.select(scene.id) } label: {
@@ -217,6 +240,9 @@ struct MobileBroadcastView: View {
                 ForEach(desk.edited.sources.reversed()) { source in
                     Menu {
                         Button("Replace", systemImage: "arrow.triangle.2.circlepath") { panel = .source(source) }
+                        if !source.kind.isAudio {
+                            Button("Edit Layer", systemImage: "slider.horizontal.3") { panel = .placement(source) }
+                        }
                         Button(source.isVisible ? "Hide" : "Show", systemImage: "eye") {
                             var item = source
                             item.isVisible.toggle()
@@ -232,26 +258,132 @@ struct MobileBroadcastView: View {
                 }
                 Button("Add source", systemImage: "plus") { panel = .source(nil) }
             }
-            if !desk.show.staged.isEmpty {
-                Section("Graphics") {
-                    ForEach(desk.show.staged) { item in
-                        let showing = desk.liveOverlay?.id == item.id
-                        let previewing = desk.previewGraphic == item.id
-                        Menu {
-                            Button(previewing ? "Clear Preview" : "Preview") {
-                                desk.chooseLayer(previewing ? nil : item.id, staged: true)
-                            }
-                            Button(showing ? "Dismiss" : "Show on air") { desk.display(showing ? nil : item) }
-                                .disabled(!showing && (!desk.canStart || desk.issues[item.id] != nil))
-                        } label: {
-                            Label(item.name, systemImage: showing ? "dot.radiowaves.left.and.right" :
-                                    (previewing ? "eye" : item.kind.icon))
-                        }
+            Section("Graphics") {
+                ForEach(desk.show.staged.reversed()) { item in graphic(item) }
+                    .onMove(perform: desk.moveGraphics)
+                Button("New title", systemImage: "plus") { panel = .title }
+                if desk.show.staged.count > 1 {
+                    Button("Combine Graphics…", systemImage: "square.stack.3d.up") { panel = .combine }
+                }
+            }
+            .sensoryFeedback(.selection, trigger: desk.previewGraphics)
+            .sensoryFeedback(.selection, trigger: desk.show.staged.map(\.id))
+        }
+    }
+
+    private func addTitle(_ text: String) {
+        busy = String(localized: "Preparing \(text)…")
+        Task {
+            defer { busy = nil }
+            do { desk.stage(try await BroadcastGraphics.prepare(text, animated: true, in: desk.document), select: true) }
+            catch { desk.error = error.localizedDescription }
+        }
+    }
+
+    private func graphic(_ item: BroadcastSource) -> some View {
+        let visible = desk.isPreviewing(item.id)
+        let drawn = item.nested.filter { $0.kind == .motion }
+        return HStack(spacing: 12) {
+            Button {
+                desk.setPreview(item.id, visible: !visible)
+            } label: {
+                Image(systemName: visible ? "eye.fill" : "eye.slash")
+                    .frame(width: 36, height: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(visible ? Color.accentColor : .secondary)
+            .accessibilityLabel(visible ? "Hide Preview" : "Preview")
+            .accessibilityValue(item.name)
+            .accessibilityIdentifier("broadcast.graphic.preview")
+            Menu {
+                Button("Edit Layer", systemImage: "slider.horizontal.3") { panel = .placement(item) }
+                if drawn.count == 1 {
+                    Button("Edit Design…", systemImage: "pencil.and.outline") { panel = .design(drawn[0]) }
+                } else if !drawn.isEmpty {
+                    Menu("Edit Design…", systemImage: "pencil.and.outline") {
+                        ForEach(drawn) { part in Button(part.name) { panel = .design(part) } }
                     }
                 }
-                .sensoryFeedback(.selection, trigger: desk.previewGraphic)
-                .sensoryFeedback(.impact, trigger: desk.liveOverlay?.id)
+                // Full-screen artwork and combined graphics place their own elements.
+                if item.usesCanvasPlacement != true {
+                    Menu("Position", systemImage: "arrow.up.and.down.and.arrow.left.and.right") {
+                        position("Top left", 0, 0, of: item)
+                        position("Top right", 1, 0, of: item)
+                        position("Center", 0.5, 0.5, of: item)
+                        position("Bottom left", 0, 1, of: item)
+                        position("Bottom right", 1, 1, of: item)
+                    }
+                }
+                Button("Add to Scene", systemImage: "rectangle.stack.badge.plus") { desk.addToScene(item) }
+                if item.kind == .group {
+                    Button("Separate", systemImage: "square.stack.3d.up.slash") { desk.separate(item.id) }
+                }
+                Divider()
+                Button("Remove graphic", systemImage: "trash", role: .destructive) { removing = item }
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(item.name, systemImage: item.kind.icon).lineLimit(1)
+                        if let issue = desk.issues[item.id] { Text(issue).font(.caption).foregroundStyle(.orange) }
+                        else { Text(verbatim: item.transformSummary).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                    }
+                    Spacer()
+                }.contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
+            .foregroundStyle(visible ? Color.primary : .secondary)
+            Image(systemName: "line.3.horizontal").foregroundStyle(.tertiary)
+                .frame(width: 32, height: 44).contentShape(Rectangle())
+                .accessibilityLabel("Drag to reorder layers")
+                .accessibilityIdentifier("broadcast.graphic.drag")
+        }
+    }
+
+    /// Keeps the size and a margin in Preview.
+    private func position(_ title: LocalizedStringKey, _ x: CGFloat, _ y: CGFloat, of item: BroadcastSource) -> some View {
+        Button(title) {
+            desk.setLayer(item.positioned(x: x, y: y))
+        }
+    }
+
+    /// The link of a new app and a question of the director open by themselves,
+    /// unless another sheet is in the way. Both can be opened again from the list.
+    private func openPending() {
+        guard panel == nil else { return }
+        if desk.director.question != nil { panel = .question }
+        else if desk.announced != nil { panel = .audience }
+    }
+}
+
+extension BroadcastSource {
+    /// Align the painted bounds, including rotation. The frame is normalized,
+    /// so rotate in canvas pixels before applying the five percent margin.
+    func positioned(x: CGFloat, y: CGFloat) -> BroadcastSource {
+        let width = CGFloat(BroadcastFrame.width), height = CGFloat(BroadcastFrame.height)
+        let bounds = CGRect(x: 0, y: 0, width: frame.width * width, height: frame.height * height)
+            .applying(CGAffineTransform(rotationAngle: angle * .pi / 180))
+        func origin(_ part: CGFloat, length: CGFloat, painted: CGFloat) -> CGFloat {
+            let inset = min(0.5, max(length / 2, painted / 2 + 0.05))
+            return inset + part * (1 - 2 * inset) - length / 2
+        }
+        var moved = self
+        moved.frame.origin = CGPoint(x: origin(x, length: frame.width, painted: bounds.width / width),
+                                     y: origin(y, length: frame.height, painted: bounds.height / height))
+        moved.frame = Self.placed(moved.frame)
+        moved.endFrame = nil
+        return moved
+    }
+}
+
+/// The only view of the desk that changes with every frame. An open menu in a view
+/// that is redrawn this often loses taps.
+private struct MonitorPicture: View {
+    let desk: BroadcastDesk
+    let live: Bool
+
+    var body: some View {
+        if let image = live ? desk.programImage : desk.editImage {
+            Image(decorative: image, scale: 1).resizable().scaledToFit()
         }
     }
 }

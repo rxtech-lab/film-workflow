@@ -5,6 +5,7 @@ struct MobileDirectorSheet: View {
     let desk: BroadcastDesk
     @Environment(\.dismiss) private var dismiss
     @State private var cue = ""
+    @State private var asking = false
     @State private var unavailable = DirectorAgent.unavailable
     @State private var languages: [String] = []
     @Environment(\.scenePhase) private var phase
@@ -14,18 +15,6 @@ struct MobileDirectorSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Director output", selection: $director.updatesStreamDirectly) {
-                        Text("Preview only").tag(false)
-                        Text("Update stream").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .sensoryFeedback(.selection, trigger: director.updatesStreamDirectly)
-                } footer: {
-                    Text(director.updatesStreamDirectly
-                         ? "Future scene and overlay cues go directly to Program, including recordings."
-                         : "Use Take or Show on air to send preview changes to Program.")
-                }
-                Section {
                     if let agent = desk.director.agent {
                         Toggle("Apple Foundation Models", isOn: Binding(get: { agent.isEnabled }, set: { value in
                             desk.setDirector(false)
@@ -33,7 +22,7 @@ struct MobileDirectorSheet: View {
                         })).disabled(unavailable != nil && !agent.isEnabled)
                         if let unavailable { Text(unavailable).foregroundStyle(.secondary) }
                         if !agent.isEnabled {
-                            Text("Fixed commands only. Try “Take Studio” or “Generate overlay Welcome”.")
+                            Text("Fixed commands only. Try “Switch to Studio” or “Generate overlay Welcome”.")
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -67,7 +56,7 @@ struct MobileDirectorSheet: View {
                 } header: {
                     Text("Allow the director to")
                 } footer: {
-                    Text("This project remembers these settings. Listening starts paused.")
+                    Text("The director only changes Preview. Use Take to send it to Program. This project remembers your settings.")
                 }
                 Section("Cue") {
                     TextField("Type a cue", text: $cue)
@@ -91,14 +80,177 @@ struct MobileDirectorSheet: View {
             }
             .navigationTitle("AI Director").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
+            .sheet(isPresented: Binding(get: { asking && desk.director.question != nil }, set: { asking = $0 })) {
+                MobileQuestionSheet(desk: desk)
+            }
+            .onChange(of: desk.director.question?.id) { _, id in asking = id != nil }
             .overlay(alignment: .bottom) {
                 if desk.director.agent?.working == true || desk.director.rendering {
-                    ProgressView("Directing…").padding().background(.regularMaterial, in: .capsule)
+                    ProgressView(desk.directorProgress ?? String(localized: "Directing…")).padding().background(.regularMaterial, in: .capsule)
                 }
             }
             .sensoryFeedback(.selection, trigger: desk.director.grants)
             .sensoryFeedback(.impact, trigger: desk.director.paused)
         }
+    }
+}
+
+/// The director needs a decision. Swiping the sheet away keeps the question for later.
+struct MobileQuestionSheet: View {
+    let desk: BroadcastDesk
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            if let question = desk.director.question {
+                DirectorQuestionView(desk: desk, question: question) { dismiss() }.controlSize(.large)
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .onChange(of: desk.director.question?.id) { _, id in if id == nil { dismiss() } }
+    }
+}
+
+struct MobileAudienceSheet: View {
+    let desk: BroadcastDesk
+    @State private var creating = false
+
+    var body: some View {
+        LiveAppList(desk: desk) { creating = true }
+            .sheet(isPresented: $creating) { MobileVoteSheet(desk: desk) }
+            .sensoryFeedback(.impact, trigger: creating)
+    }
+}
+
+private struct MobileVoteSheet: View {
+    let desk: BroadcastDesk
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = LiveAppFields.Draft()
+    @State private var creating = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                LiveAppFields(draft: $draft)
+                Text("Anyone with the link can answer. No account is needed.").foregroundStyle(.secondary)
+            }
+            .navigationTitle("New Vote").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Create", action: create).disabled(!draft.isReady)
+                        .accessibilityIdentifier("broadcast.audience.create")
+                }
+            }
+        }
+        .busy(creating ? String(localized: "Opening the vote…") : nil)
+        .interactiveDismissDisabled(creating)
+        .filmAlert($error)
+    }
+
+    private func create() {
+        guard let vote = draft.vote else { return }
+        creating = true
+        Task {
+            defer { creating = false }
+            do {
+                for id in try await desk.publish(vote) { desk.chooseLayer(id, staged: true) }
+                dismiss()
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+}
+
+struct MobileLayerSheet: View {
+    let desk: BroadcastDesk
+    @State var item: BroadcastSource
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $item.name)
+                    BroadcastLayerAppearance(layer: $item)
+                }
+                Section("Placement") {
+                    field("Width", id: "width", \.size.width, 0.025...max(1, item.frame.width))
+                    field("Height", id: "height", \.size.height, 0.025...max(1, item.frame.height))
+                    field("Left", id: "left", \.origin.x, min(-item.frame.width, item.frame.minX)...max(1, item.frame.minX))
+                    field("Top", id: "top", \.origin.y, min(-item.frame.height, item.frame.minY)...max(1, item.frame.minY))
+                    Button("Fill canvas") { item.frame = BroadcastSource.full }
+                }
+            }
+            .navigationTitle("Edit Layer").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        desk.setLayer(item)
+                        dismiss()
+                    }.disabled(item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .sensoryFeedback(.alignment, trigger: item.angle == 0) { _, aligned in aligned }
+    }
+
+    private func field(_ title: LocalizedStringKey, id: String, _ path: WritableKeyPath<CGRect, CGFloat>,
+                       _ range: ClosedRange<CGFloat>) -> some View {
+        let value = Binding<Double>(get: { item.frame[keyPath: path] }, set: { new in
+            var frame = item.frame
+            frame[keyPath: path] = new
+            item.frame = BroadcastSource.placed(frame)
+        })
+        return LabeledContent(title) {
+            HStack {
+                Slider(value: value, in: Double(range.lowerBound)...Double(range.upperBound))
+                    .accessibilityLabel(title)
+                    .accessibilityIdentifier("broadcast.layer.\(id)")
+                Text(value.wrappedValue, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+                    .frame(width: 50, alignment: .trailing)
+            }
+        }
+    }
+}
+
+struct MobileCombineSheet: View {
+    let desk: BroadcastDesk
+    @Environment(\.dismiss) private var dismiss
+    @State private var chosen: Set<UUID> = []
+    @State private var name = ""
+
+    var body: some View {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        NavigationStack {
+            Form {
+                TextField("Name", text: $name, prompt: Text("Combined graphic"))
+                Section {
+                    ForEach(desk.show.staged) { item in
+                        Toggle(isOn: Binding(get: { chosen.contains(item.id) }, set: {
+                            if $0 { chosen.insert(item.id) } else { chosen.remove(item.id) }
+                        })) { Label(item.name, systemImage: item.kind.icon).lineLimit(1) }
+                    }
+                } header: { Text("Graphics") } footer: {
+                    Text("They are shown, moved and hidden as one. You can still edit each design, or separate them again.")
+                }
+            }
+            .navigationTitle("Combine").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Combine") {
+                        desk.combine(chosen, named: title.isEmpty ? String(localized: "Combined graphic") : title)
+                        dismiss()
+                    }.disabled(chosen.count < 2 || title.count > 80)
+                }
+            }
+            .sensoryFeedback(.selection, trigger: chosen)
+        }
+        .onAppear { chosen = Set(desk.previewGraphics.count > 1 ? desk.previewGraphics : desk.show.staged.map(\.id)) }
     }
 }
 
