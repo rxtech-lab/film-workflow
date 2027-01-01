@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, type Camera, DirectionalLight, type Group, InstancedMesh, Matrix4, Mesh, PointLight, Quaternion, Scene, ShaderMaterial, type Texture, Vector3 } from "three";
 import type { Place } from "./engine";
+import { ramp } from "../stage";
 import { detailed, lit, matte } from "./materials";
-import { boulder, box, lathe, lighthouse, put, setPower, shaft } from "./models";
+import { boulder, box, glare, lathe, lighthouse, put, setPower, shaft } from "./models";
 import { fbm, heightTexture, seeded, smooth, span, terrain } from "./noise";
 import { dome, heading, rgb, skyCode, skyUniforms, type SkyLook, type Uniforms } from "./sky";
 
@@ -15,6 +16,8 @@ export const night: SkyLook = {
 };
 
 const LIGHT = [34, 96] as const;
+/** How far the lamp turns, in radians, to face the camera. Under half a turn, so only one beam ever passes it. */
+const TURN = 2.7;
 function ground(x: number, y: number) {
   const warp = 26 * (fbm(x / 60, y / 60, 11) - 0.5) + 9 * (fbm(x / 13, y / 13, 21, 4) - 0.5);
   const d1 = Math.min(x + 150, 74 - x, 34 - Math.abs(y - 100 - 0.1 * x)) + warp, d2 = Math.min(-(x + 16) * 0.9 - 0.25 * (y - 10), 70 - Math.abs(y - 6)) + warp * 0.8, d = Math.max(d1, d2);
@@ -146,23 +149,36 @@ export async function coast(dark: boolean): Promise<Place> {
   });
   water.material.uniforms.uLamp.value.copy(lamp);
   water.material.uniforms.uGlow.value = dark ? 0.7 : 0.1;
-  const beams = [shaft(0.5, 10, 190), shaft(0.5, 10, 190)], away = new Vector3(), toward = new Vector3(), up = new Vector3(0, 0, 1);
-  scene.add(sun, sun.target, glow, water, ...beams);
-  return {
+  const beams = [shaft(0.5, 10, 190), shaft(0.5, 10, 190)], shine = glare(150), away = new Vector3(), toward = new Vector3(), up = new Vector3(0, 0, 1);
+  shine.position.copy(lamp);
+  scene.add(sun, sun.target, glow, water, shine, ...beams);
+  const place: Place = {
     scene, sky, exposure: dark ? 1.85 : 1.3, bloom: dark ? 0.16 : 0.10, ambient: dark ? 1.3 : 1.15, still: true,
     update(t: number, camera: Camera) {
       sky.uTime.value = t;
+      const { facing } = place;
+      toward.copy(camera.position).sub(lamp);
+      const level = Math.hypot(toward.x, toward.y), ahead = Math.atan2(toward.x, toward.y), drop = toward.z / level;
+      const turned = facing === undefined ? -2.2 + t * 0.62 : ahead - TURN * (1 - facing);
+      // The beams run level, and the near one dips to meet the camera as it comes round.
+      const dip = facing === undefined ? 0 : drop * ramp(facing, 0.6, 1);
+      shine.visible = facing !== undefined;
+      if (facing !== undefined) {
+        shine.quaternion.copy(camera.quaternion);
+        setPower(shine, Math.max(0, Math.cos(turned - ahead)) ** 14);
+      }
       beams.forEach((beam, k) => {
-        const a = -2.2 + t * 0.62 + k * Math.PI;
-        away.set(Math.sin(a), Math.cos(a), 0);
+        const a = turned + k * Math.PI;
+        away.set(Math.sin(a), Math.cos(a), k ? -dip : dip).normalize();
         beam.position.copy(lamp).addScaledVector(away, 1.4);
         beam.quaternion.setFromUnitVectors(up, away);
         // The lamp flares as a beam sweeps past the camera.
-        const flare = Math.max(0, away.dot(toward.copy(camera.position).sub(lamp).setZ(0).normalize())) ** 40;
+        const flare = Math.max(0, Math.cos(a - ahead)) ** 40;
         setPower(beam, (dark ? 0.9 : 0.5) * (1 + 2.5 * flare));
       });
     },
   };
+  return place;
 }
 
 function keeper(white: Mesh["material"], slate: Mesh["material"], window: Mesh["material"]): Group {

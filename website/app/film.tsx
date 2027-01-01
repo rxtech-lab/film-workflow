@@ -3,11 +3,11 @@
 import { pageCopy } from "@/lib/i18n/web";
 import type { Language } from "@/lib/i18n/routing";
 import Image from "next/image";
-import { AudioLines, Download, Pause, Play, Volume2 } from "lucide-react";
+import { AudioLines, ChevronDown, Download, Pause, Play, Volume2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { FilmMusic } from "./film-music";
 import { beachLine, captionWords, clips, filmLength, isTall, lastLine, matteAt, scenes, stillSize } from "./film-script";
-import { ramp } from "./movie/stage";
+import { clamp, ramp } from "./movie/stage";
 import { Projector, type View } from "./projector";
 import styles from "./home.module.css";
 
@@ -24,11 +24,36 @@ function useMotion() {
   return useSyncExternalStore(subscribeToMotion, () => window.matchMedia(motionQuery).matches, () => false);
 }
 
+/** How fast Play moves through the film, in scroll units a second. The whole film takes about 78 seconds. */
+const playRate = 0.3;
+
+const travel = (section: HTMLElement, frame: HTMLElement) => Math.max(1, section.offsetHeight - frame.offsetHeight);
+
+/** How far the page has scrolled through the film, from 0 to 1. */
+function position(section: HTMLElement, frame: HTMLElement) {
+  return clamp(-section.getBoundingClientRect().top / travel(section, frame));
+}
+
+/** Scrolls the page to a point in the film. */
+function seek(section: HTMLElement, frame: HTMLElement, to: number) {
+  const start = section.getBoundingClientRect().top + window.scrollY;
+  window.scrollTo({ top: start + to / filmLength * travel(section, frame), behavior: "instant" });
+}
+
+/** The point in the film the music plays for. Without motion, it is the scene being read. */
+function musicAt(section: HTMLElement, frame: HTMLElement, motion: boolean) {
+  if (motion) return position(section, frame) * filmLength;
+  const reading = [...frame.querySelectorAll('[data-part="scene"]')].findLastIndex(scene => scene.getBoundingClientRect().top < window.innerHeight / 2);
+  return scenes[reading]?.range[0] ?? 0;
+}
+
 export default function Film({ children, lang }: { children: ReactNode; lang: Language }) {
   const { tr, translateLabel } = useMemo(() => pageCopy(lang), [lang]);
   const motion = useMotion();
-  const [playing, setPlaying] = useState(true);
-  const isPlaying = useRef(true);
+  // Playing scrolls the page through the film. Only Pause also stops the water and the lights.
+  const [playing, setPlaying] = useState(false);
+  const [frozen, setFrozen] = useState(false);
+  const isFrozen = useRef(false);
   const [withSound, setWithSound] = useState(false);
   const [audioError, setAudioError] = useState(false);
   const music = useRef<FilmMusic | null>(null);
@@ -44,9 +69,9 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
   }, []);
 
   useEffect(() => {
-    if (!withSound || !playing) return;
+    if (!withSound || frozen) return;
     function follow() {
-      music.current?.follow(stage.current!.getBoundingClientRect(), window.innerHeight);
+      music.current?.follow(stage.current!.getBoundingClientRect(), window.innerHeight, musicAt(track.current!, stage.current!, motion));
     }
     function hide() {
       if (document.hidden) {
@@ -62,7 +87,33 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
       window.removeEventListener("resize", follow);
       document.removeEventListener("visibilitychange", hide);
     };
-  }, [withSound, playing]);
+  }, [withSound, frozen, motion]);
+
+  useEffect(() => {
+    if (!playing || !motion) return;
+    const controller = new AbortController(), { signal } = controller;
+    const stop = () => setPlaying(false);
+    let at = position(track.current!, stage.current!) * filmLength;
+    if (at > filmLength - 0.01) at = 0;
+    let previous = 0, left = window.scrollY, request = 0;
+    function step(now: number) {
+      // The scrollbar, a key or a link has moved the page. Leave it there.
+      if (Math.abs(window.scrollY - left) > 2) return stop();
+      if (previous) at = Math.min(filmLength, at + Math.min(100, now - previous) / 1000 * playRate);
+      previous = now;
+      seek(track.current!, stage.current!, at);
+      left = window.scrollY;
+      if (at === filmLength) return stop();
+      request = requestAnimationFrame(step);
+    }
+    request = requestAnimationFrame(step);
+    window.addEventListener("wheel", stop, { passive: true, signal });
+    window.addEventListener("touchmove", stop, { passive: true, signal });
+    return () => {
+      controller.abort();
+      cancelAnimationFrame(request);
+    };
+  }, [playing, motion]);
 
   useEffect(() => {
     if (!audioError) return;
@@ -75,7 +126,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
     const section = track.current!;
     const frame = stage.current!;
     const find = (part: string) => [...frame.querySelectorAll<HTMLElement>(`[data-part="${part}"]`)];
-    const [gate] = find("gate"), [shade] = find("shade"), [opening] = find("opening"), [ending] = find("ending"), [playhead] = find("playhead");
+    const [gate] = find("gate"), [shade] = find("shade"), [opening] = find("opening"), [ending] = find("ending"), [more] = find("more"), [playhead] = find("playhead");
     const titles = find("scene"), segments = find("clip");
     // A hot reload can leave an earlier run's styles behind.
     gate.removeAttribute("style");
@@ -84,7 +135,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
       font: getComputedStyle(frame).fontFamily, translate: translateLabel, caption: captionWords(tr(beachLine), lang),
     }, controller.signal);
 
-    let size = { width: 0, height: 0, top: 0, bottom: 0, travel: 1 };
+    let size = { width: 0, height: 0, top: 0, bottom: 0 };
     let at = -1;
     let clock = 0;
     let drawn = "";
@@ -96,15 +147,9 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
       size = {
         width: frame.clientWidth, height: frame.clientHeight,
         top: box.offsetTop, bottom: frame.clientHeight - box.offsetTop - box.offsetHeight,
-        travel: Math.max(1, section.offsetHeight - frame.offsetHeight),
       };
     }
     measure();
-
-    function target() {
-      const ratio = -section.getBoundingClientRect().top / size.travel;
-      return Math.min(1, Math.max(0, ratio)) * filmLength;
-    }
 
     function view(): View {
       const matte = matteAt(at), top = size.top * matte, bottom = size.bottom * matte;
@@ -122,6 +167,9 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
       opening.style.translate = `0 ${-60 * (1 - fade)}px`;
       opening.inert = fade === 0;
       ending.style.opacity = String(ramp(at, lastLine.from, lastLine.from + 0.25));
+      const over = ramp(at, lastLine.from + 0.25, filmLength - 0.05);
+      more.style.opacity = String(over);
+      more.inert = over === 0;
       scenes.forEach(({ range: [from, to] }, i) => {
         const enter = ramp(at, from, from + 0.2), leave = ramp(at, to - 0.15, to);
         titles[i].style.opacity = String(enter - leave);
@@ -141,7 +189,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
     }
 
     function tick(now: number) {
-      const goal = target();
+      const goal = position(section, frame) * filmLength;
       if (at < 0) at = goal;
       const step = goal - at;
       if (step !== 0 || previous === 0) {
@@ -150,7 +198,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
         show();
       }
       // After a long gap, such as a hidden tab, resume instead of catching up.
-      if (isPlaying.current && previous) clock += Math.min(100, now - previous) / 1000;
+      if (!isFrozen.current && previous) clock += Math.min(100, now - previous) / 1000;
       projector.pace(now - previous);
       previous = now;
       // Camera moves get every frame. Between them, the water and the lights keep running at 30 a second.
@@ -174,7 +222,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
       resized.disconnect();
       visible.disconnect();
       opening.inert = false;
-      for (const part of [gate, opening, ...titles]) part.removeAttribute("style");
+      for (const part of [gate, opening, more, ...titles]) part.removeAttribute("style");
     };
   }, [motion, lang, tr, translateLabel]);
 
@@ -187,7 +235,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
     }
     try {
       music.current ??= new FilmMusic(failed);
-      music.current.follow(stage.current!.getBoundingClientRect(), window.innerHeight);
+      music.current.follow(stage.current!.getBoundingClientRect(), window.innerHeight, musicAt(track.current!, stage.current!, motion));
       setAudioError(false);
       setWithSound(true);
     } catch {
@@ -201,25 +249,22 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
       setWithSound(false);
       return;
     }
-    isPlaying.current = true;
-    setPlaying(true);
+    freeze(false);
     playSound();
   }
 
+  function freeze(still: boolean) {
+    isFrozen.current = still;
+    setFrozen(still);
+  }
+
   function togglePlaying() {
-    isPlaying.current = !playing;
     setPlaying(!playing);
+    freeze(playing);
     if (withSound) {
       if (playing) music.current?.pause();
       else playSound();
     }
-  }
-
-  function scrub(to: number) {
-    const section = track.current!;
-    const travel = section.offsetHeight - stage.current!.offsetHeight;
-    const start = section.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: start + to / filmLength * travel, behavior: "instant" });
   }
 
   const soundButton = (
@@ -276,6 +321,11 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
           </article>
         ))}
         <p data-part="ending" className={styles.ending}>{tr(lastLine.text)}</p>
+        <button type="button" data-part="more" className={styles.more}
+          onClick={() => track.current!.nextElementSibling?.scrollIntoView({ behavior: "smooth" })}>
+          {tr("Keep scrolling")}
+          <ChevronDown size={18} aria-hidden />
+        </button>
 
         <div className={styles.transport}>
           <button className={styles.play} onClick={togglePlaying} aria-label={playing ? tr("Pause film") : tr("Play film")}>
@@ -291,7 +341,7 @@ export default function Film({ children, lang }: { children: ReactNode; lang: La
             ))}
             <div data-part="playhead" className={styles.playhead} />
             <input ref={scrubber} type="range" min="0" max={filmLength} step="any" defaultValue="0"
-              aria-label={tr("Scrub through the film")} onChange={event => scrub(event.currentTarget.valueAsNumber)} />
+              aria-label={tr("Scrub through the film")} onChange={event => seek(track.current!, stage.current!, event.currentTarget.valueAsNumber)} />
           </div>
           {soundButton}
           {projectDownload}

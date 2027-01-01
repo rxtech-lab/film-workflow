@@ -132,7 +132,7 @@
 
 .track, .stage { position: relative; }
 .anchor { position: absolute; top: calc(100svh - var(--bar)); }
-.gate, .slot, .transport, .ending, .shots, .cut { display: none; }
+.gate, .slot, .transport, .ending, .more, .shots, .cut { display: none; }
 
 .opening h1, .end h2 {
   font-family: var(--font-display), "Arial Narrow", sans-serif;
@@ -248,7 +248,25 @@
     color: #fff;
     text-shadow: 0 1px 3px #000c, 0 0 22px #0009;
   }
-  .ending { display: block; bottom: 17svh; opacity: 0; }
+  .ending { display: block; bottom: max(17svh, var(--dock) + 48px + 72px); opacity: 0; }
+  /* The film is over, but the page is not. */
+  .more {
+    position: absolute;
+    inset: auto 0 calc(var(--dock) + 48px + 14px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    height: 40px;
+    margin-inline: auto;
+    padding: 0 14px;
+    font-size: 15px;
+    font-weight: 600;
+    text-shadow: 0 1px 3px #000c;
+    opacity: 0;
+  }
+  .more svg { color: var(--color-accent); animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { translate: 0 -2px; } 50% { translate: 0 4px; } }
   /* MotionSwift paints this line word by word. Keep the text for screen readers and stills. */
   .stage:has(.film[data-showing][data-annotations]) .line[data-caption] { opacity: 0; }
 
@@ -343,7 +361,7 @@
      */
     .end { view-timeline: --end block; }
     .endCard { background: radial-gradient(60% 55% at 50% 50%, #ffb0201f, transparent); }
-    .end h2, .endCard .primary { animation: arrive cubic-bezier(.2, .7, .3, 1) both; animation-timeline: --end; animation-range: contain 42% contain 76%; }
+    .end h2, .endCard .primary { animation: arrive cubic-bezier(.2, .7, .3, 1) both; animation-timeline: --end; animation-range: contain 38% contain 70%; }
     .endCard .primary { animation-name: fadeUp; animation-range: contain 66% contain 80%; }
     .cut { display: block; position: absolute; inset: 0; pointer-events: none; }
     .cut i {
@@ -356,6 +374,9 @@
       animation-range: contain 30% contain 74%;
     }
     .cut i + i { clip-path: polygon(0 62%, 100% 38%, 100% 100%, 0 100%); animation-name: partDown; }
+    /* The live scene, over a still that stands in until it is ready. */
+    .cut canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+    .cut[data-showing] canvas { opacity: 1; }
     .cut b {
       --x: calc(var(--cut) * 1%);
       --y: calc(62% - var(--cut) * .24%);

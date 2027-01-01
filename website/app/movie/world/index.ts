@@ -77,6 +77,16 @@ export class World {
     engine.frame(cut(under, 0), over && cut(over, 1), mixed, !!wiped, t, new Vector4(0, 0, 1, 1));
   }
 
+  /** Draws the lighthouse on its own, its lamp turned toward the viewer by `facing`, from 0 to 1. */
+  drawFinale(facing: number, t: number, stage: Stage) {
+    const place = this.ready.get(this.key("beacon", stage.tall))!, f = facing * 0.45;
+    this.engine.setSize(stage.width, stage.height);
+    place.facing = facing;
+    try {
+      this.engine.frame({ place, camera: aim(this.cameras[0], viewOf("beacon", f, stage.tall), stage), f }, undefined, 0, false, t, new Vector4(0, 0, 1, 1));
+    } finally { place.facing = undefined; }
+  }
+
   /** Updates the screen the camera is up against, and one of the others in turn. */
   private refresh(room: Shot, at: number, t: number) {
     const f = frameAt(room, at), close: PlaceName | undefined = room === "edit" ? f < 34 ? "coast" : f > 150 ? "shore" : undefined : room === "sound" ? f < 24 ? "rain" : undefined : f < 34 || f > 64 ? "beacon" : f < 50 ? "road" : "coast";

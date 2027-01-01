@@ -1,0 +1,27 @@
+diff --git a/Sources/MotionRuntime/RuntimeGlobals.swift b/Sources/MotionRuntime/RuntimeGlobals.swift
+index fe789b3..b2dc018 100644
+--- a/Sources/MotionRuntime/RuntimeGlobals.swift
++++ b/Sources/MotionRuntime/RuntimeGlobals.swift
+@@ -30,6 +30,9 @@ enum RuntimeGlobals {
+       return value.data(using: .isoLatin1)?.base64EncodedString()
+     }
+     let fetch: (String, String, [String: String], String) -> [String: Any] = { address, method, headers, body in
++      guard ProcessInfo.processInfo.environment["RXCODE_RENDER_DIRECTORY"] == nil else {
++        return ["error": "Network requests are disabled during isolated rendering."]
++      }
+       guard let url = URL(string: address), ["http", "https"].contains(url.scheme ?? "") else {
+         return ["error": "fetch requires an absolute HTTP(S) URL: \(address)"]
+       }
+diff --git a/Sources/motionswift-cli/main.swift b/Sources/motionswift-cli/main.swift
+index 6f4f1b1..3613adc 100644
+--- a/Sources/motionswift-cli/main.swift
++++ b/Sources/motionswift-cli/main.swift
+@@ -169,7 +169,7 @@ func run() throws {
+     }
+   }
+   let (bundle, runtime) = try compileAndLoad(timingFile: timingFile) {
+-    if command == "render", arguments.options["compiler"] == "portable" {
++    if command == "render" || command == "still", arguments.options["compiler"] == "portable" {
+       return try GraphLinker.link(PortableCompiler().compile(project: project, entry: entry))
+     }
+     return try Compiler(cacheEnabled: false).compile(project: project, entry: entry)

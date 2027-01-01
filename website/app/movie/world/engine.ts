@@ -18,6 +18,8 @@ export interface Place {
   still?: boolean;
   /** A level surface that reflects the scene. */
   mirror?: Mirror;
+  /** How far the lamp has turned to face the camera, from 0 to 1. Without it, the lamp sweeps by the clock. */
+  facing?: number;
   /** `t` is a clock in seconds, and `f` how far the scroll has moved the shot on. */
   update(t: number, camera: PerspectiveCamera, f: number): void;
 }

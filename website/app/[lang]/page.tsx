@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Sofia_Sans_Extra_Condensed } from "next/font/google";
 import { ArrowDownToLine } from "lucide-react";
 import Film from "../film";
+import { Finale } from "../finale";
 import { Header } from "../header";
 import styles from "../home.module.css";
 import { getLatestRelease } from "../lib/release";
@@ -42,7 +43,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <div className={styles.endCard}>
           <h2>{tr("Start cutting.")}</h2>
           <DownloadButton label={tr("Download for Mac")} url={release.dmgUrl} />
-          <div className={styles.cut} aria-hidden="true"><i /><i /><b /></div>
+          <Finale />
         </div>
       </section>
 

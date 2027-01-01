@@ -91,3 +91,4 @@ Packages/*/.build/
 # SwiftPM build output (vendored packages)
 .build/
 *.mp4
+!RxCodeExtension/Fixture/Review/PlanVideo.mp4
