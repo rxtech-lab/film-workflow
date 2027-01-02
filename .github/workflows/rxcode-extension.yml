@@ -36,7 +36,10 @@ jobs:
       - name: Validate extension inputs
         run: |
           set -euo pipefail
-          [[ "$(cat RxCodeExtension/motion-revision)" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$(cat RxCodeExtension/motion-revision)" =~ ^[a-f0-9]{40}$ ]] || {
+            echo "::error::RxCodeExtension/motion-revision must contain a full commit SHA."
+            exit 1
+          }
           jq -e '.id == "app.rxlab.extensions.flowcycut" and .pluginAPI == "2.1"
             and .contributes.planSections[0].id == "plan-video"' RxCodeExtension/extension.json
           test -s RxCodeExtension/Fixture/Review/PlanVideo.mp4
@@ -65,14 +68,14 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == release ]]; then
-            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+              echo "::error::Expected a release tag of the form vMAJOR.MINOR.PATCH."
+              exit 1
+            }
             test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$GITHUB_SHA"
             git merge-base --is-ancestor "$GITHUB_SHA" origin/main
           fi
-          [[ "$RXCODE_SDK_REVISION" =~ ^[a-f0-9]{40}$ ]]
-          motion=$(cat RxCodeExtension/motion-revision)
-          [[ "$motion" =~ ^[a-f0-9]{40}$ ]]
-          echo "motion=$motion" >> "$GITHUB_OUTPUT"
+          bash scripts/rxcode-pins.sh >> "$GITHUB_OUTPUT"
       - name: Look up the original signed artifact on retry
         id: previous
         if: github.event_name == 'release' && github.run_attempt > 1
@@ -92,7 +95,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: rxtech-lab/RxCode
-          ref: ${{ env.RXCODE_SDK_REVISION }}
+          ref: ${{ steps.pins.outputs.sdk }}
           path: rxcode-sdk
           persist-credentials: false
       - uses: actions/checkout@v7
@@ -101,10 +104,21 @@ jobs:
           ref: ${{ steps.pins.outputs.motion }}
           path: motion-runtime
           persist-credentials: false
+      - name: Verify SDK checkout and release trust
+        run: |
+          set -euo pipefail
+          test "$(git -C "$RXCODE_ROOT" rev-parse HEAD)" = "$RXCODE_SDK_REVISION"
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            pins="$RXCODE_ROOT/Packages/Sources/RxCodeExtensionDistribution/Resources/production-trust.json"
+            jq -e '.appleSigning == "developerID" and (.flowcyCut | strings | length > 0)
+              and (.keys[.flowcyCut] | strings | length > 0)' "$pins" > /dev/null || {
+              echo "::error::RXCODE_SDK_REVISION must point to a released RxCode commit with the FlowcyCut public key in production-trust.json."
+              exit 1
+            }
+          fi
       - name: Build SDK and native dependencies
         run: |
           test "$(uname -m)" = arm64
-          test "$(git -C "$RXCODE_ROOT" rev-parse HEAD)" = "$RXCODE_SDK_REVISION"
           command -v ffmpeg || brew install ffmpeg
           command -v pkg-config || brew install pkgconf
           swift build --package-path "$RXCODE_ROOT/Packages" --product rxcode-extension
@@ -145,7 +159,6 @@ jobs:
         run: |
           if [[ "$FLOWCYCUT_PRODUCTION" == 1 ]]; then
             pins="$RXCODE_ROOT/Packages/Sources/RxCodeExtensionDistribution/Resources/production-trust.json"
-            jq -e '.flowcyCut != null and .appleSigning == "developerID"' "$pins"
             jq -e --arg id "$(jq -r .flowcyCut "$pins")" --arg version "${RELEASE_TAG#v}" \
               '.keyId==$id and .version==$version and .id=="app.rxlab.extensions.flowcycut"' "$RUNNER_TEMP/package/signature.json"
             jq .keys "$pins" > "$RUNNER_TEMP/package/keys.json"

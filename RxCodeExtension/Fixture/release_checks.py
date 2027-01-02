@@ -27,7 +27,7 @@ def stub(command):
     if command == "uname":
         print("arm64")
     elif command == "sw_vers":
-        print("26.2.1")
+        print("26.1" if scenario == "wrong-os" else "26.2.1")
     elif command == "codesign":
         assert 'identifier "app.rxlab.flowcy.code"' in args[args.index("-R") + 1]
         if scenario == "wrong-host":
@@ -111,6 +111,26 @@ def stub(command):
 
 
 class ReleaseChecks(unittest.TestCase):
+    def test_checkout_pins(self):
+        sdk, motion = "a" * 40, "b" * 40
+        with tempfile.TemporaryDirectory() as temp:
+            revision = Path(temp) / "RxCodeExtension" / "motion-revision"
+            revision.parent.mkdir()
+            for ref, runtime in [(sdk, motion), ("", motion), ("main", motion),
+                                 (sdk[:-1], motion), (sdk, "main"), (sdk, "")]:
+                with self.subTest(sdk=ref, motion=runtime):
+                    revision.write_text(runtime + "\n")
+                    result = subprocess.run(
+                        ["/bin/bash", SCRIPTS / "rxcode-pins.sh"], cwd=temp,
+                        env=dict(os.environ, RXCODE_SDK_REVISION=ref), capture_output=True, text=True)
+                    if (ref, runtime) == (sdk, motion):
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        self.assertEqual(result.stdout, f"sdk={sdk}\nmotion={motion}\n")
+                    else:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertEqual(result.stdout, "")
+                        self.assertIn("RXCODE_SDK_REVISION" if ref != sdk else "motion-revision", result.stderr)
+
     def run_case(self, scenario, operation, success=False):
         with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -176,7 +196,7 @@ class ReleaseChecks(unittest.TestCase):
 
     def test_acceptance(self):
         self.run_case("complete", "accept", True)
-        for scenario in [*REPORT, "wrong-host", "old-host", "stale", "changed", "interrupted", "duplicate", "no-audio"]:
+        for scenario in [*REPORT, "wrong-os", "wrong-host", "old-host", "stale", "changed", "interrupted", "duplicate", "no-audio"]:
             self.run_case(scenario, "accept")
 
     def test_promotion(self):

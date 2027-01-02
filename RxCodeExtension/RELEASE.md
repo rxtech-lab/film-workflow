@@ -4,6 +4,8 @@ The Marketplace source lives in `RxCodeExtension`. The workspace service test co
 
 Pull requests check the manifest, Swift and shell syntax, the sample and the offline release scripts. Until the repository variable `RXCODE_SDK_REVISION` points to a published Plan Services commit, CI warns and skips PR packaging when the variable is empty. A malformed pin fails packaging. Releases always require the pin and all installation and promotion checks.
 
+If **Verify source and pins** fails, check the `RXCODE_SDK_REVISION` repository variable and `RxCodeExtension/motion-revision`. Each must contain a full 40-character lowercase Git SHA. The workflow validates both before checking out either dependency. If **Verify SDK checkout and release trust** fails, check that the released RxCode commit uses Developer ID signing and its `production-trust.json` contains both the `flowcyCut` key ID and a matching entry in `keys`. After correcting the repository variable, retry the failed jobs for the original tag.
+
 ## Local fixture
 
 Use Apple Silicon with Xcode, Rust, the MotionSwift native build prerequisites, ffmpeg, ffprobe, jq and an offline macOS voice. The SDK and runtime can be sibling checkouts. Set `WORK` to a new scratch directory. Pin RxCode to a revision with the Plan Services API. Use the revision in `motion-revision` and apply `portable-renderer.patch` once to that checkout. It enables portable compilation for stills and disables fetch during sandboxed rendering. The package script checks both the revision and patch.

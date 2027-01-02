@@ -4,7 +4,10 @@ set -euo pipefail
 out=$(cd "$1" && pwd)
 : "${RXCODE_RELEASE_APP:?Select the released RxCode application on the clean runner}"
 test "$(uname -m)" = arm64
-[[ "$(sw_vers -productVersion)" =~ ^26\.2(\.[0-9]+)?$ ]]
+[[ "$(sw_vers -productVersion)" =~ ^26\.2(\.[0-9]+)?$ ]] || {
+  echo "Installed acceptance requires macOS 26.2." >&2
+  exit 1
+}
 codesign --verify --deep --strict -R '=identifier "app.rxlab.flowcy.code" and anchor apple generic and certificate leaf[subject.OU] = "T7GYB573Y6" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$RXCODE_RELEASE_APP"
 test "$(plutil -extract FlowcyCutAcceptanceVersion raw -o - "$RXCODE_RELEASE_APP/Contents/Info.plist")" = 1
 host="$RXCODE_RELEASE_APP/Contents/MacOS/Flowcy"

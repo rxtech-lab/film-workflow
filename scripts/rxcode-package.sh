@@ -2,12 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${RXCODE_CLI:?Set RXCODE_CLI to the pinned rxcode-extension binary}"
-[[ $(uname -m) == arm64 ]]
+test "$(uname -m)" = arm64
 out=$1
 motion=${MOTIONSWIFT_ROOT:-$PWD/../MotionSwift}
 version=$2
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-[[ $(git -C "$motion" rev-parse HEAD) == $(cat RxCodeExtension/motion-revision) ]]
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid extension version." >&2; exit 1; }
+test "$(git -C "$motion" rev-parse HEAD)" = "$(cat RxCodeExtension/motion-revision)"
 git -C "$motion" apply --reverse --check "$PWD/RxCodeExtension/portable-renderer.patch"
 signer=${SIGNING_CERTIFICATE_NAME:--}
 mkdir -p "$out"
