@@ -5,6 +5,35 @@ import os
 @testable import film_workflow
 
 struct BroadcastOutputTests {
+    @Test func whipValidatesAndKeepsPublishingURLsPrivate() throws {
+        var settings = BroadcastOutputSettings()
+        settings.destination = .webRTC
+        settings.mode = .stream
+        for url in ["", "http://server/live", "rtmps://server/live", "https://user:pass@server",
+                    "https://server/whip#secret", "https://server:0/live", "https://server/whip%00"] {
+            settings.whipURL = url
+            #expect(throws: BroadcastOutputError.self) { try settings.validate(key: "") }
+        }
+        settings.whipURL = "  https://server.example/secret/whip?signature=private  "
+        try settings.validate(key: "")
+        try settings.validate(key: "publish.token")
+        for invalid in ["Bearer token", "token\r\nAuthorization: other", String(repeating: "a", count: 4097)] {
+            #expect(throws: BroadcastOutputError.self) { try settings.validate(key: invalid) }
+        }
+        let json = try JSONEncoder().encode(settings)
+        #expect(!String(decoding: json, as: UTF8.self).contains("secret"))
+        #expect(!settings.keyAccount.contains("secret"))
+        let restored = try JSONDecoder().decode(BroadcastOutputSettings.self, from: json)
+        #expect(restored.destination == .webRTC)
+        #expect(restored.whipURL.isEmpty)
+        #expect(restored.keyAccount == settings.keyAccount)
+        #expect(settings.applyingSelection(to: restored).whipURL.isEmpty)
+        settings.mode = .record
+        settings.recordingFolder = .temporaryDirectory
+        settings.whipURL = ""
+        try settings.validate(key: "")
+    }
+
     @Test func validatesOnlySelectedOutputs() throws {
         var settings = BroadcastOutputSettings()
         settings.mode = .record

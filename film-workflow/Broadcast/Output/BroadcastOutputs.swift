@@ -17,12 +17,19 @@ nonisolated struct BroadcastOutputSettings: Codable, Sendable, Equatable {
     }
 
     enum Destination: String, Codable, CaseIterable {
-        case youtube = "YouTube", twitch = "Twitch", custom = "Custom"
+        case youtube = "YouTube", twitch = "Twitch", webRTC = "WebRTC (WHIP)", custom = "Custom"
+    }
+
+    // WHIP URLs often contain the entire publishing credential in the path.
+    // Keep them out of the project, even when the user saves the destination.
+    private enum CodingKeys: CodingKey {
+        case mode, destination, customURL, recordingFolder, credentialID
     }
 
     var mode: Mode = .both
     var destination: Destination = .youtube
     var customURL = ""
+    var whipURL = ""
     #if os(iOS)
     var recordingFolder: URL = .documentsDirectory
     #else
@@ -35,17 +42,22 @@ nonisolated struct BroadcastOutputSettings: Codable, Sendable, Equatable {
         switch destination {
         case .youtube: "rtmps://a.rtmps.youtube.com/live2"
         case .twitch: "rtmps://ingest.global-contribute.live-video.net/app"
+        case .webRTC: whipURL.trimmingCharacters(in: .whitespacesAndNewlines)
         case .custom: customURL.trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }
 
     // Changing a custom server must never forward an existing key to another host.
-    var keyAccount: String { "\(credentialID)/\(destination.rawValue)/\(ingestURL)" }
+    var keyAccount: String {
+        if destination == .webRTC { return "\(credentialID)/WHIP" }
+        return "\(credentialID)/\(destination.rawValue)/\(ingestURL)"
+    }
 
     // Discard edits to hidden fields. In particular, switching to Record or
     // a preset must not persist an unvalidated draft URL containing credentials.
     func applyingSelection(to saved: Self) -> Self {
         var result = saved
+        result.whipURL = ""
         result.mode = mode
         if mode.streams {
             result.destination = destination
@@ -57,7 +69,11 @@ nonisolated struct BroadcastOutputSettings: Codable, Sendable, Equatable {
 
     func validate(key: String) throws {
         if mode.streams {
-            _ = try RTMPDestination(url: ingestURL, key: key)
+            if destination == .webRTC {
+                _ = try WHIPDestination(url: ingestURL, token: key)
+            } else {
+                _ = try RTMPDestination(url: ingestURL, key: key)
+            }
         }
         if mode.records {
             var directory: ObjCBool = false
@@ -68,6 +84,16 @@ nonisolated struct BroadcastOutputSettings: Codable, Sendable, Equatable {
             }
         }
     }
+}
+
+nonisolated enum BroadcastStreamState: Sendable {
+    case live, reconnecting, failed(String)
+}
+
+@MainActor protocol BroadcastStreamPublisher: AnyObject, Sendable {
+    func makeSink() -> BroadcastFrameSink
+    func start(onState: @escaping @Sendable (BroadcastStreamState) -> Void)
+    func stop()
 }
 
 #if os(macOS)
@@ -167,7 +193,8 @@ nonisolated final class BroadcastOutputFeed: @unchecked Sendable {
 final class BroadcastOutputs {
     nonisolated let feed = BroadcastOutputFeed()
     private let makeWriter: BroadcastRecorder.WriterFactory
-    private var stream: RTMPPublisher?
+    private let makeWHIP: @MainActor (WHIPDestination) -> WHIPPublisher
+    private var stream: (any BroadcastStreamPublisher)?
     private var recorder: BroadcastRecorder?
     private var finishing: Task<Void, Never>?
     private(set) var recordingURL: URL?
@@ -183,8 +210,10 @@ final class BroadcastOutputs {
     var isFinishing: Bool { finishing != nil }
     var isActive: Bool { isStreaming || isRecording || isFinishing }
 
-    init(makeWriter: @escaping BroadcastRecorder.WriterFactory = BroadcastRecorder.defaultWriter) {
+    init(makeWriter: @escaping BroadcastRecorder.WriterFactory = BroadcastRecorder.defaultWriter,
+         makeWHIP: @escaping @MainActor (WHIPDestination) -> WHIPPublisher = { WHIPPublisher(destination: $0) }) {
         self.makeWriter = makeWriter
+        self.makeWHIP = makeWHIP
     }
 
     func start(settings: BroadcastOutputSettings, key: String) throws {
@@ -194,9 +223,14 @@ final class BroadcastOutputs {
             throw BroadcastOutputError("This output is already running.")
         }
         // Preflight both choices before sending any packets.
-        let publisher = try settings.mode.streams ? RTMPPublisher(
-            destination: RTMPDestination(url: settings.ingestURL, key: key)
-        ) : nil
+        let publisher: (any BroadcastStreamPublisher)?
+        if !settings.mode.streams {
+            publisher = nil
+        } else if settings.destination == .webRTC {
+            publisher = try makeWHIP(WHIPDestination(url: settings.ingestURL, token: key))
+        } else {
+            publisher = try RTMPPublisher(destination: RTMPDestination(url: settings.ingestURL, key: key))
+        }
         let writer = try settings.mode.records ? BroadcastRecorder(folder: settings.recordingFolder, makeWriter: makeWriter) : nil
 
         if let writer {
@@ -220,7 +254,8 @@ final class BroadcastOutputs {
             self.streamError = nil
             stream = publisher
             self.streamStatus = "Connecting"
-            publisher.onState = { [weak self, weak publisher] state in
+            feed.setNetwork(publisher.makeSink())
+            publisher.start { [weak self, weak publisher] state in
                 guard let self, let publisher else { return }
                 Task { @MainActor in
                     guard self.stream === publisher else { return }
@@ -236,8 +271,6 @@ final class BroadcastOutputs {
                     }
                 }
             }
-            feed.setNetwork(publisher.makeSink())
-            publisher.start()
         }
     }
 
