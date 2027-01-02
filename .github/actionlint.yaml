@@ -1,2 +1,2 @@
 self-hosted-runner:
-  labels: [flowcycut-clean]
+  labels: [ui-tests]

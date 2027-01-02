@@ -9,17 +9,23 @@ on:
       - .github/workflows/rxcode-extension.yml
   release:
     types: [created]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing published FlowcyCut release to recover (vMAJOR.MINOR.PATCH)
+        required: true
+        type: string
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: flowcycut-extension-${{ github.event_name == 'release' && 'publish' || github.ref }}
+  group: flowcycut-extension-${{ github.event_name != 'pull_request' && 'publish' || github.ref }}
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: ${{ github.event.release.tag_name }}
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
   RXCODE_ROOT: ${{ github.workspace }}/rxcode-sdk
   MOTIONSWIFT_ROOT: ${{ github.workspace }}/motion-runtime
   RXCODE_CLI: ${{ github.workspace }}/rxcode-sdk/Packages/.build/debug/rxcode-extension
@@ -28,6 +34,7 @@ env:
 jobs:
   preflight:
     name: Check extension sources and release scripts
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -53,10 +60,10 @@ jobs:
   package:
     needs: preflight
     # Releases must always run the pin check, even before the SDK is configured.
-    if: github.event_name == 'release' || vars.RXCODE_SDK_REVISION != ''
+    if: github.event_name != 'pull_request' || vars.RXCODE_SDK_REVISION != ''
     runs-on: macos-26
     timeout-minutes: 90
-    environment: ${{ github.event_name == 'release' && 'flowcycut-sign' || 'flowcycut-pr' }}
+    environment: ${{ github.event_name != 'pull_request' && 'flowcycut-sign' || 'flowcycut-pr' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,20 +72,30 @@ jobs:
           persist-credentials: false
       - name: Verify source and pins
         id: pins
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
               echo "::error::Expected a release tag of the form vMAJOR.MINOR.PATCH."
               exit 1
             }
-            test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$GITHUB_SHA"
-            git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+            source_sha=$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")
+            git merge-base --is-ancestor "$source_sha" origin/main
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
+                jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and .draft == false and .prerelease == false'
+              # Use the original extension inputs with the corrected CI scripts from main.
+              git restore --source="$source_sha" --worktree -- RxCodeExtension Packages/RxFilmCore
+            else
+              test "$source_sha" = "$GITHUB_SHA"
+            fi
           fi
           bash scripts/rxcode-pins.sh >> "$GITHUB_OUTPUT"
       - name: Look up the original signed artifact on retry
         id: previous
-        if: github.event_name == 'release' && github.run_attempt > 1
+        if: github.event_name != 'pull_request' && github.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -108,7 +125,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git -C "$RXCODE_ROOT" rev-parse HEAD)" = "$RXCODE_SDK_REVISION"
-          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
             pins="$RXCODE_ROOT/Packages/Sources/RxCodeExtensionDistribution/Resources/production-trust.json"
             jq -e '.appleSigning == "developerID" and (.flowcyCut | strings | length > 0)
               and (.keys[.flowcyCut] | strings | length > 0)' "$pins" > /dev/null || {
@@ -129,13 +146,13 @@ jobs:
         if: github.event_name == 'pull_request'
         run: scripts/rxcode-package.sh "$RUNNER_TEMP/package" 0.0.0
       - uses: apple-actions/import-codesign-certs@v7
-        if: github.event_name == 'release' && steps.previous.outputs.reuse != 'true'
+        if: github.event_name != 'pull_request' && steps.previous.outputs.reuse != 'true'
         with:
           p12-file-base64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           p12-password: ${{ secrets.P12_PASSWORD }}
           keychain: extension-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Sign and notarize once
-        if: github.event_name == 'release' && steps.previous.outputs.reuse != 'true'
+        if: github.event_name != 'pull_request' && steps.previous.outputs.reuse != 'true'
         env:
           SIGNING_CERTIFICATE_NAME: ${{ secrets.SIGNING_CERTIFICATE_NAME }}
           FLOWCY_EXTENSION_CERTIFICATE: ${{ secrets.FLOWCY_EXTENSION_CERTIFICATE }}
@@ -155,7 +172,7 @@ jobs:
           path: ${{ runner.temp }}/package
       - name: Verify archive, offline installation and media
         env:
-          FLOWCYCUT_PRODUCTION: ${{ github.event_name == 'release' && '1' || '0' }}
+          FLOWCYCUT_PRODUCTION: ${{ github.event_name != 'pull_request' && '1' || '0' }}
         run: |
           if [[ "$FLOWCYCUT_PRODUCTION" == 1 ]]; then
             pins="$RXCODE_ROOT/Packages/Sources/RxCodeExtensionDistribution/Resources/production-trust.json"
@@ -169,7 +186,7 @@ jobs:
           FLOWCYCUT_PACKAGE="$RUNNER_TEMP/package" swift test --package-path RxCodeExtension
           cp RxCodeExtension/Fixture/scenes.json "$RUNNER_TEMP/package/scenes.json"
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'release'
+        if: github.event_name != 'pull_request'
         with:
           name: speech-fixtures-${{ github.run_id }}
           overwrite: true
@@ -179,7 +196,7 @@ jobs:
             ${{ runner.temp }}/package/scenes.json
   candidate:
     needs: package
-    if: github.event_name == 'release'
+    if: github.event_name != 'pull_request'
     environment: flowcycut-upload
     runs-on: ubuntu-latest
     outputs:
@@ -201,7 +218,7 @@ jobs:
         run: scripts/rxcode-publish.sh package candidate
   accept:
     needs: candidate
-    runs-on: [self-hosted, macOS, ARM64, flowcycut-clean]
+    runs-on: [self-hosted, macOS, ARM64, ui-tests]
     timeout-minutes: 45
     outputs:
       digest: ${{ steps.test.outputs.digest }}
@@ -213,6 +230,7 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /scripts/rxcode-host.sh
             /scripts/rxcode-accept.sh
             /scripts/rxcode-acceptance.jq
       - *download
@@ -222,6 +240,11 @@ jobs:
           path: package
       - id: test
         run: |
+          set -euo pipefail
+          if [[ -z "${RXCODE_RELEASE_APP:-}" ]]; then
+            RXCODE_RELEASE_APP=$(bash scripts/rxcode-host.sh)
+            export RXCODE_RELEASE_APP
+          fi
           scripts/rxcode-accept.sh package
           echo "report=acceptance-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
@@ -249,7 +272,7 @@ jobs:
   required:
     runs-on: ubuntu-latest
     needs: [preflight, package, candidate, accept, promote]
-    if: always() && github.event_name == 'release'
+    if: always() && github.event_name != 'pull_request'
     steps:
       - env:
           JOBS: ${{ toJSON(needs) }}

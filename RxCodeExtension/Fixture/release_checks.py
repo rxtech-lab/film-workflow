@@ -24,15 +24,37 @@ REPORT = dict(sha256=SHA, productionVerification=True, installed=True, nativePic
 def stub(command):
     scenario = os.environ["TEST_CASE"]
     args = sys.argv[1:]
-    if command == "uname":
+    if command == "git":
+        assert args[:2] == ["ls-remote", "--tags"]
+        sha = os.environ["RXCODE_SDK_REVISION"]
+        print("b" * 40, "refs/tags/v2.7.0")
+        print(sha, "refs/tags/v2.8.0-rc1")
+        if scenario != "missing-tag":
+            print(sha, "refs/tags/v2.8.0^{}")
+        if scenario == "ambiguous":
+            print(sha, "refs/tags/v2.8.1")
+    elif command == "hdiutil":
+        if args[0] == "attach":
+            assert Path(args[-1]).read_bytes() == BLOB
+            (Path(args[args.index("-mountpoint") + 1]) / "Flowcy.app").mkdir(parents=True)
+        else:
+            assert args[0] == "detach"
+            Path("detached").touch()
+    elif command == "ditto":
+        assert Path(args[0]).is_dir()
+        Path(args[1]).mkdir()
+    elif command == "uname":
         print("arm64")
     elif command == "sw_vers":
-        print("26.1" if scenario == "wrong-os" else "26.2.1")
+        print({"wrong-os": "26.1", "newer-os": "27.0", "invalid-os": "unavailable"}.get(scenario, "26.2.1"))
     elif command == "codesign":
         assert 'identifier "app.rxlab.flowcy.code"' in args[args.index("-R") + 1]
         if scenario == "wrong-host":
             sys.exit(1)
     elif command == "plutil":
+        if args[1] == "CFBundleShortVersionString":
+            print("2.7.0" if scenario == "wrong-version" else "2.8.0")
+            return
         assert args[1] == "FlowcyCutAcceptanceVersion"
         print("0" if scenario == "old-host" else "1")
     elif command == "Flowcy":
@@ -63,7 +85,10 @@ def stub(command):
         with open("requests", "a") as stream:
             print(url, file=stream)
         public = dict(ROW, releaseStatus="published")
-        if url.endswith("/admin/extensions/releases"):
+        if operation == "host":
+            assert url == "https://github.com/rxtech-lab/rxcode/releases/download/v2.8.0/Flowcy.dmg"
+            Path(args[args.index("-o") + 1]).write_bytes(BLOB)
+        elif url.endswith("/admin/extensions/releases"):
             if scenario == "retry":
                 print(json.dumps(dict(alreadyPublished=True, release=ROW)))
             else:
@@ -111,6 +136,26 @@ def stub(command):
 
 
 class ReleaseChecks(unittest.TestCase):
+    def test_released_host(self):
+        for scenario in ["complete", "missing-tag", "ambiguous", "wrong-version"]:
+            with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                for name in ["git", "curl", "hdiutil", "ditto", "plutil"]:
+                    (root / name).symlink_to(Path(__file__).resolve())
+                env = dict(os.environ, PATH=temp + os.pathsep + os.environ["PATH"],
+                           RUNNER_TEMP=temp, TEST_OPERATION="host", TEST_CASE=scenario,
+                           RXCODE_SDK_REVISION="a" * 40)
+                result = subprocess.run(["/bin/bash", SCRIPTS / "rxcode-host.sh"], cwd=temp,
+                                        env=env, capture_output=True, text=True, timeout=20)
+                self.assertEqual(result.returncode == 0, scenario == "complete", result.stderr)
+                mounted = scenario in ["complete", "wrong-version"]
+                self.assertEqual((root / "requests").exists(), mounted)
+                self.assertEqual((root / "detached").exists(), mounted)
+                if scenario == "complete":
+                    self.assertTrue(Path(result.stdout.strip()).is_dir())
+                else:
+                    self.assertEqual(result.stdout, "")
+
     def test_checkout_pins(self):
         sdk, motion = "a" * 40, "b" * 40
         with tempfile.TemporaryDirectory() as temp:
@@ -196,7 +241,8 @@ class ReleaseChecks(unittest.TestCase):
 
     def test_acceptance(self):
         self.run_case("complete", "accept", True)
-        for scenario in [*REPORT, "wrong-os", "wrong-host", "old-host", "stale", "changed", "interrupted", "duplicate", "no-audio"]:
+        self.run_case("newer-os", "accept", True)
+        for scenario in [*REPORT, "wrong-os", "invalid-os", "wrong-host", "old-host", "stale", "changed", "interrupted", "duplicate", "no-audio"]:
             self.run_case(scenario, "accept")
 
     def test_promotion(self):
