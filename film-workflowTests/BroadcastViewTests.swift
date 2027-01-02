@@ -9,6 +9,31 @@ import Testing
 /// the test app, capturing another window or requiring a streaming account.
 @MainActor
 struct BroadcastViewTests {
+    @Test func webRTCOutputSheet() async throws {
+        NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        var settings = BroadcastOutputSettings()
+        settings.destination = .webRTC
+        settings.mode = .stream
+        let pair = try WHIPDestination(url: "https://media.example/live/whip", token: "test-token")
+        try BroadcastKeychain.save(String(decoding: JSONEncoder().encode(pair), as: UTF8.self), account: settings.keyAccount)
+        defer { TestCredentials.shared?[.stream(settings.keyAccount)] = nil }
+        let window = host(Color.clear.sheet(isPresented: .constant(true)) {
+            BroadcastOutputSheet(outputs: BroadcastOutputs(), settings: .constant(settings), ready: { true })
+        }, width: 900, height: 720)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(850))
+        let sheet = try #require(window.attachedSheet)
+        let view = try #require(sheet.contentView)
+        let fields = hostedAccessibilityDescendants(view)
+        for id in ["broadcast.whip.url", "broadcast.whip.token"] {
+            #expect(fields.contains { $0.accessibilityIdentifier() == id })
+        }
+        let bitmap = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: "WHIP-Mac.png")
+        try await snapshotDesk(sheet, name: "WHIP-Mac")
+    }
+
     @Test func hostedDesk() async throws {
         NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
         let picker = host(WelcomeWindowView(), width: 790, height: 472)

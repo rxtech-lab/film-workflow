@@ -4,8 +4,7 @@ import Network
 /// One publishing connection per desk. All mutable connection, protocol and
 /// encoder state is confined to this queue. A reconnect always creates a
 /// fresh session, handshake, timestamps and encoder (including an IDR frame).
-nonisolated final class RTMPPublisher: @unchecked Sendable {
-    enum State: Sendable { case live, reconnecting, failed(String) }
+nonisolated final class RTMPPublisher: BroadcastStreamPublisher, @unchecked Sendable {
     private enum Phase { case connecting, serverHello, echo, connect, createStream, publish, live }
     private let queue = DispatchQueue(label: "rx.broadcast.rtmp", qos: .userInitiated)
     private let destination: RTMPDestination
@@ -22,7 +21,7 @@ nonisolated final class RTMPPublisher: @unchecked Sendable {
     private var window = 2_500_000
     private var retryDelay = 1
     private var acceptedAt = DispatchTime.distantFuture
-    var onState: (@Sendable (State) -> Void)?
+    private var onState: (@Sendable (BroadcastStreamState) -> Void)?
 
     func makeSink() -> BroadcastFrameSink {
         BroadcastFrameSink(queue: queue, capacity: 3, overflow: {}) { [weak self] frame, submitted in
@@ -41,7 +40,13 @@ nonisolated final class RTMPPublisher: @unchecked Sendable {
         _ = try BroadcastStreamEncoder(streamID: 1)
     }
 
-    func start() { queue.async { [self] in connect() } }
+    func start(onState: @escaping @Sendable (BroadcastStreamState) -> Void) {
+        queue.async { [self] in
+            self.onState = onState
+            connect()
+        }
+    }
+
     func stop() {
         queue.async { [self] in
             stopped = true

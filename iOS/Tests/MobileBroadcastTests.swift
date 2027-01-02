@@ -6,6 +6,40 @@ import SwiftUI
 
 @MainActor
 final class MobileBroadcastTests: XCTestCase {
+    func testWebRTCOutputSheet() async throws {
+        _ = try ProjectDocument.films()
+        let film = try ProjectDocument.create(UUID().uuidString, format: .landscape, mode: .streaming)
+        let package = film.storage.packageURL
+        addTeardownBlock { @MainActor in
+            try film.container.erase()
+            try FileManager.default.removeItem(at: package)
+        }
+        let desk = BroadcastDesk(document: film)
+        desk.show.output.mode = .stream
+        desk.show.output.destination = .webRTC
+        desk.save()
+        let reopened = BroadcastDesk(document: try ProjectDocument.open(package))
+        XCTAssertEqual(reopened.show.output.destination, .webRTC)
+        XCTAssertTrue(reopened.show.output.whipURL.isEmpty)
+        XCTAssertFalse(reopened.outputs.isActive)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIViewController()
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let host = UIHostingController(rootView: MobileOutputSheet(desk: reopened))
+        window.rootViewController?.present(host, animated: false)
+        try await Task.sleep(for: .milliseconds(500))
+        let view = try XCTUnwrap(host.view)
+        let image = UIGraphicsImageRenderer(bounds: view.bounds).image { _ in
+            view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+        }
+        let shot = XCTAttachment(image: image)
+        shot.name = "WHIP-Mobile"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testAudienceTableSheet() async throws {
         let table = LiveAppTable(name: "Round standings", columns: [
             .init(id: "team", label: "Team", kind: .choice, options: ["Harbor", "Canyon", "Glacier"]),

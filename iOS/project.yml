@@ -46,7 +46,7 @@ targets:
       - ../film-workflow/Broadcast/Audience
       - ../film-workflow/Broadcast/Media
       - path: ../film-workflow/Broadcast/Output
-        excludes: [BroadcastOutputBar.swift]
+        excludes: [BroadcastOutputBar.swift, WebRTCAudioDevice.h]
       - ../film-workflow/Localizable.xcstrings
       - ../film-workflow/auth/AccountTokenStorage.swift
       - ../film-workflow/document/ProjectUTType.swift
@@ -95,7 +95,7 @@ targets:
     platform: iOS
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: rxlab.film-workflow.ios.tests
-    sources: [Tests]
+    sources: [Tests, ../film-workflowTests/WHIPPublisherTests.swift]
     dependencies:
       - target: FlowcyCutMobile
   FlowcyCutMobileUITests:

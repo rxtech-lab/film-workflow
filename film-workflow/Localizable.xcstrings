@@ -13135,6 +13135,34 @@
         }
       }
     },
+    "Bearer token (optional)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ベアラートークン（任意）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearer 令牌（可选）"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearer 令牌（選填）"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearer 令牌（選填）"
+          }
+        }
+      }
+    },
     "Best Frame" : {
       "localizations" : {
         "ja" : {
@@ -35514,6 +35542,34 @@
         }
       }
     },
+    "For low-latency streaming, paste your provider’s HTTPS publishing URL. The URL and optional token are saved in this Mac’s Keychain." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低遅延配信用の HTTPS 配信 URL をペーストしてください。URL と任意のトークンはこの Mac のキーチェーンに保存されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴服务商提供的 HTTPS 推流地址，即可低延迟直播。地址和可选令牌将保存在这台 Mac 的钥匙串中。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上服務供應商提供的 HTTPS 推流網址，即可進行低延遲直播。網址和選填的令牌會儲存在這部 Mac 的鑰匙圈中。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上服務商提供的 HTTPS 推流網址，即可進行低延遲直播。網址和選填的令牌會儲存在這台 Mac 的鑰匙圈中。"
+          }
+        }
+      }
+    },
     "Form" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -44942,6 +44998,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低"
+          }
+        }
+      }
+    },
+    "Low-latency streaming" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低遅延配信"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低延迟直播"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低延遲直播"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低延遲直播"
           }
         }
       }
@@ -55893,6 +55977,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼上術語"
+          }
+        }
+      }
+    },
+    "Paste your provider’s HTTPS publishing URL. The URL and optional token are used for this session only." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配信サービスの HTTPS 配信 URL をペーストしてください。URL と任意のトークンは今回の配信にのみ使用されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴服务商提供的 HTTPS 推流地址。地址和可选令牌仅用于本次直播。"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上服務供應商提供的 HTTPS 推流網址。網址和選填的令牌只會用於本次直播。"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上服務商提供的 HTTPS 推流網址。網址和選填的令牌只會用於本次直播。"
           }
         }
       }
@@ -71218,6 +71330,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "序列"
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器"
           }
         }
       }
@@ -91900,6 +92040,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轉寫過程中"
+          }
+        }
+      }
+    },
+    "WHIP URL" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHIP URL"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHIP 地址"
+          }
+        },
+        "zh-Hant-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHIP 網址"
+          }
+        },
+        "zh-Hant-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WHIP 網址"
           }
         }
       }

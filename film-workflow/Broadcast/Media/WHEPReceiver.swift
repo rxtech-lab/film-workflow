@@ -12,26 +12,11 @@ nonisolated enum WHEPEndpoint {
         else { return nil }
         return url
     }
-
-    static func resource(_ location: String, relativeTo base: URL) -> URL? {
-        guard let url = URL(string: location, relativeTo: base)?.absoluteURL,
-              url.scheme == base.scheme, url.host == base.host, url.port == base.port,
-              url.user == nil, url.password == nil, url.fragment == nil, url != base else { return nil }
-        return url
-    }
-}
-
-/// Never forward an offer (including ICE candidates) or a session DELETE across redirects.
-nonisolated private final class WHEPTransport: NSObject, URLSessionTaskDelegate {
-    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
-        completionHandler(nil)
-    }
 }
 
 @MainActor final class WHEPReceiver {
     private static let factory: RTCPeerConnectionFactory = {
-        RTCInitializeSSL()
+        _ = WebRTCSignaling.ssl
         return RTCPeerConnectionFactory(encoderFactory: RTCDefaultVideoEncoderFactory(),
                                         decoderFactory: RTCDefaultVideoDecoderFactory())
     }()
@@ -40,8 +25,7 @@ nonisolated private final class WHEPTransport: NSObject, URLSessionTaskDelegate 
     private var connection: RTCPeerConnection?
     private var track: RTCVideoTrack?
     private var watchdog: Task<Void, Never>?
-    private var resource: URL?
-    private let session = URLSession(configuration: .ephemeral, delegate: WHEPTransport(), delegateQueue: nil)
+    private let signaling = WebRTCSignaling(.whep)
 
     init(input: BroadcastInput) {
         self.input = input
@@ -71,40 +55,7 @@ nonisolated private final class WHEPTransport: NSObject, URLSessionTaskDelegate 
             throw BroadcastOutputError("WebRTC video unavailable.")
         }
         connection = peer
-        let offer = try await peer.offer(for: constraints)
-        try Task.checkCancellation()
-        try await peer.setLocalDescription(offer)
-        // Send a complete, non-trickle offer, including the gathered host candidates.
-        let deadline = ContinuousClock.now + .seconds(8)
-        while peer.iceGatheringState != .complete {
-            guard ContinuousClock.now < deadline else { throw BroadcastOutputError("WebRTC discovery timed out.") }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        try Task.checkCancellation()
-        guard let description = peer.localDescription else { throw BroadcastOutputError("No WebRTC offer.") }
-        var request = URLRequest(url: url, timeoutInterval: 15)
-        request.httpMethod = "POST"
-        request.setValue("application/sdp", forHTTPHeaderField: "Content-Type")
-        request.setValue("application/sdp", forHTTPHeaderField: "Accept")
-        request.httpBody = Data(description.sdp.utf8)
-        let (bytes, response) = try await session.bytes(for: request)
-        guard let http = response as? HTTPURLResponse, http.statusCode == 201 else {
-            throw BroadcastOutputError("WHEP session rejected. Check the source address and publisher.")
-        }
-        if let location = http.value(forHTTPHeaderField: "Location") {
-            resource = WHEPEndpoint.resource(location, relativeTo: url)
-        }
-        var answer = Data()
-        for try await byte in bytes {
-            guard answer.count < 256 * 1024 else { throw BroadcastOutputError("WHEP answer too large.") }
-            answer.append(byte)
-        }
-        try Task.checkCancellation()
-        guard response.mimeType == "application/sdp", let sdp = String(data: answer, encoding: .utf8) else {
-            throw BroadcastOutputError("Expected a WHEP SDP answer.")
-        }
-        try await peer.setRemoteDescription(RTCSessionDescription(type: .answer, sdp: sdp))
-        try Task.checkCancellation()
+        try await signaling.negotiate(peer, constraints: constraints, url: url)
         guard let track = video.receiver.track as? RTCVideoTrack else {
             throw BroadcastOutputError("The WHEP session contains no video.")
         }
@@ -131,13 +82,7 @@ nonisolated private final class WHEPTransport: NSObject, URLSessionTaskDelegate 
         track = nil
         connection?.close()
         connection = nil
-        if let resource {
-            var request = URLRequest(url: resource, timeoutInterval: 5)
-            request.httpMethod = "DELETE"
-            session.dataTask(with: request).resume()
-            self.resource = nil
-        }
-        session.finishTasksAndInvalidate()
+        signaling.close()
     }
 }
 

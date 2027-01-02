@@ -261,6 +261,13 @@ struct MobileOutputSheet: View {
     @State private var key = ""
     @State private var error: String?
     @State private var confirm = false
+    private var streamKey: String {
+        settings.destination == .webRTC ? key.trimmingCharacters(in: .whitespacesAndNewlines) : key
+    }
+    private var confirmationTarget: String {
+        guard settings.destination == .webRTC else { return settings.ingestURL }
+        return URL(string: settings.ingestURL)?.host() ?? "WebRTC"
+    }
 
     var body: some View {
         NavigationStack {
@@ -272,16 +279,30 @@ struct MobileOutputSheet: View {
                     Picker("Service", selection: $settings.destination) {
                         ForEach(BroadcastOutputSettings.Destination.allCases, id: \.self) { Text($0.rawValue) }
                     }
-                    if settings.destination == .custom {
-                        TextField("RTMPS URL", text: $settings.customURL).keyboardType(.URL)
-                            .autocorrectionDisabled().textInputAutocapitalization(.never)
+                    if settings.destination == .webRTC {
+                        Section {
+                            WHIPFields(url: $settings.whipURL, token: $key)
+                        } header: {
+                            Text("Low-latency streaming")
+                        } footer: {
+                            Text("Paste your provider’s HTTPS publishing URL. The URL and optional token are used for this session only.")
+                        }
+                    } else {
+                        if settings.destination == .custom {
+                            TextField("RTMPS URL", text: $settings.customURL).keyboardType(.URL)
+                                .autocorrectionDisabled().textInputAutocapitalization(.never)
+                        }
+                        SecureField("Stream key", text: $key).autocorrectionDisabled().textInputAutocapitalization(.never)
+                        Text("The stream key is used for this session only.").foregroundStyle(.secondary)
                     }
-                    SecureField("Stream key", text: $key).autocorrectionDisabled().textInputAutocapitalization(.never)
-                    Text("The stream key is used for this session only.").foregroundStyle(.secondary)
                 }
                 if !desk.canStart { Text("Start preview and take a ready scene before starting output.") }
                 Button(settings.mode.streams ? "Go live" : "Start recording") {
-                    if settings.mode.streams { confirm = true } else { start() }
+                    guard settings.mode.streams else { start(); return }
+                    do {
+                        try settings.validate(key: streamKey)
+                        confirm = true
+                    } catch { self.error = error.localizedDescription }
                 }.disabled(!desk.canStart || desk.outputs.isActive)
                 if let file = desk.outputs.recordingURL, !desk.outputs.isRecording && !desk.outputs.isFinishing {
                     ShareLink(item: file) { Label("Share recording", systemImage: "square.and.arrow.up") }
@@ -293,8 +314,10 @@ struct MobileOutputSheet: View {
                 settings = desk.show.output
                 settings.recordingFolder = .documentsDirectory
             }
-            .onChange(of: settings.ingestURL) { key = "" }
-            .confirmationDialog("Send program to \(settings.ingestURL)?", isPresented: $confirm, titleVisibility: .visible) {
+            .onChange(of: settings.keyAccount) { key = "" }
+            .sensoryFeedback(.selection, trigger: settings.destination)
+            .sensoryFeedback(.error, trigger: error)
+            .confirmationDialog("Send program to \(confirmationTarget)?", isPresented: $confirm, titleVisibility: .visible) {
                 Button("Go live") { start() }
             }
             .filmAlert($error)
@@ -304,7 +327,7 @@ struct MobileOutputSheet: View {
     private func start() {
         guard desk.canStart else { return }
         do {
-            try desk.outputs.start(settings: settings, key: key)
+            try desk.outputs.start(settings: settings, key: streamKey)
             desk.show.output = settings.applyingSelection(to: desk.show.output)
             dismiss()
         } catch { self.error = error.localizedDescription }

@@ -90,16 +90,18 @@ struct BroadcastOutputBar: View {
     }
 }
 
-private struct BroadcastOutputSheet: View {
+struct BroadcastOutputSheet: View {
     let outputs: BroadcastOutputs
     @Binding var settings: BroadcastOutputSettings
     let ready: @MainActor () -> Bool
     @Environment(\.dismiss) private var dismiss
     @State private var draft: BroadcastOutputSettings
     @State private var key = ""
+    @State private var whipToken = ""
+    @State private var loadingWHIP = false
     @State private var issue: String?
     @State private var operation: Task<Void, Never>?
-    private var busy: Bool { operation != nil }
+    private var busy: Bool { operation != nil || loadingWHIP }
 
     init(outputs: BroadcastOutputs, settings: Binding<BroadcastOutputSettings>, ready: @escaping @MainActor () -> Bool) {
         self.outputs = outputs
@@ -129,17 +131,22 @@ private struct BroadcastOutputSheet: View {
                                 Text(destination.rawValue).tag(destination)
                             }
                         }
-                        if draft.destination == .custom {
-                            TextField("Ingest URL", text: $draft.customURL, prompt: Text("rtmps://server/app"))
+                        if draft.destination == .webRTC {
+                            WHIPFields(url: $draft.whipURL, token: $whipToken)
                         } else {
-                            LabeledContent("Ingest URL", value: draft.ingestURL)
+                            if draft.destination == .custom {
+                                TextField("Ingest URL", text: $draft.customURL, prompt: Text("rtmps://server/app"))
+                            } else {
+                                LabeledContent("Ingest URL", value: draft.ingestURL)
+                            }
+                            SecureField("Stream key", text: $key, prompt: Text("Use saved key or enter a new one"))
                         }
-                        SecureField("Stream key", text: $key, prompt: Text("Use saved key or enter a new one"))
-                            .onChange(of: draft.keyAccount) { _, _ in key = "" }
                     } header: {
                         Text("Stream")
                     } footer: {
-                        if draft.ingestURL.lowercased().hasPrefix("rtmp://") {
+                        if draft.destination == .webRTC {
+                            Text("For low-latency streaming, paste your provider’s HTTPS publishing URL. The URL and optional token are saved in this Mac’s Keychain.")
+                        } else if draft.ingestURL.lowercased().hasPrefix("rtmp://") {
                             Label("RTMP sends the stream key and show without encryption.", systemImage: "exclamationmark.triangle")
                                 .foregroundStyle(.orange)
                         } else {
@@ -181,6 +188,22 @@ private struct BroadcastOutputSheet: View {
         .frame(width: 560, height: 525)
         .disabled(busy)
         .interactiveDismissDisabled(busy)
+        .onChange(of: draft.keyAccount) { _, _ in key = "" }
+        .task(id: draft.mode.streams && draft.destination == .webRTC) {
+            guard draft.mode.streams, draft.destination == .webRTC, draft.whipURL.isEmpty else { return }
+            loadingWHIP = true
+            defer { loadingWHIP = false }
+            do {
+                let account = draft.keyAccount
+                let saved = try await Task.detached { try BroadcastKeychain.read(account: account) }.value
+                guard !Task.isCancelled, !saved.isEmpty else { return }
+                let pair = try JSONDecoder().decode(WHIPDestination.self, from: Data(saved.utf8))
+                draft.whipURL = pair.url.absoluteString
+                whipToken = pair.token
+            } catch {
+                issue = error.localizedDescription
+            }
+        }
         .onDisappear { operation?.cancel() }
         .overlay {
             if busy {
@@ -208,12 +231,19 @@ private struct BroadcastOutputSheet: View {
 
     private func apply(start: Bool) {
         guard !busy, !start || ready() else { return }
-        let proposed = draft.applyingSelection(to: settings)
-        let entered = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        let proposed = draft
+        let entered = (draft.destination == .webRTC ? whipToken : key).trimmingCharacters(in: .whitespacesAndNewlines)
         operation = Task {
             defer { operation = nil }
             do {
                 let secret = try await Task.detached {
+                    if proposed.mode.streams, proposed.destination == .webRTC {
+                        try proposed.validate(key: entered)
+                        let pair = try WHIPDestination(url: proposed.ingestURL, token: entered)
+                        let saved = String(decoding: try JSONEncoder().encode(pair), as: UTF8.self)
+                        try BroadcastKeychain.save(saved, account: proposed.keyAccount)
+                        return entered
+                    }
                     var secret = ""
                     if proposed.mode.streams {
                         if !entered.isEmpty { secret = entered }
@@ -233,7 +263,7 @@ private struct BroadcastOutputSheet: View {
                     guard ready() else { throw BroadcastOutputError("The on-air scene is unavailable.") }
                     try outputs.start(settings: proposed, key: secret)
                 }
-                settings = proposed
+                settings = proposed.applyingSelection(to: settings)
                 dismiss()
             } catch {
                 issue = error.localizedDescription

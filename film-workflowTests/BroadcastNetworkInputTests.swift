@@ -10,10 +10,10 @@ struct BroadcastNetworkInputTests {
                         "https://media.example/whep#fragment", "https://", "not a URL"] {
             #expect(WHEPEndpoint.url(address) == nil)
         }
-        #expect(WHEPEndpoint.resource("session/123", relativeTo: endpoint)?.path == "/live/session/123")
+        #expect(WebRTCSignaling.resource("session/123", relativeTo: endpoint)?.path == "/live/session/123")
         for location in ["https://other.example/session", "http://media.example/session",
                          "https://media.example:8080/s", endpoint.absoluteString] {
-            #expect(WHEPEndpoint.resource(location, relativeTo: endpoint) == nil)
+            #expect(WebRTCSignaling.resource(location, relativeTo: endpoint) == nil)
         }
     }
 

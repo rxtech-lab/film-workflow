@@ -4,11 +4,21 @@ On iOS or iPadOS 26 and later, choose **New Film → Live broadcast**, or import
 
 1. Add an input to the preview scene. For sound, add a microphone as another source.
 2. Start preview. Confirm the WebRTC hosts if the project contains saved network inputs. Check the selected scene and use **Take** once its visible sources are ready.
-3. Open **Output** to record, publish over RTMP/RTMPS or do both. On mobile the stream key lasts for one session. After stopping, use **Share recording** to export the movie. Keep the app in the foreground. Entering the background stops preview, listening and outputs.
+3. Open **Outputs** on Mac or **Output** on mobile to record, stream over WebRTC or RTMP/RTMPS, or do both. On mobile the stream key lasts for one session. After stopping, use **Share recording** to export the movie. Keep the app in the foreground. Entering the background stops preview, listening and outputs.
+
+## Low-latency streaming with WebRTC
+
+1. Select **Stream** or **Both**, then **WebRTC (WHIP)** under **Destination** on Mac or **Service** on mobile.
+2. Paste the direct HTTPS WHIP publishing URL from your streaming provider. Check the server name. If the provider supplies a separate bearer token, paste just the token. Otherwise leave it blank. Editing the URL clears the token.
+3. Choose **Start** on Mac or **Go live** on mobile. **Live** appears once the WebRTC connection is established with both audio and video. The stream carries Program, including graphics, mix levels and mutes. WebRTC combines both audio channels into a 48 kHz mono mix. Local recordings remain stereo. The provider needs a low-latency playback option for viewers to see the benefit.
+
+On Mac, **Save** and **Start** store the URL and token together in Keychain. On iPhone and iPad they last for the session. The project remembers the destination type and contains neither credential. Choose **Both** to keep a local recording even if the network connection drops.
+
+The publisher sends a complete SDP offer after ICE gathering. Use a server that accepts this offer directly and returns an SDP answer with HTTP 201 or 200. Redirects are blocked. The desk closes the peer on stop and sends DELETE when the server supplies a same-origin session URL. The server must advertise reachable media candidates. There is no custom TURN configuration.
 
 ## Inputs
 
-- **WebRTC (WHEP)** accepts a direct HTTPS WHEP endpoint. The URL is saved in the project. Do not put secrets in the path. Credentials, query strings, fragments and redirects are unsupported. The receiver offers video only, sends a complete SDP offer after ICE gathering and expects HTTP 201 with an SDP answer. A same-origin session URL in Location is used for DELETE on stop. The publisher must provide reachable media candidates. There is no TURN configuration, WHIP ingest or browser-room integration.
+- **WebRTC (WHEP)** accepts a direct HTTPS WHEP endpoint. The URL is saved in the project. Do not put secrets in the path. Credentials, query strings, fragments and redirects are unsupported. The receiver offers video only, sends a complete SDP offer after ICE gathering and expects HTTP 201 with an SDP answer. A same-origin session URL in Location is used for DELETE on stop. The publisher must provide reachable media candidates. To send Program to a provider, use WHIP in the output sheet.
 - **USB camera (UVC)** lists USB video devices on Mac and external video devices exposed by AVFoundation on iPad. If none appear, check the cable, power and device compatibility, then refresh the list. Use Webcam for a built-in camera or WebRTC for a network source. iPhone does not offer external USB camera discovery in this app.
 - Mobile can also import a local image or looping silent video. Desktop windows, displays and application audio require a Mac. Replace unavailable sources on mobile. Camera and microphone IDs are device-specific. Simultaneous physical camera capture is hardware and session dependent.
 - Capture errors block a new take of that scene. Reconnect and use **Retry**, or replace the source. Program video and audio are composed at 1280 × 720, 30 fps and 48 kHz stereo.
@@ -94,5 +104,5 @@ Try “Switch to Studio” for a ready scene named Studio or “Generate overlay
 ## Hardware checks before a show
 
 - Verify the selected UVC device in preview, rotate the iPad, then unplug and reconnect the device off air. Check the issue and retry UI.
-- Use the actual WHEP service and venue network to confirm connection, media, loss handling and teardown. Local loopback does not cover NAT or production signaling.
+- Use the actual WHIP or WHEP service and venue network to confirm connection, media, loss handling and teardown. Local loopback does not cover NAT or production signaling.
 - With a test recording, check microphone levels, permission revocation during a cue, speech in the intended language and file playback. Use a private destination for any publication test.
